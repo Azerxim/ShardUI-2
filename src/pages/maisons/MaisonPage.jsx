@@ -162,7 +162,7 @@ export default function MaisonPage() {
                                 <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
                                     {maison.description && (
                                         <>
-                                            <TitleH2 text="Présentation" icon="fas fa-pen-nib" />
+                                            <TitleH2 text="Description" icon="fas fa-pen-nib" />
                                             <p className="w-full px-1 whitespace-pre-line break-words">{maison.description}</p>
                                         </>
                                     )}

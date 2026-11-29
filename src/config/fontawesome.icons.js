@@ -23,6 +23,7 @@ import { definition as fasArrowRightArrowLeft } from "@fortawesome/free-solid-sv
 import { definition as fasArrowRightFromBracket } from "@fortawesome/free-solid-svg-icons/faArrowRightFromBracket";
 import { definition as fasArrowUp } from "@fortawesome/free-solid-svg-icons/faArrowUp";
 import { definition as fasArrowUpRightFromSquare } from "@fortawesome/free-solid-svg-icons/faArrowUpRightFromSquare";
+import { definition as fasArrowsLeftRight } from "@fortawesome/free-solid-svg-icons/faArrowsLeftRight";
 import { definition as fasAward } from "@fortawesome/free-solid-svg-icons/faAward";
 import { definition as fasBan } from "@fortawesome/free-solid-svg-icons/faBan";
 import { definition as fasBarsStaggered } from "@fortawesome/free-solid-svg-icons/faBarsStaggered";
@@ -205,6 +206,7 @@ import { definition as fasShieldHalved } from "@fortawesome/free-solid-svg-icons
 import { definition as fasShirt } from "@fortawesome/free-solid-svg-icons/faShirt";
 import { definition as fasShop } from "@fortawesome/free-solid-svg-icons/faShop";
 import { definition as fasSignInAlt } from "@fortawesome/free-solid-svg-icons/faSignInAlt";
+import { definition as fasSignature } from "@fortawesome/free-solid-svg-icons/faSignature";
 import { definition as fasSignsPost } from "@fortawesome/free-solid-svg-icons/faSignsPost";
 import { definition as fasSitemap } from "@fortawesome/free-solid-svg-icons/faSitemap";
 import { definition as fasSkull } from "@fortawesome/free-solid-svg-icons/faSkull";
@@ -268,6 +270,7 @@ export default [
     fasArrowRightFromBracket,
     fasArrowUp,
     fasArrowUpRightFromSquare,
+    fasArrowsLeftRight,
     fasAward,
     fasBan,
     fasBarsStaggered,
@@ -450,6 +453,7 @@ export default [
     fasShirt,
     fasShop,
     fasSignInAlt,
+    fasSignature,
     fasSignsPost,
     fasSitemap,
     fasSkull,

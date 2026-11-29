@@ -134,23 +134,23 @@ test("l'aide à la candidature, ouverte depuis l'accueil, prépare des réponses
   await outil.getByRole("radio", { name: "Oui" }).click();
   await expect(outil.getByRole("radio", { name: "Oui" })).toHaveAttribute("aria-checked", "true");
 
-  // Expérience, projet et personnage forment une seule réponse ; expérience et projet d'abord
-  const projet = outil.locator("article", { hasText: "Votre expérience du RP, ce que vous voulez faire" });
-  await projet.getByRole("button", { name: "Commerce" }).click();
-  await projet.getByLabel("Précisez votre projet").fill("ouvrir une forge");
-  await expect(projet).toContainText("Complétez d'abord votre expérience et votre projet");
-  await projet.getByLabel("Votre expérience du RP").fill("Deux ans sur un serveur médiéval.");
-  await expect(projet).not.toContainText("Complétez d'abord");
+  // La civilisation se prépare en parties, sur le modèle des fiches du site ; le nom et l'histoire d'abord
+  const civilisation = outil.locator("article", { hasText: "Présentez la civilisation RP que vous allez incarner" });
+  await expect(civilisation.getByRole("link", { name: "Voir les civilisations du site" })).toHaveAttribute("href", "/civilisations");
+  await civilisation.getByLabel("Son nom").fill("Royaume d'Aldmor, à fonder");
+  await expect(civilisation).toContainText("Complétez d'abord le nom et l'histoire de votre civilisation");
+  await civilisation.getByLabel("Son histoire et sa culture").fill("Un peuple de marins venu du nord.");
+  await expect(civilisation).not.toContainText("Complétez d'abord");
   // Une trame laissée vide ne compte pas dans la réponse
-  await projet.getByRole("button", { name: "Partir d'une trame" }).click();
-  await projet.getByRole("button", { name: "Copier" }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Expérience du RP : Deux ans sur un serveur médiéval.\n\nSur Tetrago : Commerce : ouvrir une forge");
+  await civilisation.getByRole("button", { name: "Partir d'une trame" }).first().click();
+  await civilisation.getByRole("button", { name: "Copier" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Civilisation : Royaume d'Aldmor, à fonder\n\nHistoire et culture : Un peuple de marins venu du nord.");
   await expect(outil).toContainText("3 réponses sur 4");
 
   // Le brouillon survit au rechargement
   await page.reload();
   await expect(outil.getByLabel("Pseudo Minecraft (Java)")).toHaveValue("Heraut");
-  await expect(projet.getByRole("button", { name: "Commerce" })).toHaveAttribute("aria-pressed", "true");
+  await expect(civilisation.getByLabel("Son nom")).toHaveValue("Royaume d'Aldmor, à fonder");
   await expect(outil.getByRole("radio", { name: "Oui" })).toHaveAttribute("aria-checked", "true");
   await expect(outil.getByRole("link", { name: "Postuler sur le Discord" })).toHaveAttribute("href", /^https:\/\/discord\.gg\//);
 });

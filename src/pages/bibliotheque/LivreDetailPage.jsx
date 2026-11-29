@@ -180,7 +180,7 @@ export default function LivreDetailPage() {
                 « À propos » à droite (au-dessus sur téléphone). La lecture suit, sur toute la largeur. */}
             <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
                 <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
-                    <TitleH2 text="Présentation" icon="fas fa-pen-nib" />
+                    <TitleH2 text="Description" icon="fas fa-pen-nib" />
                     <MarkdownTextEditor value={livre.description || 'Aucune description'} />
 
                     <TitleH2 text="Chapitres" icon="fas fa-book-open" fonctions={FctChapitres} />

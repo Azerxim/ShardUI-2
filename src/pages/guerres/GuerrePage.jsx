@@ -446,7 +446,7 @@ export default function GuerrePage() {
                     ) : null}
                     {guerre.description ? (
                         <section className="flex flex-col gap-2">
-                            <TitleH2 text="Présentation" icon="fas fa-pen-nib" />
+                            <TitleH2 text="Description" icon="fas fa-pen-nib" />
                             <MarkdownTextEditor value={guerre.description} />
                         </section>
                     ) : null}

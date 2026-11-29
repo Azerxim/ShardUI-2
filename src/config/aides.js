@@ -214,10 +214,6 @@ export const REGLES_CANDIDATURE = [
     "Respect entre joueurs, en RP comme en HRP.",
 ];
 
-export const PROJETS_CANDIDATURE = [
-    "Fonder une civilisation", "Rejoindre une civilisation", "Commerce", "Religion", "Construction", "Exploration", "Politique et diplomatie", "Guerre",
-];
-
 export const ORIGINES_CANDIDATURE = ["Un ami", "Une liste de serveurs", "YouTube", "TikTok", "Reddit", "Une ancienne saison de Tetrago"];
 
 export const QUESTIONS_CANDIDATURE = [
@@ -230,25 +226,35 @@ export const QUESTIONS_CANDIDATURE = [
         conseil: "Répondez honnêtement : l'équipe vérifie que l'âge est conforme à la règle du serveur.",
     },
     {
-        // Une seule question du formulaire, en trois parties : l'équipe lit d'abord l'expérience et le projet
-        id: "projet", type: "parcours", question: "Votre expérience du RP, ce que vous voulez faire sur Tetrago, et une idée de personnage", conseille: 250,
-        conseil: "La réponse la plus lue. L'équipe y cherche d'abord votre expérience du RP et un projet réel sur le serveur, même modeste ; l'idée de personnage est un plus.",
+        // Une seule question du formulaire, préparée en parties calquées sur une fiche de civilisation du site (nom,
+        // description, bloc Gouvernement, capitale et religion) ; l'équipe lit d'abord le nom et l'histoire
+        id: "civilisation", type: "parties", conseille: 300,
+        question: "Présentez la civilisation RP que vous allez incarner (en prenant exemple sur le site tetrago.fr)",
+        conseil: "La réponse la plus lue. Inspirez-vous des fiches de civilisation du site : un nom, une histoire, une organisation. Une civilisation déjà présente se rejoint aussi : dites laquelle et ce que vous y apportez.",
+        exemple: { href: "/civilisations", label: "Voir les civilisations du site" },
+        incomplet: "Complétez d'abord le nom et l'histoire de votre civilisation : c'est ce que l'équipe lit en premier.",
         parties: [
             {
-                id: "experience", titre: "Votre expérience du RP", essentiel: true, intitule: "Expérience du RP",
-                aide: "Serveurs, forums, jeux de rôle sur table… Débuter n'est pas un défaut : dites-le, et ce qui vous attire dans le RP.",
-                placeholder: "Ex. : deux ans sur un serveur médiéval, où je tenais une auberge…",
+                id: "civNom", titre: "Son nom", essentiel: true, intitule: "Civilisation", lignes: 1,
+                aide: "Une civilisation à fonder, ou une existante à rejoindre : précisez-le.",
+                placeholder: "Ex. : le Royaume d'Aldmor, à fonder",
             },
             {
-                id: "envies", titre: "Ce que vous voulez faire sur Tetrago", essentiel: true, intitule: "Sur Tetrago", choix: true,
-                aide: "Cochez ce qui vous tente, puis précisez en une ou deux phrases.",
-                placeholder: "Ex. : ouvrir une forge dans une ville marchande, puis peut-être fonder une guilde.",
+                id: "civHistoire", titre: "Son histoire et sa culture", essentiel: true, intitule: "Histoire et culture",
+                aide: "Comme la description d'une fiche : ses origines, ses valeurs, ce qui la distingue des autres.",
+                placeholder: "Ex. : un peuple de marins chassé des îles du nord, qui s'installe sur la côte et vit du commerce du sel…",
             },
             {
-                id: "personnage", titre: "Une idée de personnage", essentiel: false, intitule: "Idée de personnage",
-                aide: "Quelques lignes suffisent : qui il est, d'où il vient, ce qu'il cherche.",
-                placeholder: "Qui est-il, d'où vient-il, que cherche-t-il ?",
-                modele: "Nom : \nOrigine : \nMétier ou rôle : \nCe qu'il cherche : ",
+                id: "civOrganisation", titre: "Son gouvernement et son territoire", essentiel: false, intitule: "Organisation",
+                aide: "Les blocs Gouvernement et Villes d'une fiche : régime, devise, capitale, religion.",
+                placeholder: "Régime, devise, capitale, religion…",
+                modele: "Régime : \nDevise : \nCapitale : \nReligion : ",
+            },
+            {
+                id: "civRole", titre: "Votre rôle", essentiel: false, intitule: "Mon rôle",
+                aide: "Le personnage que vous y jouerez : fondateur, marchand, prêtre, soldat…",
+                placeholder: "Qui est votre personnage, et quelle place tient-il dans cette civilisation ?",
+                modele: "Personnage : \nRôle : ",
             },
         ],
     },

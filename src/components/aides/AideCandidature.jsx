@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Outil from '@/components/aides/Outil';
 import { minecraftHead } from '@/utils/personnages';
 import { DISCORD_INVITE, marquerDiscordOuvert } from '@/utils/parcours';
-import { ORIGINES_CANDIDATURE, PROJETS_CANDIDATURE, QUESTIONS_CANDIDATURE, REGLES_CANDIDATURE } from '@/config/aides';
+import { ORIGINES_CANDIDATURE, QUESTIONS_CANDIDATURE, REGLES_CANDIDATURE } from '@/config/aides';
 
 // ===== Aide à la candidature =====
 // Les questions du formulaire « Postuler pour rejoindre » du Discord (config/aides.js : QUESTIONS_CANDIDATURE), avec
@@ -13,15 +13,17 @@ import { ORIGINES_CANDIDATURE, PROJETS_CANDIDATURE, QUESTIONS_CANDIDATURE, REGLE
 // vérifier que le compte Minecraft Java existe.
 
 const CLE_BROUILLON = 'aides.candidature';
-const VIDE = { pseudo: '', age: '', experience: '', projets: [], projet: '', personnage: '', origine: '' };
+const VIDE = { pseudo: '', age: '', civNom: '', civHistoire: '', civOrganisation: '', civRole: '', origine: '' };
 const PSEUDO = /^\w{3,16}$/;
 
 function lireBrouillon() {
     try {
         const brouillon = JSON.parse(localStorage.getItem(CLE_BROUILLON));
         if (!brouillon || typeof brouillon !== 'object') return VIDE;
-        // Ancien brouillon : l'âge était saisi en clair, la question est désormais « plus de 15 ans ? »
-        return { ...VIDE, ...brouillon, age: ['oui', 'non'].includes(brouillon.age) ? brouillon.age : '' };
+        // Seuls les champs actuels sont repris : ceux d'une ancienne version du formulaire (expérience, projets…) sont
+        // oubliés, et l'âge, autrefois saisi en clair, ne vaut que s'il répond à « plus de 15 ans ? »
+        const repris = Object.fromEntries(Object.keys(VIDE).filter((cle) => typeof brouillon[cle] === 'string').map((cle) => [cle, brouillon[cle]]));
+        return { ...VIDE, ...repris, age: ['oui', 'non'].includes(brouillon.age) ? brouillon.age : '' };
     } catch {
         return VIDE;
     }
@@ -39,13 +41,8 @@ function ecrireBrouillon(reponses) {
     }
 }
 
-// Texte d'une partie de la question en trois parties ; une trame laissée telle quelle n'est pas une réponse
+// Texte d'une partie d'une question préparée en plusieurs parties ; une trame laissée telle quelle n'est pas une réponse
 function partieTexte(partie, reponses) {
-    if (partie.choix) {
-        const choix = reponses.projets.join(', ');
-        const precision = reponses.projet.trim();
-        return [choix, precision].filter(Boolean).join(choix && precision ? ' : ' : '');
-    }
     const texte = (reponses[partie.id] || '').trim();
     return partie.modele && texte === partie.modele.trim() ? '' : texte;
 }
@@ -53,7 +50,7 @@ function partieTexte(partie, reponses) {
 // Texte à coller dans le formulaire pour une question
 function reponseTexte(question, reponses) {
     if (question.type === 'ouinon') return { oui: 'Oui', non: 'Non' }[reponses[question.id]] || '';
-    if (question.type === 'parcours') {
+    if (question.type === 'parties') {
         return question.parties
             .map((partie) => [partie, partieTexte(partie, reponses)])
             .filter(([, texte]) => texte)
@@ -63,8 +60,8 @@ function reponseTexte(question, reponses) {
     return (reponses[question.id] || '').trim();
 }
 
-// Réponse complète : pour la question en trois parties, les parties essentielles (expérience et projet) sont remplies
-const reponseComplete = (question, reponses) => (question.type === 'parcours'
+// Réponse complète : pour une question en plusieurs parties, les parties essentielles sont remplies
+const reponseComplete = (question, reponses) => (question.type === 'parties'
     ? question.parties.filter((partie) => partie.essentiel).every((partie) => partieTexte(partie, reponses))
     : Boolean(reponseTexte(question, reponses)));
 
@@ -119,10 +116,6 @@ export default function AideCandidature() {
     useEffect(() => ecrireBrouillon(reponses), [reponses]);
 
     const changer = (cle, valeur) => setReponses((actuelles) => ({ ...actuelles, [cle]: valeur }));
-    const basculerProjet = (projet) => setReponses((actuelles) => ({
-        ...actuelles,
-        projets: actuelles.projets.includes(projet) ? actuelles.projets.filter((item) => item !== projet) : [...actuelles.projets, projet],
-    }));
 
     const pseudo = reponses.pseudo.trim();
     const verif = verification?.pour === pseudo ? verification : null;
@@ -225,47 +218,38 @@ export default function AideCandidature() {
                         </datalist>
                     </>
                 );
-            case 'parcours':
+            case 'parties':
                 return (
                     <div className="flex flex-col gap-3">
-                        {question.parties.map((partie) => (
-                            <div key={partie.id} className={`flex flex-col gap-2 rounded-xl p-3 ${partie.essentiel ? 'bg-base-200 border-l-4 border-primary' : 'bg-base-200/50'}`}>
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <label htmlFor={`candidature-${partie.id}`} className={partie.essentiel ? 'font-semibold' : 'font-semibold text-sm opacity-80'}>{partie.titre}</label>
-                                    <span className={`badge badge-sm ${partie.essentiel ? 'badge-primary' : 'badge-ghost'}`}>{partie.essentiel ? 'Essentiel' : 'Facultatif'}</span>
-                                    {partieTexte(partie, reponses) ? <FontAwesomeIcon icon="fa-solid fa-check" className="text-success" aria-label="Remplie" /> : null}
-                                </div>
-                                <p className="text-xs opacity-70">{partie.aide}</p>
-                                {partie.choix ? (
-                                    <div className="flex flex-wrap gap-2" role="group" aria-label="Ce qui vous tente">
-                                        {PROJETS_CANDIDATURE.map((projet) => {
-                                            const coche = reponses.projets.includes(projet);
-                                            return (
-                                                <button key={projet} type="button" aria-pressed={coche} onClick={() => basculerProjet(projet)} className={`btn btn-sm rounded-full ${coche ? 'btn-primary' : 'btn-ghost bg-base-100'}`}>
-                                                    {coche ? <FontAwesomeIcon icon="fa-solid fa-check" /> : null}
-                                                    {projet}
-                                                </button>
-                                            );
-                                        })}
+                        {question.parties.map((partie) => {
+                            const proprietes = {
+                                id: `candidature-${partie.id}`,
+                                value: reponses[partie.id],
+                                onChange: (e) => changer(partie.id, e.target.value),
+                                placeholder: partie.placeholder,
+                            };
+                            return (
+                                <div key={partie.id} className={`flex flex-col gap-2 rounded-xl p-3 ${partie.essentiel ? 'bg-base-200 border-l-4 border-primary' : 'bg-base-200/50'}`}>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <label htmlFor={`candidature-${partie.id}`} className={partie.essentiel ? 'font-semibold' : 'font-semibold text-sm opacity-80'}>{partie.titre}</label>
+                                        <span className={`badge badge-sm ${partie.essentiel ? 'badge-primary' : 'badge-ghost'}`}>{partie.essentiel ? 'Essentiel' : 'Facultatif'}</span>
+                                        {partieTexte(partie, reponses) ? <FontAwesomeIcon icon="fa-solid fa-check" className="text-success" aria-label="Remplie" /> : null}
                                     </div>
-                                ) : null}
-                                <textarea
-                                    id={`candidature-${partie.id}`}
-                                    rows={partie.essentiel ? 3 : 2}
-                                    value={partie.choix ? reponses.projet : reponses[partie.id]}
-                                    onChange={(e) => changer(partie.choix ? 'projet' : partie.id, e.target.value)}
-                                    placeholder={partie.placeholder}
-                                    aria-label={partie.choix ? 'Précisez votre projet' : undefined}
-                                    className="textarea textarea-ghost bg-base-100 w-full"
-                                />
-                                {partie.modele && !reponses[partie.id].trim() ? (
-                                    <button type="button" className="btn btn-xs btn-ghost self-start" onClick={() => changer(partie.id, partie.modele)}>
-                                        <FontAwesomeIcon icon="fa-solid fa-lightbulb" />
-                                        Partir d'une trame
-                                    </button>
-                                ) : null}
-                            </div>
-                        ))}
+                                    <p className="text-xs opacity-70">{partie.aide}</p>
+                                    {partie.lignes === 1 ? (
+                                        <input {...proprietes} type="text" className="input input-ghost bg-base-100 w-full" />
+                                    ) : (
+                                        <textarea {...proprietes} rows={partie.lignes || (partie.essentiel ? 4 : 3)} className="textarea textarea-ghost bg-base-100 w-full" />
+                                    )}
+                                    {partie.modele && !reponses[partie.id].trim() ? (
+                                        <button type="button" className="btn btn-xs btn-ghost self-start" onClick={() => changer(partie.id, partie.modele)}>
+                                            <FontAwesomeIcon icon="fa-solid fa-lightbulb" />
+                                            Partir d'une trame
+                                        </button>
+                                    ) : null}
+                                </div>
+                            );
+                        })}
                     </div>
                 );
             default:
@@ -307,9 +291,9 @@ export default function AideCandidature() {
                 {QUESTIONS_CANDIDATURE.map((question, index) => (
                     <article key={question.id} className="flex flex-col gap-2 bg-base-100 rounded-2xl p-4">
                         <div className="flex flex-wrap items-start justify-between gap-2">
-                            {/* La question en trois parties n'a pas de champ propre : son titre n'est pas une étiquette */}
+                            {/* Une question en plusieurs parties n'a pas de champ propre : son titre n'est pas une étiquette */}
                             {(() => {
-                                const Titre = question.type === 'parcours' || question.type === 'ouinon' ? 'h4' : 'label';
+                                const Titre = question.type === 'parties' || question.type === 'ouinon' ? 'h4' : 'label';
                                 const pastille = completes[question.id] ? 'badge-success' : textes[question.id] ? 'badge-warning' : 'badge-ghost';
                                 return (
                                     <Titre id={`candidature-${question.id}-titre`} {...(Titre === 'label' ? { htmlFor: `candidature-${question.id}` } : {})} className="flex items-baseline gap-2 font-semibold">
@@ -320,13 +304,24 @@ export default function AideCandidature() {
                             })()}
                             <BoutonCopier texte={textes[question.id]} className="btn btn-xs btn-outline" />
                         </div>
-                        <p className="text-xs opacity-70">{question.conseil}</p>
+                        <p className="text-xs opacity-70">
+                            {question.conseil}
+                            {question.exemple ? (
+                                <>
+                                    {' '}
+                                    <a href={question.exemple.href} target="_blank" rel="noopener" className="link link-hover font-semibold whitespace-nowrap">
+                                        {question.exemple.label}
+                                        <FontAwesomeIcon icon="fa-solid fa-arrow-up-right-from-square" className="ml-1 text-[0.65rem]" />
+                                    </a>
+                                </>
+                            ) : null}
+                        </p>
                         {champ(question)}
-                        {question.type === 'parcours' ? (
+                        {question.type === 'parties' ? (
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
                                 <Compteur texte={textes[question.id]} conseille={question.conseille} />
                                 {textes[question.id] && !completes[question.id] ? (
-                                    <span className="text-xs text-warning">Complétez d'abord votre expérience et votre projet : c'est ce que l'équipe lit en premier.</span>
+                                    <span className="text-xs text-warning">{question.incomplet}</span>
                                 ) : null}
                             </div>
                         ) : null}
