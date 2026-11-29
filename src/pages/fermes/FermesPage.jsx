@@ -25,7 +25,7 @@ import {
 // Codex, « Fermes & ressources » : seules les fermes automatiques se déclarent et s'habillent (les fermes manuelles, non).
 // La déclaration se fait ici (position, production,
 // justification RP, bâtiment qui l'habille, photo) ; un modérateur RP la valide ou demande une mise en conformité,
-// jamais pour sa propre ferme (Shard-API crud_fermes). Une ferme modifiée par son déclarant repasse en attente.
+// y compris pour sa propre ferme (Shard-API crud_fermes). Une ferme modifiée par son déclarant repasse en attente.
 // Visibilité : le déclarant et les modérateurs RP seulement — une ferme est une position de jeu.
 
 const MODAL_ID = "ferme-modal";
@@ -235,9 +235,8 @@ export default function FermesPage() {
         </>
     );
 
-    const actionsModerateur = (ferme) => (ferme.declarant?.id === user?.id ? (
-        <span className="text-xs opacity-70 italic">Votre ferme : un autre modérateur l'examinera.</span>
-    ) : (
+    // Un modérateur tranche aussi ses propres fermes
+    const actionsModerateur = (ferme) => (
         <>
             {ferme.status !== "validee" && (
                 <button type="button" className="btn btn-xs btn-success" onClick={() => decider(ferme, "validee")}>Valider</button>
@@ -245,7 +244,7 @@ export default function FermesPage() {
             <button type="button" className="btn btn-xs btn-error btn-soft" onClick={() => decider(ferme, "a_corriger")}>Mise en conformité</button>
             <button type="button" className="btn btn-xs btn-ghost" onClick={() => retirer(ferme)}>Retirer</button>
         </>
-    ));
+    );
 
     const enAttente = toutes.filter((ferme) => ferme.status === "en_attente");
     const autres = toutes.filter((ferme) => ferme.status !== "en_attente");

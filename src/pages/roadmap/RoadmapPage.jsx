@@ -35,6 +35,19 @@ const SECTIONS = [
         dek: "Les chantiers suivants, dans le désordre : l'ordre se décidera avec vous.",
         fonctionnalites: [
             {
+                titre: "Nouveau score RP : villes, bâtiments et troupes",
+                categorie: "civilisations",
+                icon: "fa-solid fa-ranking-star",
+                texte: "Les troupes d'une ville dépendront de son niveau, et son niveau de ses bâtiments. Chaque bâtiment se déclare sur le site avec ses frontières, puis l'équipe Lore ou un modérateur RP le valide.",
+                details: [
+                    "Cinq niveaux de ville : le niveau civil vient des habitants déclarés (1 point par habitant) et des bonus ; le niveau militaire vient des casernes, tours de garde et forteresses, et ne dépasse jamais le niveau civil.",
+                    "1 soldat pour 2 points militaires, au lieu d'1 soldat pour 5 habitants aujourd'hui.",
+                    "Des chaînes de production : une source (champ, mine, rucher…) fait fonctionner un bâtiment à bonus (boulangerie, forge, ciergerie…), qui renforce les logements, les bâtiments militaires ou les bâtiments religieux.",
+                    "Un troisième type de points, les points religieux : chapelles, monastères et temples calculent l'influence des religions dans chaque ville, à la place de la saisie à la main.",
+                    "Des bâtiments spéciaux et des monuments, des routes et des ports qui relient les villes pour additionner leurs points, et la cession des bonus inutilisés entre civilisations.",
+                ],
+            },
+            {
                 titre: "Recherche sur la carte",
                 categorie: "carte",
                 icon: "fa-solid fa-magnifying-glass-location",
@@ -461,7 +474,7 @@ const SECTIONS = [
                 texte: "Une seule page pour tout ce qui attend une décision de la modération RP : déclarations de guerre, ajustements de population, fermes déclarées, pièges révélés. Le suivi des guerres en cours et l'historique de chaque décision y sont rassemblés.",
                 details: [
                     "Un piège déclaré comme tel au dépôt ne tue qu'une fois validé après sa révélation.",
-                    "Un modérateur ne tranche ni sa propre demande, ni son propre piège.",
+                    "Un modérateur RP peut aussi trancher ses propres demandes et ses propres pièges.",
                 ],
             },
             {

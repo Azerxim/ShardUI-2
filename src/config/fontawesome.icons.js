@@ -189,6 +189,7 @@ import { definition as fasPlay } from "@fortawesome/free-solid-svg-icons/faPlay"
 import { definition as fasPlugCircleXmark } from "@fortawesome/free-solid-svg-icons/faPlugCircleXmark";
 import { definition as fasPlus } from "@fortawesome/free-solid-svg-icons/faPlus";
 import { definition as fasQuoteLeft } from "@fortawesome/free-solid-svg-icons/faQuoteLeft";
+import { definition as fasRankingStar } from "@fortawesome/free-solid-svg-icons/faRankingStar";
 import { definition as fasRightFromBracket } from "@fortawesome/free-solid-svg-icons/faRightFromBracket";
 import { definition as fasRightToBracket } from "@fortawesome/free-solid-svg-icons/faRightToBracket";
 import { definition as fasRing } from "@fortawesome/free-solid-svg-icons/faRing";
@@ -437,6 +438,7 @@ export default [
     fasPlugCircleXmark,
     fasPlus,
     fasQuoteLeft,
+    fasRankingStar,
     fasRightFromBracket,
     fasRightToBracket,
     fasRing,

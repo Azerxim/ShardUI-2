@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeModerateur, signIn, uniqueSuffix } from "./helpers.js";
 
 // Population officielle : mesure + écarts motivés demandés par les dirigeants et validés par un modérateur RP
-// (jamais sa propre demande) ; la civilisation additionne ses villes et affiche son armée autorisée (1 pour 5).
+// (y compris sa propre demande) ; la civilisation additionne ses villes et affiche son armée autorisée (1 pour 5).
 test.describe.configure({ mode: "serial" });
 
 let fondateur;
@@ -57,12 +57,11 @@ test("un modérateur accepte la demande depuis la fiche de la ville", async ({ p
   await expect(main(page).getByText("Population officielle", { exact: true }).first()).toBeVisible();
 });
 
-test("un modérateur ne valide jamais sa propre demande ; un refus ne change rien", async () => {
-  // Le fondateur devient aussi modérateur : il demande, mais ne peut pas valider lui-même
+test("un modérateur tranche aussi sa propre demande ; un refus ne change rien", async () => {
+  // Le fondateur devient aussi modérateur : il demande, puis décide lui-même
   makeModerateur(fondateur.account.username);
   const { ajustement } = await apiPost("/population/ajustements", fondateur.token, { ville_id: ville.id, ecart: -30, motif: "Peste noire" });
-  await expect(apiPut(`/population/ajustements/${ajustement.id}/decision`, fondateur.token, { accepte: true })).rejects.toThrow(/403/);
-  const refus = await apiPut(`/population/ajustements/${ajustement.id}/decision`, moderateur.token, { accepte: false, note: "Pas d'épidémie jouée" });
+  const refus = await apiPut(`/population/ajustements/${ajustement.id}/decision`, fondateur.token, { accepte: false, note: "Pas d'épidémie jouée" });
   expect(refus.ajustement.status).toBe("refuse");
   expect(refus.population.officielle).toBe(290);
 });

@@ -185,8 +185,9 @@ test("depuis une guerre en cours, « Action secrète » ouvre le formulaire avec
   await page.goto(`/guerre/${guerreId}`);
   await main(page).getByRole("link", { name: "Action secrète" }).click();
   await page.waitForURL(`**/actions-secretes?nouvelle=1&guerre=${guerreId}`);
+  // Le formulaire s'ouvre une fois chargés les auteurs possibles et les guerres en cours (plusieurs listes de l'API)
   const dialog = page.locator("dialog[open]");
-  await expect(dialog).toContainText("Sceller une action");
+  await expect(dialog).toContainText("Sceller une action", { timeout: 20_000 });
   await expect(dialog.locator('select[name="guerre_id"]')).toHaveValue(String(guerreId));
   await context.close();
 });
@@ -219,7 +220,8 @@ test("déclarer une guerre de religion", async ({ browser }) => {
   expect(await readAlert(page)).toMatch(/validation/i);
 
   await page.waitForURL(/\/guerre\/\d+$/);
-  await expect(main(page).getByText("Guerre de religion").first()).toBeVisible();
+  // Dans l'en-tête de la fiche (les listes déroulantes des formulaires cachés contiennent aussi ce libellé)
+  await expect(main(page).locator("header").getByText(/^Guerre de religion · déclarée le/)).toBeVisible();
   // Date laissée vide : la date du jour dans le RP, pas la date réelle
   await expect(main(page)).toContainText(/déclarée le \d+(er)? \S+ de l'an \d+ /);
   const attaquants = main(page).getByRole("region", { name: "Attaquants" });

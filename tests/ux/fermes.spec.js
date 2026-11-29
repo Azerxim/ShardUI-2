@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { API_URL, apiPost, blockExternalRequests, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
 
 // Déclaration des fermes : le joueur déclare (position, justification RP, photo), un modérateur RP valide ou demande une
-// mise en conformité, jamais pour sa propre ferme. Une déclaration n'est visible que du déclarant et des modérateurs.
+// mise en conformité, y compris pour sa propre ferme. Une déclaration n'est visible que du déclarant et des modérateurs.
 test.describe.configure({ mode: "serial" });
 
 let fermier;
@@ -83,8 +83,9 @@ test("le modérateur demande une mise en conformité, puis valide la ferme corri
   expect((await apiGetAuth("/fermes/mine", fermier.token))[0].status).toBe("validee");
 });
 
-test("un modérateur ne valide pas sa propre ferme", async () => {
+test("un modérateur valide aussi sa propre ferme", async () => {
   const { ferme } = await apiPost("/fermes/create", moderateur.token, { title: `Étable ${suffixe}`, justification: "Mes chevaux", x: 1, z: 1 });
   const response = await fetch(`${API_URL}/fermes/decision/${ferme.id}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${moderateur.token}` }, body: JSON.stringify({ status: "validee" }) });
-  expect(response.status).toBe(403);
+  expect(response.status).toBe(200);
+  expect((await apiGetAuth("/fermes/mine", moderateur.token)).find((item) => item.id === ferme.id).status).toBe("validee");
 });

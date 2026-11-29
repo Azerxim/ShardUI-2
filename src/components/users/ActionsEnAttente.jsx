@@ -32,7 +32,7 @@ export default function ActionsEnAttente({ className = '' }) {
             .then((data) => {
                 if (annule || !data?.a_traiter) return;
                 const { guerres, ajustements, fermes, pieges } = data.a_traiter;
-                setModeration({ guerres: guerres.length, ajustements: ajustements.filter((a) => !a.propre).length, fermes: fermes.length, pieges: pieges.filter((p) => !p.propre).length });
+                setModeration({ guerres: guerres.length, ajustements: ajustements.length, fermes: fermes.length, pieges: pieges.length });
             })
             .catch(() => { });
         return () => { annule = true; };

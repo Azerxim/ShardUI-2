@@ -19,7 +19,7 @@ import { apiRequest, deciderAjustement, deciderFerme, deciderPiege, getTableauMo
 // ===== Tableau de bord des modérateurs RP =====
 // Tout ce qui attend une décision (déclarations de guerre, ajustements de population, fermes, pièges révélés), ce qui
 // reste à suivre, et l'historique des décisions et lectures tracées (Shard-API crud_moderation). Chaque décision passe
-// par la route de son domaine ; une demande ou un piège dont le modérateur est l'auteur revient à un autre modérateur.
+// par la route de son domaine ; un modérateur tranche aussi ses propres demandes et pièges.
 
 const MODAL_ID = "moderation-decision-modal";
 const HISTORIQUE_PAGE = 40;
@@ -55,11 +55,11 @@ function Carte({ icon, titre, lien, sousTitre, propre, children, actions }) {
             <div className="flex flex-row flex-wrap items-center gap-2">
                 <FontAwesomeIcon icon={icon} className="opacity-70" />
                 {lien ? <a href={lien} className="font-bold link link-hover break-words flex-1 min-w-0">{titre}</a> : <span className="font-bold break-words flex-1 min-w-0">{titre}</span>}
-                {propre ? <span className="badge badge-sm badge-ghost">Votre demande : un autre modérateur tranche</span> : null}
+                {propre ? <span className="badge badge-sm badge-ghost">Votre demande</span> : null}
             </div>
             {sousTitre ? <span className="text-sm opacity-70">{sousTitre}</span> : null}
             {children}
-            {actions && !propre ? <div className="flex flex-row flex-wrap gap-2 mt-1">{actions}</div> : null}
+            {actions ? <div className="flex flex-row flex-wrap gap-2 mt-1">{actions}</div> : null}
         </li>
     );
 }
@@ -122,8 +122,7 @@ export default function ModerationPage() {
     const aTraiter = data?.a_traiter ?? { guerres: [], ajustements: [], fermes: [], pieges: [] };
     const suivi = data?.suivi ?? { guerres: [], fermes: [], actions_scellees: [] };
     const historique = (data?.historique ?? []).filter((entree) => !categorie || entree.categorie === categorie);
-    const decisionsPossibles = (liste) => liste.filter((item) => !item.propre).length;
-    const total = aTraiter.guerres.length + decisionsPossibles(aTraiter.ajustements) + aTraiter.fermes.length + decisionsPossibles(aTraiter.pieges);
+    const total = aTraiter.guerres.length + aTraiter.ajustements.length + aTraiter.fermes.length + aTraiter.pieges.length;
 
     const compteurs = [
         { id: "guerres", label: "Guerres", icon: "fa-solid fa-shield-halved", n: aTraiter.guerres.length },

@@ -143,3 +143,13 @@ test("chaque partie peut révéler le pacte signé : ses deux parties deviennent
   await expect(carte.locator(".badge", { hasText: "Intacte" })).toBeVisible();
   await context.close();
 });
+
+test("qui dirige les deux parties signe lui-même le pacte qu'il propose", async () => {
+  // Le proposant mène l'alliance et la civilisation : il propose de l'une à l'autre, puis signe
+  const body = { entity_type: "alliance", entity_id: allianceId, partie_type: "civilisation", partie_id: civilisation.id, title: `Serment ${suffix}`, content: "La Ligue jure fidélité à la Marche." };
+  const propre = (await apiPost("/actions/pactes/create", proposant.token, body)).action;
+  const [attente] = (await mesActions(proposant)).filter((action) => action.id === propre.id);
+  expect(attente).toMatchObject({ peut_signer: true, peut_retirer: true });
+  const signe = (await apiPost(`/actions/${propre.id}/signer`, proposant.token, {})).action;
+  expect(signe.pacte.statut).toBe("signe");
+});
