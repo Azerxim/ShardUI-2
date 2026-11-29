@@ -17,6 +17,7 @@ export const DECOUVRIR = [
 export const BIBLIOTHEQUE = [
   { id: "journaux", href: "/bibliotheque#journaux", icon: "fa-solid fa-newspaper", text: "Journaux" },
   { id: "livres", href: "/bibliotheque#livres", icon: "fa-solid fa-book-open", text: "Livres" },
+  { id: "salons", href: "/bibliotheque#salons", icon: "fa-brands fa-discord", text: "Salons du serveur" },
 ];
 
 // Outils du quotidien (pages/outils/OutilsPage.jsx) ; avant le lancement aussi, pour préparer sa candidature

@@ -2,7 +2,6 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
 
 import Navbar from '@/components/layout/Navbar';
 import Skeleton from '@/components/ui/Skeleton';
@@ -15,66 +14,23 @@ import Stat from '@/components/ui/Stat';
 import InfoLine from '@/components/ui/InfoLine';
 import MarkdownTextEditor from '@/components/ui/MarkdownTextEditor';
 import DynamicModal from '@/components/modals/DynamicModal';
-import FormModal from '@/components/modals/FormModal';
-import DiscordMarkdown from '@/components/bibliotheque/DiscordMarkdown';
-import PersonnageAvatar from '@/components/personnages/PersonnageAvatar';
 import LivreLiensSection from '@/components/bibliotheque/LivreLiensSection';
+import { MessageGroup, Pagination } from '@/components/bibliotheque/MessagesDiscord';
+import { InvitationDiscord, SignatureModal } from '@/components/bibliotheque/SignaturePersonnage';
+import { useSignatures } from '@/utils/signaturesPersonnages';
+import { PER_PAGE_OPTIONS, PER_PAGE_STORAGE_KEY, dayKey, formatDate, formatDateCourte, formatDay, formatTime, groupMessages, readPerPage } from '@/utils/messagesDiscord';
 
 import { checkUserID } from "@/services/authorisation";
-import { getSessionUser } from "@/services/session";
-import { showModal, showModalID } from '@/utils/showModal';
-import { runAction } from '@/utils/conflits';
+import { showModal } from '@/utils/showModal';
 import { couleurFiche, metalSur } from '@/utils/couleurFiche';
 import { journalModal } from '@/config/modals/journal';
 import { categorieJournal } from '@/config/journaux';
 import { dateRp } from '@/config/chroniques';
 import {
-  apiRequest,
   getJournalById,
   getJournalContentById,
-  getLinkedPlatforms,
   getPersonnagesOfJournal
 } from "@/services/api"
-import { libellePersonnage, personnagesChoisissables } from "@/utils/personnages";
-
-const PER_PAGE_OPTIONS = [5, 10, 20, 50, 100];
-const PER_PAGE_STORAGE_KEY = 'messagesPerPage';
-const GROUP_DELAY_MS = 60 * 1000;
-const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
-const LINK_MODAL_ID = 'journal-personnage-modal';
-
-const formatDate = (date) => date ? new Date(date).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }) : null;
-// Date courte (« 1 nov. 2026 ») : tient dans un chiffre clé de la colonne étroite
-const formatDateCourte = (date) => date ? new Date(date).toLocaleDateString('fr-FR', { year: 'numeric', month: 'short', day: 'numeric' }) : null;
-const formatDay = (timestamp) => new Date(timestamp).toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-const formatTime = (timestamp) => new Date(timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const dayKey = (timestamp) => new Date(timestamp).toDateString();
-const formatSize = (bytes) => bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} Mo` : `${Math.max(1, Math.round((bytes || 0) / 1024))} Ko`;
-
-// Couleur stable par auteur (pastille et nom)
-const authorColor = (authorId) => {
-  let hue = 0;
-  for (const char of String(authorId ?? "")) hue = (hue * 31 + char.charCodeAt(0)) % 360;
-  return `hsl(${hue} 55% 45%)`;
-};
-
-// Messages consécutifs d'un même auteur, signés par le même personnage (ou aucun), à moins d'une minute d'intervalle,
-// du plus ancien au plus récent. links : Map id du message -> association à un personnage
-const groupMessages = (messages, links) => {
-  const personnageOf = (message) => links.get(String(message.id))?.personnage.id ?? null;
-  const sorted = [...(messages || [])].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-  const groups = [];
-  for (const message of sorted) {
-    const group = groups[groups.length - 1];
-    const last = group?.[group.length - 1];
-    if (last && last.author?.id === message.author?.id && personnageOf(last) === personnageOf(message) && new Date(message.timestamp) - new Date(last.timestamp) < GROUP_DELAY_MS) {
-      group.push(message);
-    } else {
-      groups.push([message]);
-    }
-  }
-  return groups;
-};
 
 // Cache local des messages : affichage immédiat à l'ouverture, puis actualisation en arrière-plan
 const CACHE_PREFIX = 'journal-content-';
@@ -106,134 +62,9 @@ const writeCache = (journalId, content, savedAt) => {
   }
 };
 
-const readPerPage = () => {
-  try {
-    const saved = Number(localStorage.getItem(PER_PAGE_STORAGE_KEY));
-    return PER_PAGE_OPTIONS.includes(saved) ? saved : 20;
-  } catch {
-    return 20;
-  }
-};
-
-function Attachment({ attachment }) {
-  if (IMAGE_EXTENSIONS.test(attachment.filename || "")) {
-    return (
-      <a href={attachment.url} target="_blank" rel="noopener noreferrer" className="block w-fit max-w-full">
-        <img src={attachment.url} alt={attachment.filename} loading="lazy" className="max-h-96 max-w-full rounded-xl" />
-      </a>
-    );
-  }
-  return (
-    <a href={attachment.url} target="_blank" rel="noopener noreferrer" className="flex flex-row items-center gap-2 w-fit max-w-full bg-base-200 hover:bg-base-300 transition-colors rounded-xl px-3 py-2">
-      <FontAwesomeIcon icon="fa-solid fa-paperclip" className="opacity-70" />
-      <span className="truncate">{attachment.filename}</span>
-      <span className="text-xs opacity-60 shrink-0">{formatSize(attachment.size)}</span>
-    </a>
-  );
-}
-
-// canLink : l'utilisateur connecté est l'auteur Discord du message (compte Discord lié)
-function Message({ message, link, canLink, onLink, onUnlink }) {
-  const reactions = Object.entries(message.reactions || {});
-  return (
-    <div className="flex flex-col gap-2">
-      {message.content ? (
-        <div>
-          <DiscordMarkdown texte={message.content} />
-          {message.edited_at ? <span className="text-xs opacity-50">(modifié)</span> : null}
-        </div>
-      ) : null}
-      {(message.attachments || []).map((attachment, index) => (
-        <Attachment key={`${message.id}-${index}`} attachment={attachment} />
-      ))}
-      {reactions.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {reactions.map(([emoji, count]) => (
-            <span key={emoji} className="inline-flex items-center gap-1 bg-base-200 rounded-full px-2.5 py-0.5 text-sm">
-              <span>{emoji}</span>
-              <span className="tabular-nums">{count}</span>
-            </span>
-          ))}
-        </div>
-      ) : null}
-      {canLink ? (
-        <div className="flex flex-row flex-wrap gap-1">
-          <button type="button" className="btn btn-xs btn-ghost bg-base-200 gap-1" onClick={() => onLink(message, link)}>
-            <FontAwesomeIcon icon="fa-solid fa-masks-theater" />
-            {link ? "Changer de personnage" : "Associer à un personnage"}
-          </button>
-          {link ? (
-            <button type="button" className="btn btn-xs btn-ghost bg-base-200 text-error" onClick={() => onUnlink(link)}>Dissocier</button>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function MessageGroup({ group, links, myDiscordUid, onLink, onUnlink }) {
-  const author = group[0].author || {};
-  const personnage = links.get(String(group[0].id))?.personnage;
-  const color = authorColor(author.id);
-  const canLink = Boolean(myDiscordUid) && String(author.id) === String(myDiscordUid);
-  return (
-    <div className="flex flex-row gap-3 w-full ligne-fiche">
-      {personnage ? (
-        <a href={`/personnage/${personnage.id}`} className="shrink-0 h-fit" aria-label={`Fiche de ${personnage.name}`}>
-          <PersonnageAvatar personnage={personnage} />
-        </a>
-      ) : (
-        <span className="flex items-center justify-center w-10 h-10 rounded-full text-white font-bold shrink-0" style={{ backgroundColor: color }}>
-          {(author.name || "?").charAt(0).toUpperCase()}
-        </span>
-      )}
-      <div className="flex flex-col gap-2 flex-1 min-w-0">
-        <div className="flex flex-row flex-wrap items-baseline gap-x-2">
-          {personnage ? (
-            <>
-              <a href={`/personnage/${personnage.id}`} className="font-bold break-words link link-hover">{personnage.name}</a>
-              <span className="text-sm opacity-70 break-words">joué par {author.name || "auteur inconnu"}</span>
-            </>
-          ) : (
-            <span className="font-bold break-words">{author.name || "Auteur inconnu"}</span>
-          )}
-          {author.is_bot ? <span className="badge badge-xs badge-info">BOT</span> : null}
-          <span className="text-sm opacity-70">{formatTime(group[0].timestamp)}</span>
-        </div>
-        {group.map((message) => (
-          <Message key={message.id} message={message} link={links.get(String(message.id))} canLink={canLink} onLink={onLink} onUnlink={onUnlink} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Pagination({ page, totalPages, onChange }) {
-  return (
-    <div className="join">
-      <button type="button" onClick={() => onChange(1)} disabled={page === 1} className="join-item btn btn-sm" title="Première page">
-        <FontAwesomeIcon icon="fa-solid fa-angles-left" />
-      </button>
-      <button type="button" onClick={() => onChange(page - 1)} disabled={page === 1} className="join-item btn btn-sm" title="Page précédente">
-        <FontAwesomeIcon icon="fa-solid fa-angle-left" />
-      </button>
-      <span className="join-item btn btn-sm btn-active pointer-events-none tabular-nums">
-        {page} / {totalPages}
-      </span>
-      <button type="button" onClick={() => onChange(page + 1)} disabled={page === totalPages} className="join-item btn btn-sm" title="Page suivante">
-        <FontAwesomeIcon icon="fa-solid fa-angle-right" />
-      </button>
-      <button type="button" onClick={() => onChange(totalPages)} disabled={page === totalPages} className="join-item btn btn-sm" title="Dernière page">
-        <FontAwesomeIcon icon="fa-solid fa-angles-right" />
-      </button>
-    </div>
-  );
-}
-
 export default function JournalDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const userId = getSessionUser()?.id;
   const [journal, setJournal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [auth, setAuth] = useState(false);
@@ -248,12 +79,8 @@ export default function JournalDetailPage() {
   const [contentError, setContentError] = useState(null);
 
   // Personnages : associations du journal, compte Discord et personnages de l'utilisateur connecté
-  const [links, setLinks] = useState([]);
-  const [linksKey, setLinksKey] = useState(0);
-  const [myDiscordUid, setMyDiscordUid] = useState(null);
-  const [platformsChecked, setPlatformsChecked] = useState(false);
-  const [myPersonnages, setMyPersonnages] = useState([]);
-  const [linkRequest, setLinkRequest] = useState(null);
+  const signatures = useSignatures({ cle: id, cible: { journal_id: Number(id) }, chargerLiens: () => getPersonnagesOfJournal(id) });
+  const { links, linksByMessage, myDiscordUid, openLink, unlink } = signatures;
 
   // Changement de journal sans démontage de la page : on repart de son cache
   if (contentFor !== id) {
@@ -264,7 +91,6 @@ export default function JournalDetailPage() {
     setFetching(true);
     setContentError(null);
     setCurrentPage(1);
-    setLinks([]);
   }
 
   // mode : « remplacer » (ouverture), « actualiser » (Rafraîchir : les plus récents remplacent, les plus anciens déjà
@@ -336,45 +162,6 @@ export default function JournalDetailPage() {
     };
   }, [id]);
 
-  useEffect(() => {
-    let cancelled = false;
-    getPersonnagesOfJournal(id)
-      .then((list) => {
-        if (!cancelled) setLinks(Array.isArray(list) ? list : []);
-      })
-      .catch((error) => console.error('Error fetching personnages of journal:', error));
-    return () => {
-      cancelled = true;
-    };
-  }, [id, linksKey]);
-
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    getLinkedPlatforms()
-      .then((list) => {
-        if (!cancelled) setMyDiscordUid((Array.isArray(list) ? list : []).find((platform) => platform.platform === "discord")?.uid ?? null);
-      })
-      .catch((error) => console.error('Error fetching linked platforms:', error))
-      .finally(() => {
-        if (!cancelled) setPlatformsChecked(true);
-      });
-    // Ses personnages ; tous ceux du site pour un administrateur
-    personnagesChoisissables(getSessionUser())
-      .then((list) => {
-        if (!cancelled) setMyPersonnages(list);
-      })
-      .catch((error) => console.error('Error fetching my personnages:', error));
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
-
-  // La modale est recréée pour chaque message (valeurs initiales) : on l'ouvre une fois montée
-  useEffect(() => {
-    if (linkRequest) showModalID(LINK_MODAL_ID);
-  }, [linkRequest]);
-
   // Rafraîchir : l'API relit le salon Discord au lieu de servir les messages qu'elle garde
   const reloadContent = () => {
     if (fetching) return;
@@ -384,7 +171,7 @@ export default function JournalDetailPage() {
       .then((data) => applyContent(id, data, "actualiser", precedent))
       .catch(failContent)
       .finally(() => setFetching(false));
-    setLinksKey((key) => key + 1);
+    signatures.rechargerLiens();
   };
 
   // Charger plus : les messages plus anciens que ceux déjà affichés
@@ -409,28 +196,6 @@ export default function JournalDetailPage() {
     }
   };
 
-  const openLink = (message, link) => {
-    setLinkRequest((prev) => ({ message, link, count: (prev?.count ?? 0) + 1 }));
-  };
-
-  const submitLink = async (values) => {
-    const data = await apiRequest("POST", "/personnages/messages", {
-      journal_id: Number(id),
-      message_id: String(linkRequest.message.id),
-      personnage_id: Number(values.personnage_id),
-    });
-    Swal.fire({ icon: "success", title: "Message signé", text: data?.text ?? "Le message est associé à votre personnage." });
-    setLinksKey((key) => key + 1);
-  };
-
-  const unlink = async (link) => {
-    const result = await runAction(() => apiRequest("DELETE", `/personnages/messages/${link.id}`), {
-      confirm: { title: "Dissocier ce message ?", text: `Il ne sera plus signé par ${link.personnage.name}.`, button: "Dissocier" },
-    });
-    if (result) setLinksKey((key) => key + 1);
-  };
-
-  const linksByMessage = useMemo(() => new Map(links.map((link) => [String(link.message_id), link])), [links]);
   const messages = useMemo(() => content?.messages || [], [content]);
   const groups = useMemo(() => groupMessages(messages, linksByMessage), [messages, linksByMessage]);
   const totalPages = Math.max(1, Math.ceil(groups.length / perPage));
@@ -495,13 +260,7 @@ export default function JournalDetailPage() {
             <TitleH2 text="Messages" icon="fas fa-comments" fonctions={FctMessages} />
           </div>
 
-          {userId && platformsChecked && !myDiscordUid && messages.length > 0 ? (
-            <div role="note" className="flex flex-col sm:flex-row sm:items-center gap-3 w-full bg-base-200 rounded-2xl p-3 sm:p-4">
-              <FontAwesomeIcon icon="fa-solid fa-masks-theater" className="text-info text-xl shrink-0" />
-              <p className="flex-1">Vous avez écrit dans ce journal ? Liez votre compte Discord pour signer vos messages du nom de vos personnages.</p>
-              <a href="/profil" className="btn btn-sm btn-primary self-start sm:self-auto">Lier mon compte Discord</a>
-            </div>
-          ) : null}
+          <InvitationDiscord signatures={signatures} lieu="ce journal" visible={messages.length > 0} />
 
           {content ? (
             <div className="flex flex-row items-center gap-2 w-full px-2 text-sm opacity-70">
@@ -613,25 +372,7 @@ export default function JournalDetailPage() {
 
           <DynamicModal config={journalModal} mode="edit" onSubmit={(data) => { if (data.journal) setJournal(data.journal); }} onDelete={() => navigate('/bibliotheque')} />
 
-          {myDiscordUid ? (
-            <FormModal
-              key={`link-${linkRequest?.count ?? 0}`}
-              id={LINK_MODAL_ID}
-              title="Associer à un personnage"
-              intro="Le message apparaîtra au nom du personnage choisi dans ce journal et sur sa fiche."
-              fields={[{
-                name: "personnage_id", label: "Personnage", type: "select", required: true,
-                options: myPersonnages.map((fiche) => ({ value: fiche.personnage.id, label: libellePersonnage(fiche, getSessionUser()) })),
-                empty: "Vous n'avez encore aucun personnage : créez-en un depuis la page Personnages ou votre profil.",
-              }]}
-              initialValues={{
-                personnage_id: linkRequest?.link ? String(linkRequest.link.personnage.id) : myPersonnages.length === 1 ? String(myPersonnages[0].personnage.id) : "",
-              }}
-              submitLabel="Associer"
-              submitIcon="fas fa-masks-theater"
-              onSubmit={submitLink}
-            />
-          ) : null}
+          <SignatureModal signatures={signatures} lieu="ce journal" />
         </div>
       </main>
     </>

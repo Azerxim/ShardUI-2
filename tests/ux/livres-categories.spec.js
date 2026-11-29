@@ -72,7 +72,7 @@ test("depuis la bibliothèque, un joueur écrit un livre classé, filtré et ran
   await expect(page.getByRole("link", { name: new RegExp(`Traité du gué ${suffixe}`) })).toBeVisible();
   await expect(page.getByRole("link", { name: new RegExp(`Code des marchands ${suffixe}`) })).toHaveCount(0);
   await page.getByLabel("Catégorie").selectOption({ label: "Toutes les catégories de livre" });
-  await page.getByLabel("Afficher").selectOption({ label: "Journaux et livres" });
+  await page.getByLabel("Afficher").selectOption({ label: "Journaux, livres et salons" });
 
   // Fiche du livre
   await page.goto(`/bibliotheque/livre/${cree.id}`);

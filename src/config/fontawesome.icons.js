@@ -28,6 +28,7 @@ import { definition as fasAward } from "@fortawesome/free-solid-svg-icons/faAwar
 import { definition as fasBan } from "@fortawesome/free-solid-svg-icons/faBan";
 import { definition as fasBarsStaggered } from "@fortawesome/free-solid-svg-icons/faBarsStaggered";
 import { definition as fasBed } from "@fortawesome/free-solid-svg-icons/faBed";
+import { definition as fasBeerMugEmpty } from "@fortawesome/free-solid-svg-icons/faBeerMugEmpty";
 import { definition as fasBell } from "@fortawesome/free-solid-svg-icons/faBell";
 import { definition as fasBinoculars } from "@fortawesome/free-solid-svg-icons/faBinoculars";
 import { definition as fasBold } from "@fortawesome/free-solid-svg-icons/faBold";
@@ -275,6 +276,7 @@ export default [
     fasBan,
     fasBarsStaggered,
     fasBed,
+    fasBeerMugEmpty,
     fasBell,
     fasBinoculars,
     fasBold,

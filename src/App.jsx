@@ -12,6 +12,7 @@ import OAuthCallbackPage from '@/pages/users/OAuthCallbackPage';
 import BibliothequePage from '@/pages/bibliotheque/BibliothequePage';
 import JournalDetailPage from '@/pages/bibliotheque/JournalDetailPage';
 import LivreDetailPage from '@/pages/bibliotheque/LivreDetailPage';
+import SalonPage from '@/pages/bibliotheque/SalonPage';
 import CivilisationsPage from '@/pages/civilisations/CivilisationsPage';
 import CivilisationPage from '@/pages/civilisations/CivilisationPage';
 import VilleDetailPage from '@/pages/civilisations/VilleDetailPage';
@@ -73,6 +74,8 @@ export default function App() {
           <Route path="/bibliotheque/journal" element={<Navigate to="/bibliotheque" replace />} />
           <Route path="/bibliotheque/livre/:id" element={<LivreDetailPage />} />
           <Route path="/bibliotheque/livre" element={<Navigate to="/bibliotheque" replace />} />
+          <Route path="/bibliotheque/salon/:cle" element={<SalonPage />} />
+          <Route path="/bibliotheque/salon/:cle/fil/:filId" element={<SalonPage />} />
 
           <Route path="/civilisations" element={<CivilisationsPage />} />
           <Route path="/civilisation" element={<Navigate to="/civilisations" replace />} />

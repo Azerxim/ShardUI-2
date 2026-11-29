@@ -1,3 +1,4 @@
+import { salonServeur } from '@/config/salons';
 import { useState, useEffect } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from "react-router-dom";
@@ -176,14 +177,14 @@ export default function PersonnagePage() {
 
                     <FamilleSection key={personnage.id} personnage={personnage} canManage={canManage} />
 
-                    <TitleH2 text="Messages de journaux" icon="fas fa-feather" />
+                    <TitleH2 text="Messages signés" icon="fas fa-feather" />
                     {messages.length === 0 ? (
                         <div role="note" className="flex flex-row items-start gap-3 w-full bg-base-200 rounded-2xl p-3 sm:p-4">
                             <FontAwesomeIcon icon="fa-solid fa-circle-info" className="text-info text-xl shrink-0 mt-0.5" />
                             <p className="flex-1">
                                 {canManage
-                                    ? "Dans un journal, utilisez « Associer à un personnage » sous vos messages pour les signer du nom de ce personnage. Votre compte Discord doit être lié depuis votre profil."
-                                    : "Aucun message de journal n'est encore signé par ce personnage."}
+                                    ? "Dans un journal ou un salon du serveur de la bibliothèque, utilisez « Associer à un personnage » sous vos messages pour les signer du nom de ce personnage. Votre compte Discord doit être lié depuis votre profil."
+                                    : "Aucun message n'est encore signé par ce personnage."}
                             </p>
                         </div>
                     ) : (
@@ -195,6 +196,12 @@ export default function PersonnagePage() {
                                             <a href={`/bibliotheque/journal/${message.journal.id}`} className="flex flex-row items-center gap-2 font-bold link link-hover min-w-0">
                                                 <FontAwesomeIcon icon="fa-solid fa-newspaper" className="opacity-70" />
                                                 <span className="break-words">{message.journal.title}</span>
+                                            </a>
+                                        ) : message.salon ? (
+                                            // Message d'un salon du serveur (taverne, rumeurs) ou d'un fil du forum de la diplomatie
+                                            <a href={message.salon.href} className="flex flex-row items-center gap-2 font-bold link link-hover min-w-0">
+                                                <FontAwesomeIcon icon={salonServeur(message.salon.cle).icon} className="opacity-70" />
+                                                <span className="break-words">{message.salon.fil_title ? `${message.salon.label} · ${message.salon.fil_title}` : message.salon.label}</span>
                                             </a>
                                         ) : <span className="font-bold opacity-70">Journal supprimé</span>}
                                         {message.message_timestamp ? <span className="text-sm opacity-60">{formatDate(message.message_timestamp)}</span> : null}

@@ -18,6 +18,8 @@ const ROUTE_TITLES = [
     ["/bibliotheque", "Bibliothèque"],
     ["/bibliotheque/journal/:id", "Journal"],
     ["/bibliotheque/livre/:id", "Livre"],
+    ["/bibliotheque/salon/:cle", "Salon"],
+    ["/bibliotheque/salon/:cle/fil/:filId", "Fil de discussion"],
     ["/civilisations", "Civilisations"],
     ["/civilisation/:id", "Civilisation"],
     ["/civilisation/:civ_id/ville/:id", "Ville"],

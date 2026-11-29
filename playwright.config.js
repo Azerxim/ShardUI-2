@@ -49,6 +49,9 @@ export default defineConfig({
         SHARD_FAKE_JOURNAL_MESSAGES: "fake-journal-messages.json",
         // « Rafraîchir » relit le salon aussitôt (10 s minimum entre deux relectures en production)
         SHARD_JOURNAL_RAFRAICHIR_SECONDES: "0",
+        // Salons lus par la bibliothèque (taverne, rumeurs, forum de la diplomatie) ; fils du forum lus dans ce fichier
+        SHARD_SALONS_LECTURE: JSON.stringify({ taverne: "910001", rumeurs: "910002", diplomatie: "910003" }),
+        SHARD_FAKE_FORUM_THREADS: "fake-forum-threads.json",
         // Salons Discord des journaux (création, liaison, déplacement, suppression) lus et modifiés dans ce fichier
         SHARD_FAKE_DISCORD_CHANNELS: "fake-discord-channels.json",
         // Annonces Discord (guerres…) écrites dans ce fichier au lieu d'être envoyées

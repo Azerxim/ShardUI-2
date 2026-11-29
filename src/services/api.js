@@ -251,6 +251,26 @@ export async function getJournalContentById(journalId, { skip = 0, limit = JOURN
 }
 
 
+// Salons du serveur lus par la bibliothèque (taverne, rumeurs, forum de la diplomatie), en lecture seule
+// [{ cle, label, description, forum, disponible }]
+export const getSalons = () => publicGet("/bibliotheque/salons/list");
+
+const parametresLecture = ({ skip = 0, limit = JOURNAL_MESSAGES_PAR_PAGE, rafraichir = false } = {}) => {
+  const params = new URLSearchParams({ skip: String(skip), limit: String(limit) });
+  if (rafraichir) params.set("rafraichir", "true");
+  return params;
+};
+
+// Messages d'un salon textuel, comme ceux d'un journal : { content: { salon, messages, plus_anciens, complet, lu_le, … } }
+export const getSalonContent = (cle, options) => publicGet(`/bibliotheque/salons/${cle}/contents?${parametresLecture(options)}`);
+
+// Fils d'un forum : { content: { salon, fils: [{ id, name, created_at, last_message_id, message_count, archived, locked, tags }], lu_le } }
+export const getSalonFils = (cle, { rafraichir = false } = {}) => publicGet(`/bibliotheque/salons/${cle}/fils${rafraichir ? "?rafraichir=true" : ""}`);
+
+// Messages d'un fil du forum : { content: { salon, fil, messages, … } } ; 404 si le fil n'est pas dans ce forum
+export const getFilContent = (cle, filId, options) => publicGet(`/bibliotheque/salons/${cle}/fils/${filId}/contents?${parametresLecture(options)}`);
+
+
 // ________________________________Civilisations________________________________
 
 export async function getCivilisationById(civilisationId) {
@@ -690,6 +710,9 @@ export const getPersonnagesOfResidence = (residence, id) => publicGet(`/personna
 
 // Messages d'un journal attribués à des personnages : [{ id, message_id, author_uid, user_id, personnage }]
 export const getPersonnagesOfJournal = (journalId) => publicGet(`/personnages/journal/${journalId}`);
+
+// Messages d'un salon du serveur (ou d'un fil de son forum) signés par un personnage, même format
+export const getPersonnagesOfSalon = (cle, filId = null) => publicGet(`/personnages/salon/${cle}${filId ? `?fil_id=${encodeURIComponent(filId)}` : ""}`);
 
 export const getQuartiers = () => publicGet("/civilisations/quartiers/list?limit=10000");
 

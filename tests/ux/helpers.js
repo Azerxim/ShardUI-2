@@ -56,6 +56,14 @@ export function setJournalMessages(channelId, messages) {
   fs.writeFileSync(file, JSON.stringify(data));
 }
 
+// Fils d'un forum du faux serveur, du plus récent au plus ancien (voir SHARD_FAKE_FORUM_THREADS)
+export function setForumThreads(forumId, fils) {
+  const file = path.join(here, ".env-api", "fake-forum-threads.json");
+  const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf-8")) : {};
+  data[String(forumId)] = fils;
+  fs.writeFileSync(file, JSON.stringify(data));
+}
+
 // Salons du faux serveur Discord : { "<id>": { name, category_id, type } } (voir SHARD_FAKE_DISCORD_CHANNELS)
 const fichierSalons = () => path.join(here, ".env-api", "fake-discord-channels.json");
 export function readDiscordChannels() {

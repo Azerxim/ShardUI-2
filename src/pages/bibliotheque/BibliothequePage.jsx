@@ -6,6 +6,7 @@ import TitleH2 from '@/components/ui/TitleH2';
 import TitleH1 from '@/components/ui/TitleH1';
 import EtagereLivres from '@/components/bibliotheque/EtagereLivres';
 import EtagereJournaux from '@/components/bibliotheque/EtagereJournaux';
+import SalonsServeur from '@/components/bibliotheque/SalonsServeur';
 import DynamicModal from '@/components/modals/DynamicModal';
 import GrimoireHero from '@/components/layout/GrimoireHero';
 import DynamicNavbar from "@/components/layout/DynamicNavbar";
@@ -24,14 +25,15 @@ import { livreModal } from '@/config/modals/livre';
 import {
     getJournaux,
     getLivres,
-    getTousLesLiens
+    getTousLesLiens,
+    getSalons
 } from "@/services/api"
 import EtatVide from '@/components/ui/EtatVide';
 
 // ===== Filtres de la bibliothèque (BarreFiltres) =====
 const FILTRES_DEFAUT = { recherche: '', afficher: 'tous', tri: 'publication-desc', mesEcrits: false, visibilite: 'tous', categorie: 'toutes', categorieLivre: 'toutes' };
 
-const AFFICHER = { tous: 'Journaux et livres', journaux: 'Journaux seulement', livres: 'Livres seulement' };
+const AFFICHER = { tous: 'Journaux, livres et salons', journaux: 'Journaux seulement', livres: 'Livres seulement', salons: 'Salons du serveur seulement' };
 const VISIBILITES = { tous: 'Publics et privés', publics: 'Publics seulement', prives: 'Privés seulement' };
 // Catégories des journaux (config/journaux.js), « Monde » en tête ; un journal sans catégorie est « Divers »
 const CATEGORIES = { toutes: 'Toutes les catégories de journal', ...Object.fromEntries(Object.entries(CATEGORIES_JOURNAUX).map(([cle, { label }]) => [cle, label])) };
@@ -101,7 +103,7 @@ export default function BibliothequePage() {
     useEffect(() => {
         const suivreAncre = () => {
             const ancre = window.location.hash.slice(1);
-            if (ancre !== 'journaux' && ancre !== 'livres') return;
+            if (!['journaux', 'livres', 'salons'].includes(ancre)) return;
             if (filtres.afficher !== ancre) changerFiltres({ ...filtres, afficher: ancre });
             window.history.replaceState(null, '', window.location.pathname + window.location.search);
         };
@@ -117,6 +119,16 @@ export default function BibliothequePage() {
         getTousLesLiens()
             .then((data) => { if (!annule) setLiens(indexerLiens(data, getSessionUser())); })
             .catch((error) => console.error('Error fetching liens:', error));
+        return () => { annule = true; };
+    }, []);
+
+    // Salons du serveur (taverne, rumeurs, diplomatie) : ceux qui ne sont pas encore reliés, pour les administrateurs seulement
+    const [salons, setSalons] = useState([]);
+    useEffect(() => {
+        let annule = false;
+        getSalons()
+            .then((data) => { if (!annule) setSalons(Array.isArray(data) ? data : []); })
+            .catch((error) => console.error('Error fetching salons:', error));
         return () => { annule = true; };
     }, []);
 
@@ -211,6 +223,11 @@ export default function BibliothequePage() {
     const sourceLivres = loadingLivres ? storageLivres : livres;
     const journauxFiltres = filtrerEcrits(sourceJournaux, 'journal', filtres, user, liens);
     const livresFiltres = filtrerEcrits(sourceLivres, 'livre', filtres, user, liens);
+    // Les salons ne sont pas des écrits : ni auteur, ni visibilité, ni catégorie ; seule la recherche les filtre
+    const salonsFiltres = salons
+        .filter((salon) => salon.disponible || user?.is_admin)
+        .filter((salon) => correspond(normalize(filtres.recherche.trim()), [salon.label, salon.description]));
+    const afficherSalons = (filtres.afficher === 'tous' || filtres.afficher === 'salons') && !filtres.mesEcrits && filtres.visibilite !== 'prives';
 
     const journaux_fonctions = [
         // { id: 1, title: "Nouveau", icon: "fas fa-plus", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: true, function: () => showModal(journalModal, "add") }
@@ -253,15 +270,30 @@ export default function BibliothequePage() {
                         selects={[
                             { name: 'afficher', label: 'Afficher', options: AFFICHER },
                             // Journaux et livres affichés ensemble : un filtre de catégorie pour chacun
-                            ...(filtres.afficher !== 'livres' ? [{ name: 'categorie', label: filtres.afficher === 'tous' ? 'Catégorie des journaux' : 'Catégorie', options: CATEGORIES, className: 'sm:w-52' }] : []),
-                            ...(filtres.afficher !== 'journaux' ? [{ name: 'categorieLivre', label: filtres.afficher === 'tous' ? 'Catégorie des livres' : 'Catégorie', options: CATEGORIES_LIVRE, className: 'sm:w-52' }] : []),
-                            { name: 'tri', label: 'Trier', options: TRI_LIBELLES, className: 'sm:w-56' },
-                            ...(user ? [{ name: 'visibilite', label: 'Visibilité', options: VISIBILITES, className: 'sm:w-48' }] : []),
+                            ...(['tous', 'journaux'].includes(filtres.afficher) ? [{ name: 'categorie', label: filtres.afficher === 'tous' ? 'Catégorie des journaux' : 'Catégorie', options: CATEGORIES, className: 'sm:w-52' }] : []),
+                            ...(['tous', 'livres'].includes(filtres.afficher) ? [{ name: 'categorieLivre', label: filtres.afficher === 'tous' ? 'Catégorie des livres' : 'Catégorie', options: CATEGORIES_LIVRE, className: 'sm:w-52' }] : []),
+                            // Tri, visibilité et « Mes écrits » ne concernent que les écrits, pas les salons du serveur
+                            ...(filtres.afficher !== 'salons' ? [{ name: 'tri', label: 'Trier', options: TRI_LIBELLES, className: 'sm:w-56' }] : []),
+                            ...(user && filtres.afficher !== 'salons' ? [{ name: 'visibilite', label: 'Visibilité', options: VISIBILITES, className: 'sm:w-48' }] : []),
                         ]}
-                        toggles={user ? [{ name: 'mesEcrits', label: 'Mes écrits' }] : []}
+                        toggles={user && filtres.afficher !== 'salons' ? [{ name: 'mesEcrits', label: 'Mes écrits' }] : []}
                     />
 
-                    {filtres.afficher !== 'livres' ? (
+                    
+
+                    {afficherSalons ? (
+                        <>
+                            <TitleH2 text="Salons du serveur" />
+                            <p className="w-full px-1 text-sm opacity-70">Les échanges de la taverne, des rumeurs et de la diplomatie sur le serveur Discord, à lire ici. Pour y prendre part, rendez-vous sur Discord.</p>
+                            {salonsFiltres.length === 0 ? (
+                                filtres.recherche.trim()
+                                    ? <EtatVide icon="fa-solid fa-magnifying-glass" texte="Aucun salon ne correspond à votre recherche." action={effacerFiltres} />
+                                    : <EtatVide icon="fa-brands fa-discord" texte="Aucun salon du serveur n'est encore relié au site." />
+                            ) : <SalonsServeur salons={salonsFiltres} admin={Boolean(user?.is_admin)} />}
+                        </>
+                    ) : null}
+
+                    {['tous', 'journaux'].includes(filtres.afficher) ? (
                         <>
                             <TitleH2 text="Journaux" fonctions={journaux_fonctions} aide="journal" />
                             {loadingJournaux && storageJournaux.length === 0 ? (
@@ -283,7 +315,7 @@ export default function BibliothequePage() {
 
                     <DynamicModal config={journalModal} mode="add" onSubmit={(journal) => { updateJournal(journal) }} />
 
-                    {filtres.afficher !== 'journaux' ? (
+                    {['tous', 'livres'].includes(filtres.afficher) ? (
                         <>
                             <TitleH2 text="Livres" fonctions={livres_fonctions} aide="livre" />
                             {loadingLivres && storageLivres.length === 0 ? (
