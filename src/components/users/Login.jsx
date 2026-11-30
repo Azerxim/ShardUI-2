@@ -1,10 +1,9 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import Swal from "sweetalert2"
-import { getUserToken } from "@/utils/getAuthToken"
-import { getApiURL } from "@/services/api"
 import ExternalLoginButtons from "@/components/users/ExternalLoginButtons"
 import { alerteErreur } from "@/utils/alerteErreur";
+import { seConnecter, ErreurConnexion, DUREES_SESSION } from "@/services/connexion";
 
 export default function Login() {
     const navigate = useNavigate()
@@ -12,48 +11,16 @@ export default function Login() {
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [expiryHours, setExpiryHours] = useState(24)
-    const apiURL = getApiURL()
 
     async function handleLogin(e) {
         e.preventDefault()
-        // sql injection protection
-        if (email.includes("'") || email.includes('"') || email.includes(";") || password.includes("'") || password.includes('"') || password.includes(";") || email.includes("--") || password.includes("--")) {
-            Swal.fire({
-                icon: "error",
-                title: "Caractères non autorisés",
-                text: "Les guillemets, points-virgules et doubles tirets ne sont pas acceptés dans l'adresse e-mail ni dans le mot de passe.",
-            });
-            return;
+        try {
+            await seConnecter(email, password, expiryHours)
+            navigate("/profil")
+        } catch (error) {
+            if (error instanceof ErreurConnexion) Swal.fire({ icon: "error", title: error.titre, text: error.message })
+            else alerteErreur("Connexion impossible", error)
         }
-        fetch(`${apiURL}/users/login`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ email, password }),
-        })
-            .then((res) => res.json())
-            .then((data) => {
-                // console.log(data);
-                if (data.code === 200) {
-                    localStorage.setItem("user", JSON.stringify(data.user))
-                    getUserToken(data.user.username, password, parseInt(expiryHours)).then(token => {
-                        localStorage.setItem("token", token);
-                        // console.log("Token d'authentification récupéré:", token);
-                        navigate("/profil");
-                    }).catch(error => alerteErreur("Connexion impossible", error));
-                } else {
-                    Swal.fire({
-                        icon: "error",
-                        title: "Connexion refusée",
-                        text: data.text || "Adresse e-mail ou mot de passe incorrect.",
-                    });
-                }
-            })
-            .catch((error) => {
-                console.log(error);
-                alerteErreur("Connexion impossible", error);
-            });
     }
 
     return (
@@ -90,12 +57,7 @@ export default function Login() {
                                 className="select select-md select-ghost bg-base-100 w-full"
                                 id="expiry"
                             >
-                                <option value="1">1 heure</option>
-                                <option value="6">6 heures</option>
-                                <option value="24">24 heures (par défaut)</option>
-                                <option value="72">3 jours</option>
-                                <option value="168">7 jours</option>
-                                <option value="720">30 jours</option>
+                                {DUREES_SESSION.map(({ heures, texte }) => <option key={heures} value={heures}>{texte}</option>)}
                             </select>
 
                             {/* <label className="floating-label">

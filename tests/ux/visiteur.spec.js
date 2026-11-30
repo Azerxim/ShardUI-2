@@ -76,9 +76,20 @@ test.describe("Visiteur", () => {
     await expect(panneau).not.toBeInViewport();
     await page.locator(".navbar").getByRole("button", { name: "Connexion ou inscription" }).click();
     await expect(panneau).toBeInViewport();
-    await expect(panneau.getByRole("link", { name: "Connexion" })).toBeVisible();
+    await expect(panneau.getByRole("link", { name: "Connexion", exact: true })).toHaveAttribute("href", "/login");
+    // Comptes externes liés, comme sur la page de connexion
+    await expect(panneau.getByRole("button", { name: "Se connecter avec Discord" })).toBeVisible();
+    await expect(panneau.getByRole("button", { name: "Se connecter avec Minecraft" })).toBeVisible();
     await panneau.getByRole("link", { name: "Inscription" }).click();
     await expect(page).toHaveURL(/\/register$/);
+  });
+
+  test("la page de connexion ne double pas ses boutons dans le panneau", async ({ page }) => {
+    await page.goto("/login");
+    await page.locator(".navbar").getByRole("button", { name: "Connexion ou inscription" }).click();
+    const panneau = page.locator("#panneau-compte");
+    await expect(panneau.getByRole("link", { name: "Connexion", exact: true })).toBeVisible();
+    await expect(panneau.getByRole("button", { name: /Se connecter avec/ })).toHaveCount(0);
   });
 
   test("les joueurs connectés s'affichent dans un panneau latéral à droite", async ({ page }) => {

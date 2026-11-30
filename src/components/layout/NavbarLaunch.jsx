@@ -10,6 +10,7 @@ import RechercheGlobale from '@/components/layout/RechercheGlobale';
 import { BoutonNotifications, ContenuNotifications } from '@/components/layout/Notifications';
 import useNotifications from '@/components/layout/useNotifications';
 import { ouvrirRecherche } from '@/utils/recherche';
+import ExternalLoginButtons from '@/components/users/ExternalLoginButtons';
 
 // Sections du site (config/navbar.js) : menu latéral groupé, et liens visibles de la barre sur grand écran (xl)
 // Listes déroulantes de la barre : sur un écran trop bas, elles défilent au lieu de sortir de l'écran.
@@ -49,7 +50,8 @@ const THEMES = [
 // Menu, compte, thème et notifications (à gauche), joueurs connectés (à droite) : masqués par défaut, ils glissent depuis le bord
 // de leur bouton de la barre. Se ferment par la croix, un clic sur le voile, ou Échap. Rendus dans body, comme la
 // modale de recherche.
-function PanneauLateral({ id, label, ouvert, fermer, entete, cote = 'gauche', children }) {
+// apres : contenu placé juste sous la liste (des boutons, que le style .menu de la liste dérangerait), facultatif
+function PanneauLateral({ id, label, ouvert, fermer, entete, cote = 'gauche', apres = null, children }) {
     const fermerRef = useRef(null);
 
     useEffect(() => {
@@ -85,9 +87,11 @@ function PanneauLateral({ id, label, ouvert, fermer, entete, cote = 'gauche', ch
                         <FontAwesomeIcon icon="fa-solid fa-xmark" />
                     </button>
                 </div>
-                <ul className="menu w-full flex-1 min-h-0 flex-nowrap overflow-y-auto overscroll-contain p-2 pt-0 gap-1">
+                {/* Avec un contenu à la suite, la liste ne s'étire pas : il vient juste sous elle */}
+                <ul className={`menu w-full ${apres ? 'flex-initial' : 'flex-1'} min-h-0 flex-nowrap overflow-y-auto overscroll-contain p-2 pt-0 gap-1`}>
                     {children}
                 </ul>
+                {apres}
             </aside>
         </div>,
         document.body
@@ -289,7 +293,15 @@ export default function NavbarLaunch({ active = '' }) {
             <PanneauLateral id="panneau-menu" label="Menu principal" ouvert={panneau === 'menu'} fermer={fermerPanneau} entete={EnteteMenu}>
                 <ContenuMenu active={active} User={User} fermer={fermerPanneau} nonLues={notifications.nonLues} ouvrirNotifications={ouvrirNotifications} />
             </PanneauLateral>
-            <PanneauLateral id="panneau-compte" label="Compte" ouvert={panneau === 'compte'} fermer={fermerPanneau} entete={<TitrePanneau icon={User ? 'fa-solid fa-user-check' : 'fa-solid fa-user-plus'} text={User ? 'Compte' : 'Connexion'} />}>
+            <PanneauLateral
+                id="panneau-compte"
+                label="Compte"
+                ouvert={panneau === 'compte'}
+                fermer={fermerPanneau}
+                entete={<TitrePanneau icon={User ? 'fa-solid fa-user-check' : 'fa-solid fa-user-plus'} text={User ? 'Compte' : 'Connexion'} />}
+                // Connexion par compte externe lié, sauf sur la page de connexion qui a déjà ces boutons
+                apres={!User && active !== 'login' ? <ExternalLoginButtons compact /> : null}
+            >
                 <ContenuCompte active={active} User={User} />
             </PanneauLateral>
             <PanneauLateral id="panneau-theme" label="Thème" ouvert={panneau === 'theme'} fermer={fermerPanneau} entete={<TitrePanneau icon="fa-solid fa-palette" text="Thème" />}>

@@ -8,6 +8,7 @@ import { syncSessionUser, clearSession } from '@/services/session';
 import { CARTE, DECOUVRIR, GROUPES } from '@/config/navbar';
 import NavbarLaunch from '@/components/layout/NavbarLaunch';
 import RechercheGlobale from '@/components/layout/RechercheGlobale';
+import ExternalLoginButtons from '@/components/users/ExternalLoginButtons';
 import { BoutonNotifications, ContenuNotifications } from '@/components/layout/Notifications';
 import useNotifications from '@/components/layout/useNotifications';
 import { ouvrirRecherche } from '@/utils/recherche';
@@ -55,8 +56,9 @@ const THEMES = [
 // Menu, compte, thème et notifications (à gauche), joueurs connectés (à droite) : masqués par défaut, ils glissent depuis le bord
 // de leur bouton de la barre. Se ferment par la croix, un clic sur le voile, ou Échap. Rendus dans body, comme la
 // modale de recherche.
+// apres : contenu placé juste sous la liste (des boutons, que le style .menu de la liste dérangerait), facultatif
 // pied : contenu fixé sous la liste (hors défilement), facultatif
-function PanneauLateral({ id, label, ouvert, fermer, entete, cote = 'gauche', pied = null, children }) {
+function PanneauLateral({ id, label, ouvert, fermer, entete, cote = 'gauche', apres = null, pied = null, children }) {
     const fermerRef = useRef(null);
 
     useEffect(() => {
@@ -92,9 +94,11 @@ function PanneauLateral({ id, label, ouvert, fermer, entete, cote = 'gauche', pi
                         <FontAwesomeIcon icon="fa-solid fa-xmark" />
                     </button>
                 </div>
-                <ul className="menu w-full flex-1 min-h-0 flex-nowrap overflow-y-auto overscroll-contain p-2 pt-0 gap-1">
+                {/* Avec un contenu à la suite, la liste ne s'étire pas : il vient juste sous elle */}
+                <ul className={`menu w-full ${apres ? 'flex-initial' : 'flex-1'} min-h-0 flex-nowrap overflow-y-auto overscroll-contain p-2 pt-0 gap-1`}>
                     {children}
                 </ul>
+                {apres}
                 {pied ? <div className="shrink-0 border-t border-base-300 px-4 py-3 text-sm opacity-70">{pied}</div> : null}
             </aside>
         </div>,
@@ -395,7 +399,15 @@ function NavbarSaison({ active }) {
             <PanneauLateral id="panneau-menu" label="Menu principal" ouvert={panneau === 'menu'} fermer={fermerPanneau} entete={EnteteMenu}>
                 <ContenuMenu active={active} User={User} fermer={fermerPanneau} nonLues={notifications.nonLues} ouvrirNotifications={ouvrirNotifications} />
             </PanneauLateral>
-            <PanneauLateral id="panneau-compte" label="Compte" ouvert={panneau === 'compte'} fermer={fermerPanneau} entete={<TitrePanneau icon={User ? 'fa-solid fa-user-check' : 'fa-solid fa-user-plus'} text={User ? 'Compte' : 'Connexion'} />}>
+            <PanneauLateral
+                id="panneau-compte"
+                label="Compte"
+                ouvert={panneau === 'compte'}
+                fermer={fermerPanneau}
+                entete={<TitrePanneau icon={User ? 'fa-solid fa-user-check' : 'fa-solid fa-user-plus'} text={User ? 'Compte' : 'Connexion'} />}
+                // Connexion par compte externe lié, sauf sur la page de connexion qui a déjà ces boutons
+                apres={!User && active !== 'login' ? <ExternalLoginButtons compact /> : null}
+            >
                 <ContenuCompte active={active} User={User} />
             </PanneauLateral>
             <PanneauLateral id="panneau-theme" label="Thème" ouvert={panneau === 'theme'} fermer={fermerPanneau} entete={<TitrePanneau icon="fa-solid fa-palette" text="Thème" />}>

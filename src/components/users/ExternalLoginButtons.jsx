@@ -7,7 +7,8 @@ import { getOAuthProviders, startOAuth } from "@/services/api";
 
 // Page de connexion : se connecter avec un compte externe déjà lié à un compte Tetrago.
 // Les fournisseurs non configurés sur le serveur sont masqués.
-export default function ExternalLoginButtons() {
+// compact : boutons réduits, pour le panneau « Connexion » de la barre
+export default function ExternalLoginButtons({ compact = false }) {
     const [pending, setPending] = useState(null);
     const [enabled, setEnabled] = useState({});
 
@@ -31,13 +32,13 @@ export default function ExternalLoginButtons() {
     if (providers.length === 0) return null;
 
     return (
-        <div className="flex flex-col gap-2">
+        <div className={`flex flex-col gap-2 ${compact ? 'px-4 pb-3' : ''}`}>
             <div className="divider text-sm opacity-70 my-1">ou</div>
             {providers.map(([provider, config]) => (
                 <button
                     key={provider}
                     type="button"
-                    className="btn gap-2 text-white border-0"
+                    className={`btn gap-2 text-white border-0 ${compact ? 'btn-sm rounded-3xl' : ''}`}
                     style={{ backgroundColor: config.color }}
                     onClick={() => start(provider)}
                     disabled={pending !== null}
