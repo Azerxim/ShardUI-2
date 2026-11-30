@@ -57,6 +57,18 @@ test("la page des aides range guides et commandes en onglets, et se trouve depui
   await expect(page.locator("#fiche-discord")).toBeVisible();
 });
 
+test("le guide du commerce mène au tutoriel de la boutique en jeu (Minted Coins)", async ({ page }) => {
+  await blockExternalRequests(page);
+  await page.goto("/aides#guide-commerce");
+  await main(page).locator("#guide-commerce").getByRole("link", { name: /Tenir sa boutique en jeu/ }).click();
+  await expect(page).toHaveURL(/\/aides#guide-boutique$/);
+  const boutique = main(page).locator("#guide-boutique");
+  await expect(boutique).toBeVisible();
+  await expect(boutique).toContainText("licence de boutique");
+  await expect(boutique).toContainText("« 4 pains pour 3 tetras »");
+  await expect(boutique.getByRole("link", { name: /Protéger ses constructions/ })).toHaveAttribute("href", "#guide-proteger");
+});
+
 test("les outils ont leur page, dans le menu, et les anciens liens des aides y mènent", async ({ page }) => {
   await blockExternalRequests(page);
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -206,11 +218,11 @@ test("des diamants se changent en tetras, et un montant dit combien de diamants 
   await outil.getByLabel("Diamants").fill("2");
   await expect(outil.getByLabel("Montant : tetras")).toHaveValue("16");
   await expect(outil.getByLabel("et petits tetras")).toHaveValue("0");
-  // 10 tetras et 4 petits = 94 petits tetras : 2 diamants à frapper (144 petits), 1 diamant au rachat (81 petits)
+  // 10 tetras et 4 petits = 84 petits tetras : 2 diamants à frapper (128 petits), 1 diamant au rachat (72 petits)
   await outil.getByLabel("Montant : tetras").fill("10");
   await outil.getByLabel("et petits tetras").fill("4");
   await expect(outil.getByLabel("Diamants")).toHaveValue("2");
-  await expect(outil).toContainText("10 tetras et 4 petits tetras : 2 diamants à porter à la Monnaie pour les frapper (il vous restera 5 tetras et 5 petits tetras)");
+  await expect(outil).toContainText("10 tetras et 4 petits tetras : 2 diamants à porter à la Monnaie pour les frapper (il vous restera 5 tetras et 4 petits tetras)");
   await expect(outil).toContainText("Rendus à la Monnaie, ils rachètent 1 diamant");
 });
 

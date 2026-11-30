@@ -1,10 +1,10 @@
 // Monnaie officielle du serveur, présentée dans le Codex (#monnaie) et sur la page des commerces.
 // Frappée en jeu par la Monnaie de Tetrago, un marchand placé par l'équipe (datapack Minted Coins) :
-// elle échange 1 diamant contre 8 tetras, 1 tetra contre 9 petits tetras (et inversement), et rachète 9 tetras pour
+// elle échange 1 diamant contre 8 tetras, 1 tetra contre 8 petits tetras (et inversement), et rachète 9 tetras pour
 // 1 diamant. Le catalogue des boutiques enregistre ses prix en petits tetras (Shard-API crud_catalogue).
 const TETRAS_PAR_DIAMANT = 8;
 const TETRAS_PAR_DIAMANT_RACHAT = 9;
-const PETITS_PAR_TETRA = 9;
+const PETITS_PAR_TETRA = 8;
 
 export const MONNAIE = {
     nom: "tetra",

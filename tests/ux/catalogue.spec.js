@@ -40,7 +40,7 @@ test("seuls le Fondateur et les Admins tiennent le catalogue, avec des prix vali
   await expect(apiPost("/catalogue/articles", marchand.token, { ...article, quantite: 0 })).rejects.toThrow(/400/);
   await expect(apiPost("/catalogue/articles", marchand.token, { ...article, categorie: "bijoux" })).rejects.toThrow(/400/);
   // Un article du magasin privé ne doit jamais sortir dans la recherche publique
-  await apiPost("/catalogue/articles", marchand.token, { magasin_id: reserve.id, title: `Flèches ${suffixe}`, categorie: "armes", prix_petits: 9, quantite: 64 });
+  await apiPost("/catalogue/articles", marchand.token, { magasin_id: reserve.id, title: `Flèches ${suffixe}`, categorie: "armes", prix_petits: 8, quantite: 64 });
 });
 
 test("le marchand ajoute un article depuis la fiche du commerce", async ({ page, context }) => {
@@ -79,7 +79,7 @@ test("« Où acheter ? » trouve la boutique publique, sans accents ni majuscule
 });
 
 test("un article en rupture passe après ceux en stock ; la suppression du magasin vide son catalogue", async () => {
-  const autre = (await apiPost("/catalogue/articles", marchand.token, { magasin_id: echoppe.id, title: `Flèches de luxe ${suffixe}`, categorie: "armes", prix_petits: 9, quantite: 32, en_stock: false })).article;
+  const autre = (await apiPost("/catalogue/articles", marchand.token, { magasin_id: echoppe.id, title: `Flèches de luxe ${suffixe}`, categorie: "armes", prix_petits: 8, quantite: 32, en_stock: false })).article;
   const { resultats } = await apiGet(`/catalogue/recherche?q=${encodeURIComponent(`fleches ${suffixe}`)}`);
   expect(resultats.map((article) => article.id).at(-1)).toBe(autre.id);
   expect((await apiGet(`/catalogue/recherche?q=${encodeURIComponent(`fleches ${suffixe}`)}&en_stock=true`)).total).toBe(1);

@@ -70,7 +70,25 @@ export const GUIDES = [
         etapes: [
             { texte: "Déclarez votre échoppe, son enseigne et sa ville.", lien: "/commerces", libelle: "Commerces" },
             { texte: "Remplissez son catalogue : article, lot et prix en tetras et petits tetras.", lien: "/commerces#ou-acheter", libelle: "Où acheter ?" },
+            { texte: "En jeu, installez un marchand qui vend à votre place, même quand vous n'êtes pas connecté.", lien: "#guide-boutique", libelle: "Tenir sa boutique en jeu" },
             { texte: "Annoncez vos jours de marché et vos foires aux joueurs de votre ville." },
+        ],
+    },
+    // Boutiques du datapack Minted Coins (README de MC-Minted-Coins, section Shops) ; noms des objets et des boutons
+    // repris de la traduction française de son pack de ressources
+    {
+        id: "boutique",
+        titre: "Tenir sa boutique en jeu",
+        icon: "fa-solid fa-store",
+        etapes: [
+            { texte: `Achetez une licence de boutique à ${MONNAIE.atelier}, au prix qu'elle affiche.`, lien: "/codex#monnaie", libelle: "La monnaie" },
+            { texte: "Posez un coffre ou un tonneau avec 3 blocs libres au-dessus, et protégez-le avec Flan : sinon, rien n'empêche de le casser ou de le vider par un entonnoir.", lien: "#guide-proteger", libelle: "Protéger ses constructions" },
+            { texte: "Utilisez la licence (clic droit maintenu) en regardant le conteneur, à 5 blocs au plus : un marchand s'installe dessus, une enseigne flotte au-dessus de lui, et vous recevez la clé de boutique." },
+            { texte: "Remplissez le stock : le conteneur ne s'ouvre qu'avec la clé en main principale. Les ventes y puisent la marchandise, et les pièces gagnées y arrivent." },
+            { texte: `Ajoutez une offre : la clé sur vous, cliquez sur l'enseigne. Tenez la marchandise en main principale et le prix en ${MONNAIE.pluriel} ou ${MONNAIE.petit.pluriel} en main secondaire, puis choisissez Vendre (ou Acheter, pour racheter aux joueurs). La taille des piles donne la quantité et le prix : 4 pains et 3 ${MONNAIE.pluriel}, c'est « 4 pains pour 3 ${MONNAIE.pluriel} ». 12 offres au plus.` },
+            { texte: "Donnez-lui le nom de votre magasin : tenez une étiquette renommée sur une enclume, cliquez sur l'enseigne, puis Renommer ; Afficher le nom le fait flotter au-dessus du marchand." },
+            { texte: "Gardez la clé : celui qui la tient gère la boutique, et la donner, c'est céder la boutique. Fermer la boutique… déverrouille le conteneur et vous rend la licence." },
+            { texte: "Publiez les mêmes prix dans le catalogue de votre magasin, pour qu'on vous trouve sur le site.", lien: "/commerces#ou-acheter", libelle: "Où acheter ?" },
         ],
     },
     {

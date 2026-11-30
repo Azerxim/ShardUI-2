@@ -430,7 +430,7 @@ const SECTIONS = [
                 categorie: "economie",
                 icon: "fa-solid fa-coins",
                 lien: "/codex#monnaie",
-                texte: "Une vraie pièce en jeu, frappée par la Monnaie de Tetrago : 8 tetras par diamant, 9 petits tetras par tetra, impossible à contrefaire. Elle s'obtient par le commerce, la frappe ou le trésor d'une civilisation, et c'est la seule monnaie admise entre joueurs.",
+                texte: "Une vraie pièce en jeu, frappée par la Monnaie de Tetrago : 8 tetras par diamant, 8 petits tetras par tetra, impossible à contrefaire. Elle s'obtient par le commerce, la frappe ou le trésor d'une civilisation, et c'est la seule monnaie admise entre joueurs.",
             },
             {
                 titre: "Catalogue des boutiques",
