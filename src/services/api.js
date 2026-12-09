@@ -1099,7 +1099,10 @@ export const retirerCandidature = (scrutinId, candidatId) => apiRequest("DELETE"
 export const desisterCandidat = (scrutinId, candidatId) => apiRequest("POST", `/elections/${scrutinId}/candidatures/${candidatId}/desister`);
 
 // votant : la voix donnée (personnage, ville ou civilisation, voir mes_voix du scrutin)
-export const voter = (scrutinId, votantType, votantId, candidatId) => apiRequest("POST", `/elections/${scrutinId}/votes`, { votant_type: votantType, votant_id: votantId, candidat_id: candidatId });
+// candidatId null : vote blanc (compté dans la participation, pas dans les suffrages exprimés)
+export const voter = (scrutinId, votantType, votantId, candidatId) => apiRequest("POST", `/elections/${scrutinId}/votes`, candidatId === null
+  ? { votant_type: votantType, votant_id: votantId, blanc: true }
+  : { votant_type: votantType, votant_id: votantId, candidat_id: candidatId });
 
 
 // ___________________________________Autres____________________________________

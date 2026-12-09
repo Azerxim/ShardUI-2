@@ -490,6 +490,54 @@ test.describe("égalités", () => {
     expect(restant).toBeLessThan(250);
   });
 
+  test("vote blanc : il compte dans la participation, pas dans les suffrages exprimés", async ({ page, context }) => {
+    // Deux tours : une voix contre un blanc suffit, le blanc n'étant pas un suffrage exprimé
+    const id = await ouvrirAvecEgalite("Vote blanc", "personne", true);
+    deplacerScrutin(id, { vote_debut: -120 });
+    await apiPost(`/elections/${id}/votes`, fondateur.token, { votant_type: "personnage", votant_id: premier.id, candidat_id: await candidatDe(id, premier) });
+
+    await blockExternalRequests(page);
+    await signIn(context, fondateur);
+    await page.goto(`/election/${id}`);
+    const voix = page.getByRole("listitem", { name: `Vote de Second ${suffixe}` });
+    await voix.getByRole("combobox", { name: `Bulletin de Second ${suffixe}` }).selectOption({ label: "Vote blanc" });
+    await voix.getByRole("button", { name: "Voter" }).click();
+    await expect(page.locator(".swal2-popup")).toContainText("vote blanc");
+    await page.locator(".swal2-confirm").click();
+    const succes = page.locator(".swal2-popup.swal2-icon-success");
+    await expect(succes).toContainText("Le vote est enregistré");
+    await succes.locator(".swal2-confirm").click();
+    await expect(page.getByRole("listitem").filter({ hasText: `Second ${suffixe} a voté` })).toBeVisible();
+
+    // Les blancs restent secrets jusqu'au dépouillement
+    const enCours = await lire(id, fondateur);
+    expect(enCours.blancs).toBeNull();
+    expect(enCours.participation.tour1).toBe(2);
+    expect(enCours.tous_ont_vote).toBe(true);
+
+    deplacerScrutin(id, { vote_fin: -30 });
+    const clos = await lire(id, fondateur);
+    expect(clos.resultat).toBe("elu");
+    expect(clos.tour).toBe(1);
+    expect(clos.elu.personnage_id).toBe(premier.id);
+    expect(clos.blancs).toEqual({ tour1: 1, tour2: 0 });
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Résultat" })).toContainText("1 vote blanc");
+  });
+
+  test("que des votes blancs : aucun suffrage exprimé, personne n'est élu", async () => {
+    const id = await ouvrirAvecEgalite("Tout blanc", "personne");
+    deplacerScrutin(id, { vote_debut: -120 });
+    for (const personnage of [premier, second]) {
+      await apiPost(`/elections/${id}/votes`, fondateur.token, { votant_type: "personnage", votant_id: personnage.id, blanc: true });
+    }
+    deplacerScrutin(id, { vote_fin: -30 });
+    const clos = await lire(id, fondateur);
+    expect(clos.resultat).toBe("sans_suffrage");
+    expect(clos.elu).toBeNull();
+    expect(clos.blancs.tour1).toBe(2);
+  });
+
   test("désistement pendant le vote : la candidature reste, ses voix sont annulées et on ne vote plus pour lui", async ({ page, context }) => {
     const id = await ouvrirAvecEgalite("Désistement", "personne");
     deplacerScrutin(id, { vote_debut: -120 });

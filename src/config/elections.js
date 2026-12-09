@@ -39,7 +39,7 @@ export const EGALITES = {
 export const RESULTATS = {
     egalite: "Égalité : personne n'est élu.",
     sans_candidat: "Aucun candidat ne s'est présenté.",
-    sans_suffrage: "Personne n'a voté.",
+    sans_suffrage: "Aucun suffrage exprimé : personne n'est élu.",
 };
 
 export const ENTITES_ELECTIONS = {

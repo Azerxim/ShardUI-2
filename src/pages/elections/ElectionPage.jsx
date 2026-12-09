@@ -201,10 +201,14 @@ function Voix({ scrutin, voix, candidats, onDone }) {
             </li>
         );
     }
+    // « blanc » : vote blanc, compté dans la participation mais pas dans les suffrages exprimés
+    const blanc = choix === "blanc";
     const candidat = candidats.find((c) => String(c.id) === choix);
     const envoyer = async () => {
-        const result = await runAction(() => voter(scrutin.id, voix.type, voix.id, Number(choix)), {
-            confirm: { title: `Voter pour ${candidat?.nom} ?`, text: `${qui} vote pour ${candidat?.nom}. Un vote ne se reprend pas.`, button: "Voter" },
+        const result = await runAction(() => voter(scrutin.id, voix.type, voix.id, blanc ? null : Number(choix)), {
+            confirm: blanc
+                ? { title: "Voter blanc ?", text: `${qui} vote blanc : sa participation compte, mais sa voix ne va à aucun candidat. Un vote ne se reprend pas.`, button: "Voter blanc" }
+                : { title: `Voter pour ${candidat?.nom} ?`, text: `${qui} vote pour ${candidat?.nom}. Un vote ne se reprend pas.`, button: "Voter" },
         });
         if (result?.scrutin) onDone(result.scrutin);
     };
@@ -214,6 +218,7 @@ function Voix({ scrutin, voix, candidats, onDone }) {
             <select value={choix} onChange={(e) => setChoix(e.target.value)} aria-label={`Bulletin de ${voix.title}`} className="select select-sm select-ghost bg-base-200 w-full sm:w-56">
                 <option value="" disabled>Choisir un candidat</option>
                 {candidats.map((c) => <option key={c.id} value={String(c.id)}>{c.nom}</option>)}
+                <option value="blanc">Vote blanc</option>
             </select>
             <button type="button" disabled={!choix} onClick={envoyer} className="btn btn-sm btn-primary"><FontAwesomeIcon icon="fa-solid fa-check-to-slot" />Voter</button>
         </li>
@@ -368,6 +373,13 @@ export default function ElectionPage() {
                             Participation : {plural(scrutin.participation.tour1, "votant")}
                             {scrutin.tour === 2 ? `, puis ${plural(scrutin.participation.tour2, "votant")} au second tour` : ""} sur {plural(scrutin.votants_count, "voix", "voix")}.
                         </span>
+                        {scrutin.blancs && (scrutin.blancs.tour1 > 0 || scrutin.blancs.tour2 > 0) ? (
+                            <span className="text-sm opacity-80">
+                                {scrutin.tour === 2
+                                    ? `Votes blancs : ${scrutin.blancs.tour1} au premier tour, ${scrutin.blancs.tour2} au second.`
+                                    : `${plural(scrutin.blancs.tour1, "vote blanc", "votes blancs")}.`}
+                            </span>
+                        ) : null}
                     </section>
                 ) : null}
 
@@ -428,7 +440,7 @@ export default function ElectionPage() {
                                 <li key={`${bulletin.tour}-${bulletin.votant_type}-${bulletin.votant_id}-${bulletin.candidat_id}`} className="flex flex-row flex-wrap items-center gap-2 bg-base-200 rounded-xl px-3 py-2 text-sm">
                                     <strong className="break-words">{bulletin.votant_title}</strong>
                                     <FontAwesomeIcon icon="fa-solid fa-arrow-right" className="opacity-60" />
-                                    <span className="break-words">{bulletin.annule ? <s>{nomCandidat[bulletin.candidat_id]}</s> : nomCandidat[bulletin.candidat_id]}</span>
+                                    <span className="break-words">{bulletin.candidat_id === null ? <i>Vote blanc</i> : bulletin.annule ? <s>{nomCandidat[bulletin.candidat_id]}</s> : nomCandidat[bulletin.candidat_id]}</span>
                                     {bulletin.annule ? <span className="badge badge-xs badge-error badge-outline">Annulé</span> : null}
                                     {scrutin.tour === 2 ? <span className="badge badge-xs badge-ghost">{bulletin.tour === 2 ? "2d tour" : "1er tour"}</span> : null}
                                 </li>
