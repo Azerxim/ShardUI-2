@@ -374,10 +374,10 @@ export default function CivilisationPage() {
                         <Stat icon="fa-solid fa-users" label={members.length > 1 ? "Membres" : "Membre"} value={members.length} />
                         <Stat icon="fa-solid fa-city" label={villes.length > 1 ? "Villes" : "Ville"} value={villes.length} />
                         <Stat icon="fa-solid fa-people-group" label="Population officielle" value={population.toLocaleString('fr-FR')} />
-                        {/* Codex, Art. II.5.1 : un soldat pour cinq habitants de la population officielle. Infobulle sur grand écran
+                        {/* Codex, Art. II.5.1 : un soldat par habitant de la population officielle. Infobulle sur grand écran
                             seulement : sur téléphone, la bulle débordait de l'écran */}
-                        <a href="/codex#guerres-1" className="rounded-2xl hover:ring-2 hover:ring-primary lg:tooltip" data-tip={`Un soldat pour ${populationOfficielle?.habitants_par_soldat ?? 5} habitants (Codex, Art. II.5.1)`}>
-                            <Stat icon="fa-solid fa-chess-knight" label="Armée autorisée" value={`${(populationOfficielle?.armee ?? Math.floor(population / 5)).toLocaleString('fr-FR')} soldats`} />
+                        <a href="/codex#guerres-1" className="rounded-2xl hover:ring-2 hover:ring-primary lg:tooltip" data-tip={(populationOfficielle?.habitants_par_soldat ?? 1) > 1 ? `Un soldat pour ${populationOfficielle.habitants_par_soldat} habitants (Codex, Art. II.5.1)` : "Un soldat par habitant (Codex, Art. II.5.1)"}>
+                            <Stat icon="fa-solid fa-chess-knight" label="Armée autorisée" value={`${(populationOfficielle?.armee ?? population).toLocaleString('fr-FR')} soldats`} />
                         </a>
                         <Stat icon="fa-solid fa-book" label={livres.length > 1 ? "Livres" : "Livre"} value={livres.length} />
                     </div>

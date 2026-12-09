@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiGet, apiPost, blockExternalRequests, createSession, makeModerateur, readAlert, readAnnouncements, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeModerateur, readAlert, readAnnouncements, signIn, uniqueSuffix } from "./helpers.js";
 
 // Déclaration, confidentialité, appel aux armes, modération RP et guerre de religion.
 test.describe.configure({ mode: "serial" });
@@ -153,6 +153,45 @@ test("la chronologie retrace la guerre et un chef de camp y raconte une bataille
   await expect(main(visiteur.page).getByRole("button", { name: "Raconter" })).toHaveCount(0);
   await visiteur.context.close();
   await expect(apiPost(`/guerres/${guerreId}/evenements`, sessions.allie.token, { title: "Exploit" })).rejects.toThrow(/403/);
+});
+
+test("un modérateur RP modifie les dates de la chronologie, et celles de la guerre suivent", async ({ browser }) => {
+  const bataille = `Bataille du Gué ${suffix}`;
+  const dater = (session, evenementId, date_rp) => fetch(`${API_URL}/guerres/${guerreId}/evenements/${evenementId}/date`, {
+    method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}` }, body: JSON.stringify({ date_rp }),
+  });
+  const lire = () => apiGet(`/guerres/read/${guerreId}`);
+  const { evenements } = await lire();
+  const debut = evenements.find((e) => e.type === "validation");
+  const recit = evenements.find((e) => e.title === bataille);
+  // Un chef de camp ne modifie pas les dates ; une étape qui date la guerre ne reste pas sans date
+  expect((await dater(sessions.attaquant, recit.id, "0412-03-01")).status).toBe(403);
+  expect((await dater(sessions.moderateur, debut.id, null)).status).toBe(400);
+
+  const { context, page } = await openAs(browser, sessions.moderateur);
+  await page.goto(`/guerre/${guerreId}`);
+  await main(page).getByRole("button", { name: `Modifier la date de « ${bataille} »` }).click();
+  const dialog = page.locator("dialog[open]");
+  await dialog.locator('input[name="date_rp"]').fill("0412-03-14");
+  await dialog.locator('button[type="submit"]').click();
+  expect(await readAlert(page)).toMatch(/date de l'événement est modifiée/);
+  await expect(main(page).getByRole("list", { name: "Chronologie" }).locator("li", { hasText: bataille })).toContainText("14 mars de l'an 412");
+
+  await main(page).getByRole("button", { name: "Modifier la date de « La guerre commence »" }).click();
+  await expect(dialog).toContainText("la date de début de la guerre");
+  await dialog.locator('input[name="date_rp"]').fill("0412-02-02");
+  await dialog.locator('button[type="submit"]').click();
+  expect(await readAlert(page)).toMatch(/date de l'événement est modifiée/);
+  await context.close();
+
+  const apres = await lire();
+  expect(apres.guerre.date_debut).toBe("0412-02-02");
+  expect(apres.evenements.find((e) => e.id === recit.id).date_rp).toBe("0412-03-14");
+  // Un visiteur ne voit pas le bouton
+  const visiteur = await openAs(browser, null);
+  await visiteur.page.goto(`/guerre/${guerreId}`);
+  await expect(main(visiteur.page).getByRole("button", { name: /Modifier la date/ })).toHaveCount(0);
+  await visiteur.context.close();
 });
 
 test("un chef de camp trace une zone de conflit, affichée sur la fiche de la guerre", async ({ browser }) => {

@@ -418,5 +418,120 @@ test.describe("égalités", () => {
     expect(clos.resultat).toBe("egalite");
     expect(clos.tirage).toBe(false);
   });
+
+  test("un joueur présente deux de ses personnages au même scrutin", async ({ page, context }) => {
+    const { scrutin } = await apiPost("/elections", fondateur.token, { title: `Deux candidats ${suffixe}`, entity_type: "civilisation", entity_id: civilisation, vote_debut: iso(60), vote_fin: iso(120) });
+    await blockExternalRequests(page);
+    await signIn(context, fondateur);
+    await page.goto(`/election/${scrutin.id}`);
+    const formulaire = page.getByRole("form", { name: "Se porter candidat" });
+    for (const personnage of [premier, second]) {
+      await formulaire.getByRole("combobox").selectOption({ label: personnage.name });
+      await formulaire.getByRole("button", { name: "Déposer la candidature" }).click();
+      expect(await readAlert(page)).toContain("candidature est déposée");
+    }
+    await expect(page.getByRole("listitem", { name: `Premier ${suffixe}` })).toBeVisible();
+    await expect(page.getByRole("listitem", { name: `Second ${suffixe}` })).toBeVisible();
+    expect((await lire(scrutin.id, fondateur)).candidats.map((c) => c.personnage.id).sort()).toEqual([premier.id, second.id].sort());
+  });
+
+  test("un joueur présente son second personnage sans changer le choix du formulaire", async ({ page, context }) => {
+    const { scrutin } = await apiPost("/elections", fondateur.token, { title: `Sans choix ${suffixe}`, entity_type: "civilisation", entity_id: civilisation, vote_debut: iso(60), vote_fin: iso(120) });
+    await blockExternalRequests(page);
+    await signIn(context, fondateur);
+    await page.goto(`/election/${scrutin.id}`);
+    const formulaire = page.getByRole("form", { name: "Se porter candidat" });
+    for (let i = 0; i < 2; i++) {
+      await formulaire.getByRole("button", { name: "Déposer la candidature" }).click();
+      expect(await readAlert(page)).toContain("candidature est déposée");
+    }
+    expect((await lire(scrutin.id, fondateur)).candidats).toHaveLength(2);
+    await expect(formulaire).toHaveCount(0);
+  });
+
+  test("quand tout le monde a voté, l'organisateur termine le vote sans attendre la clôture", async ({ page, context }) => {
+    const id = await ouvrirAvecEgalite("Fin anticipée", "personne");
+    deplacerScrutin(id, { vote_debut: -120 });
+    await apiPost(`/elections/${id}/votes`, fondateur.token, { votant_type: "personnage", votant_id: premier.id, candidat_id: await candidatDe(id, premier) });
+    // Une voix manque encore
+    expect((await lire(id, fondateur)).tous_ont_vote).toBe(false);
+    expect((await api("POST", `/elections/${id}/terminer`, fondateur.token)).status).toBe(400);
+    await apiPost(`/elections/${id}/votes`, fondateur.token, { votant_type: "personnage", votant_id: second.id, candidat_id: await candidatDe(id, premier) });
+    expect((await lire(id, fondateur)).tous_ont_vote).toBe(true);
+    // Seul un organisateur termine
+    expect((await api("POST", `/elections/${id}/terminer`, electeur.token)).status).toBe(403);
+
+    await blockExternalRequests(page);
+    await signIn(context, fondateur);
+    await page.goto(`/election/${id}`);
+    await page.getByRole("button", { name: "Terminer" }).click();
+    await expect(page.locator(".swal2-popup")).toContainText("le dépouillement a lieu maintenant");
+    await page.locator(".swal2-confirm").click();
+    const succes = page.locator(".swal2-popup.swal2-icon-success");
+    await expect(succes).toContainText("Le vote est terminé");
+    await succes.locator(".swal2-confirm").click();
+    await expect(page.getByRole("region", { name: "Résultat" })).toContainText(`Premier ${suffixe} est élu`);
+    await expect(page.getByRole("button", { name: "Terminer" })).toHaveCount(0);
+    expect((await lire(id, fondateur)).resultat).toBe("elu");
+  });
+
+  test("terminer le premier tour ouvre le second avec la durée prévue du premier", async () => {
+    const id = await ouvrirAvecEgalite("Fin anticipée à deux tours", "personne", true);
+    deplacerScrutin(id, { vote_debut: -120 });
+    // Une voix chacun : pas de majorité absolue
+    await apiPost(`/elections/${id}/votes`, fondateur.token, { votant_type: "personnage", votant_id: premier.id, candidat_id: await candidatDe(id, premier) });
+    await apiPost(`/elections/${id}/votes`, fondateur.token, { votant_type: "personnage", votant_id: second.id, candidat_id: await candidatDe(id, second) });
+    const { scrutin } = await apiPost(`/elections/${id}/terminer`, fondateur.token);
+    expect(scrutin.phase).toBe("second_tour");
+    expect(scrutin.tous_ont_vote).toBe(false);
+    // Premier tour prévu de 4 h (ouvert il y a 2 h, clôture dans 2 h) : le second dure 4 h à partir de maintenant
+    const restant = (new Date(scrutin.tour2_fin) - Date.now()) / 60_000;
+    expect(restant).toBeGreaterThan(230);
+    expect(restant).toBeLessThan(250);
+  });
+
+  test("désistement pendant le vote : la candidature reste, ses voix sont annulées et on ne vote plus pour lui", async ({ page, context }) => {
+    const id = await ouvrirAvecEgalite("Désistement", "personne");
+    deplacerScrutin(id, { vote_debut: -120 });
+    const idSecond = await candidatDe(id, second);
+    await apiPost(`/elections/${id}/votes`, fondateur.token, { votant_type: "personnage", votant_id: premier.id, candidat_id: idSecond });
+    // Seul le joueur du candidat le désiste, et pas avant le vote
+    expect((await api("POST", `/elections/${id}/candidatures/${idSecond}/desister`, electeur.token)).status).toBe(403);
+
+    await blockExternalRequests(page);
+    await signIn(context, fondateur);
+    await page.goto(`/election/${id}`);
+    const carte = page.getByRole("listitem", { name: `Second ${suffixe}`, exact: true });
+    await carte.getByRole("button", { name: "Se désister" }).click();
+    await expect(page.locator(".swal2-popup")).toContainText("Un désistement ne se reprend pas");
+    await page.locator(".swal2-confirm").click();
+    const succes = page.locator(".swal2-popup.swal2-icon-success");
+    await expect(succes).toContainText("Le candidat s'est désisté");
+    await succes.locator(".swal2-confirm").click();
+    await expect(carte).toContainText("Désisté");
+    await expect(carte.getByRole("button", { name: "Se désister" })).toHaveCount(0);
+
+    // On ne vote plus pour lui
+    expect((await api("POST", `/elections/${id}/votes`, fondateur.token, { votant_type: "personnage", votant_id: second.id, candidat_id: idSecond })).status).toBe(400);
+    expect((await api("POST", `/elections/${id}/candidatures/${idSecond}/desister`, fondateur.token)).status).toBe(400);
+    // Premier avait voté pour lui : sa voix lui est rendue, il revote
+    const lu = await lire(id, fondateur);
+    expect(lu.mes_voix.find((v) => v.id === premier.id).a_vote).toBe(false);
+    expect(lu.participation.tour1).toBe(0);
+    const idPremier = await candidatDe(id, premier);
+    await apiPost(`/elections/${id}/votes`, fondateur.token, { votant_type: "personnage", votant_id: premier.id, candidat_id: idPremier });
+    await apiPost(`/elections/${id}/votes`, fondateur.token, { votant_type: "personnage", votant_id: second.id, candidat_id: idPremier });
+    expect((await api("POST", `/elections/${id}/votes`, fondateur.token, { votant_type: "personnage", votant_id: premier.id, candidat_id: idPremier })).status).toBe(400);
+
+    // La voix du désisté reste annulée : le premier est élu avec les deux voix
+    deplacerScrutin(id, { vote_fin: -30 });
+    const clos = await lire(id, fondateur);
+    expect(clos.resultat).toBe("elu");
+    expect(clos.elu.personnage_id).toBe(premier.id);
+    expect(clos.candidats.find((c) => c.id === idPremier).voix).toBe(2);
+    expect(clos.candidats.find((c) => c.id === idSecond)).toMatchObject({ desiste: true, desiste_tour: 1, voix: 1 });
+    await page.reload();
+    await expect(carte).toContainText("1 voix annulée");
+  });
 });
 

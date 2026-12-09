@@ -41,7 +41,7 @@ const SECTIONS = [
                 texte: "Les troupes d'une ville dépendront de son niveau, et son niveau de ses bâtiments. Chaque bâtiment se déclare sur le site avec ses frontières, puis l'équipe Lore ou un modérateur RP le valide.",
                 details: [
                     "Cinq niveaux de ville : le niveau civil vient des habitants déclarés (1 point par habitant) et des bonus ; le niveau militaire vient des casernes, tours de garde et forteresses, et ne dépasse jamais le niveau civil.",
-                    "1 soldat pour 2 points militaires, au lieu d'1 soldat pour 5 habitants aujourd'hui.",
+                    "1 soldat pour 2 points militaires, au lieu d'1 soldat par habitant aujourd'hui.",
                     "Des chaînes de production : une source (champ, mine, rucher…) fait fonctionner un bâtiment à bonus (boulangerie, forge, ciergerie…), qui renforce les logements, les bâtiments militaires ou les bâtiments religieux.",
                     "Un troisième type de points, les points religieux : chapelles, monastères et temples calculent l'influence des religions dans chaque ville, à la place de la saisie à la main.",
                     "Des bâtiments spéciaux et des monuments, des routes et des ports qui relient les villes pour additionner leurs points, et la cession des bonus inutilisés entre civilisations.",
@@ -458,7 +458,7 @@ const SECTIONS = [
                 categorie: "guerres",
                 icon: "fa-solid fa-people-group",
                 lien: "/guerres",
-                texte: "Pendant une guerre, chaque civilisation engagée lève ses troupes ville par ville, au plus un soldat pour cinq habitants. Une troupe est toujours sur un champ de bataille ou en mouvement ; ses déplacements publics entrent dans la chronologie, et seuls son camp et les modérateurs RP la voient, y compris sur la carte de la guerre, jusqu'à la fin de celle-ci.",
+                texte: "Pendant une guerre, chaque civilisation engagée lève ses troupes ville par ville, au plus un soldat par habitant. Une troupe est toujours sur un champ de bataille ou en mouvement ; ses déplacements publics entrent dans la chronologie, et seuls son camp et les modérateurs RP la voient, y compris sur la carte de la guerre, jusqu'à la fin de celle-ci.",
             },
             {
                 titre: "Compagnies de mercenaires",

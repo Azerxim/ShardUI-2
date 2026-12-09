@@ -67,10 +67,10 @@ test("un modérateur tranche aussi sa propre demande ; un refus ne change rien",
 });
 
 test("la civilisation additionne ses villes et affiche son armée autorisée", async ({ page }) => {
-  expect(await apiGet(`/population/civilisation/${civilisationId}`)).toMatchObject({ officielle: 290, armee: 58, habitants_par_soldat: 5 });
+  expect(await apiGet(`/population/civilisation/${civilisationId}`)).toMatchObject({ officielle: 290, armee: 290, habitants_par_soldat: 1 });
   await blockExternalRequests(page);
   await page.goto(`/civilisation/${civilisationId}`);
   await expect(main(page).getByText("290", { exact: true })).toBeVisible();
-  await expect(main(page).getByText("58 soldats")).toBeVisible();
+  await expect(main(page).getByText("290 soldats")).toBeVisible();
   await expect(main(page).getByRole("link", { name: /Armée autorisée/ })).toHaveAttribute("href", "/codex#guerres-1");
 });

@@ -18,7 +18,7 @@ import FormModal from "@/components/modals/FormModal";
 import { postesEnJeu } from "@/components/elections/postesEnJeu";
 import { CORPS, EGALITES, ENTITES_ELECTIONS, MODES, RESULTATS, finDuVote, heureScrutin, phaseScrutin } from "@/config/elections";
 import { corpsScrutin, scrutinFields, valeursScrutin } from "@/config/modals/scrutin";
-import { annulerScrutin, candidater, getCivilisationById, getScrutin, modifierProgramme, modifierScrutin, retirerCandidature, voter } from "@/services/api";
+import { annulerScrutin, candidater, desisterCandidat, getCivilisationById, getScrutin, modifierProgramme, modifierScrutin, retirerCandidature, terminerScrutin, voter } from "@/services/api";
 import { alerteErreur } from "@/utils/alerteErreur";
 import { showModalID } from "@/utils/showModal";
 import Swal from "sweetalert2";
@@ -29,7 +29,9 @@ const EDITION_ID = "scrutin-edition-modal";
 // Candidatures jusqu'à l'ouverture du vote, puis vote de chaque voix du joueur (ses personnages, ou la civilisation /
 // la ville qu'il représente), et dépouillement à la clôture (Shard-API crud_elections). Voix et bulletins publics ne
 // sont envoyés par l'API qu'une fois le scrutin clos. Le programme d'un candidat est en Markdown, et son joueur le modifie
-// jusqu'au début du vote (programme_modifiable, envoyé par l'API).
+// jusqu'au début du vote (programme_modifiable, envoyé par l'API). Pendant le vote, il peut désister son candidat
+// (desistable) : la candidature reste affichée, mais ses voix de ce tour sont annulées, on ne vote plus pour lui, et ceux
+// qui l'avaient choisi retrouvent leur voix (mes_voix repasse à a_vote: false).
 
 // Même limite que l'API (PROGRAMME_MAX de crud_elections)
 const PROGRAMME_MAX = 5000;
@@ -73,10 +75,13 @@ function Repliable({ children, label }) {
     );
 }
 
-function Candidat({ candidat, scrutin, elu, retirable, onRetirer, onDone }) {
+function Candidat({ candidat, scrutin, elu, retirable, onRetirer, onDesister, onDone }) {
     const clos = scrutin.phase === "clos";
+    // Voix annulées par le désistement : celles du tour où il s'est retiré, et du second s'il y était
+    const annuleesT1 = candidat.desiste && candidat.desiste_tour === 1;
+    const annuleesT2 = candidat.desiste;
     return (
-        <li aria-label={candidat.nom} className={`flex flex-col gap-2 bg-base-100 rounded-2xl p-3 ${elu ? "ring-2 ring-warning" : ""}`}>
+        <li aria-label={candidat.nom} className={`flex flex-col gap-2 bg-base-100 rounded-2xl p-3 ${elu ? "ring-2 ring-warning" : ""} ${candidat.desiste ? "opacity-70" : ""}`}>
             <div className="flex flex-row items-center gap-3">
                 {candidat.personnage ? <PersonnageAvatar personnage={candidat.personnage} /> : null}
                 <span className="flex flex-col min-w-0 flex-1">
@@ -86,14 +91,25 @@ function Candidat({ candidat, scrutin, elu, retirable, onRetirer, onDone }) {
                             : <span className="font-semibold break-words">{candidat.nom}</span>}
                         {elu ? <span className="badge badge-sm badge-warning"><FontAwesomeIcon icon="fa-solid fa-award" />Élu</span> : null}
                         {candidat.au_second_tour && scrutin.tour === 2 ? <span className="badge badge-sm badge-ghost">Second tour</span> : null}
+                        {candidat.desiste ? (
+                            <span className="badge badge-sm badge-error badge-outline" title={candidat.desiste_at ? `Le ${heureScrutin(candidat.desiste_at)}` : undefined}>
+                                <FontAwesomeIcon icon="fa-solid fa-person-walking-arrow-right" />Désisté{scrutin.tour === 2 || scrutin.deux_tours ? (candidat.desiste_tour === 2 ? " au second tour" : " au premier tour") : ""}
+                            </span>
+                        ) : null}
                     </span>
                     {clos ? (
                         <span className="text-sm tabular-nums">
-                            {plural(candidat.voix, "voix", "voix")}
-                            {scrutin.deux_tours && candidat.au_second_tour ? ` · second tour : ${plural(candidat.voix_second_tour, "voix", "voix")}` : ""}
+                            {annuleesT1 ? <s>{plural(candidat.voix, "voix", "voix")}</s> : plural(candidat.voix, "voix", "voix")}
+                            {annuleesT1 ? (candidat.voix > 1 ? " annulées" : " annulée") : ""}
+                            {scrutin.deux_tours && candidat.au_second_tour ? <> · second tour : {annuleesT2 ? <><s>{plural(candidat.voix_second_tour, "voix", "voix")}</s>{candidat.voix_second_tour > 1 ? " annulées" : " annulée"}</> : plural(candidat.voix_second_tour, "voix", "voix")}</> : null}
                         </span>
                     ) : null}
                 </span>
+                {candidat.desistable ? (
+                    <button type="button" className="btn btn-xs btn-ghost bg-base-200 text-error" onClick={onDesister}>
+                        <FontAwesomeIcon icon="fa-solid fa-person-walking-arrow-right" />Se désister
+                    </button>
+                ) : null}
                 {retirable ? (
                     <button type="button" className="btn btn-xs btn-ghost bg-base-200 text-error" onClick={onRetirer}>
                         <FontAwesomeIcon icon="fa-solid fa-xmark" />Retirer
@@ -135,7 +151,9 @@ function Candidat({ candidat, scrutin, elu, retirable, onRetirer, onDone }) {
 }
 
 function Candidature({ scrutin, onDone }) {
-    const [personnageId, setPersonnageId] = useState(String(scrutin.mes_candidats_possibles[0]?.id ?? ""));
+    const [choix, setPersonnageId] = useState(String(scrutin.mes_candidats_possibles[0]?.id ?? ""));
+    // Un joueur présente plusieurs personnages : le personnage déjà présenté quitte la liste, le choix passe au suivant
+    const personnageId = scrutin.mes_candidats_possibles.some((p) => String(p.id) === choix) ? choix : String(scrutin.mes_candidats_possibles[0]?.id ?? "");
     const [programme, setProgramme] = useState("");
     const formRef = useRef(null);
     const envoyer = async (event) => {
@@ -248,7 +266,8 @@ export default function ElectionPage() {
         const entite = ENTITES_ELECTIONS[scrutin.entite.type];
         const mode = MODES[scrutin.mode];
         const enVote = scrutin.phase === "vote" || scrutin.phase === "second_tour";
-        const candidatsDuTour = scrutin.tour === 2 ? scrutin.candidats.filter((c) => c.au_second_tour) : scrutin.candidats;
+        // Les candidats désistés restent affichés, mais on ne vote plus pour eux
+        const candidatsDuTour = scrutin.candidats.filter((c) => !c.desiste && (scrutin.tour !== 2 || c.au_second_tour));
         const participation = scrutin.tour === 2 ? scrutin.participation.tour2 : scrutin.participation.tour1;
         const nomCandidat = Object.fromEntries(scrutin.candidats.map((c) => [c.id, c.nom]));
         const FctScrutin = [{
@@ -256,6 +275,23 @@ export default function ElectionPage() {
             authorisation: scrutin.peut_organiser && scrutin.phase === "candidatures",
             tooltip: { text: "Modifier les paramètres avant l'ouverture du vote", position: "bottom" },
             function: () => setEdition((n) => n + 1),
+        }, {
+            id: 3, title: "Terminer", icon: "fas fa-flag-checkered", class: "bg-base-200 hover:bg-base-300 text-success", connected: true,
+            // Toutes les voix disponibles sont données : inutile d'attendre l'heure de clôture
+            authorisation: scrutin.peut_organiser && scrutin.tous_ont_vote,
+            tooltip: { text: "Tout le monde a voté : terminer le vote maintenant", position: "bottom" },
+            function: async () => {
+                const result = await runAction(() => terminerScrutin(scrutin.id), {
+                    confirm: {
+                        title: scrutin.tour === 2 ? "Terminer le second tour ?" : "Terminer le vote ?",
+                        text: scrutin.deux_tours && scrutin.tour === 1
+                            ? "Tous les votants ont voté : le dépouillement a lieu maintenant. Sans majorité absolue, le second tour s'ouvre aussitôt."
+                            : "Tous les votants ont voté : le dépouillement a lieu maintenant.",
+                        button: "Terminer",
+                    },
+                });
+                if (result?.scrutin) setScrutin(result.scrutin);
+            },
         }, {
             id: 1, title: "Annuler", icon: "fas fa-ban", class: "bg-base-200 hover:bg-base-300 text-error", connected: true,
             authorisation: scrutin.peut_organiser && !["clos", "annule"].includes(scrutin.phase),
@@ -368,6 +404,16 @@ export default function ElectionPage() {
                                     });
                                     if (result?.scrutin) setScrutin(result.scrutin);
                                 }}
+                                onDesister={async () => {
+                                    const result = await runAction(() => desisterCandidat(scrutin.id, candidat.id), {
+                                        confirm: {
+                                            title: `Désister ${candidat.nom} ?`,
+                                            text: `${candidat.nom} reste dans la liste des candidats, mais les voix reçues à ce tour sont annulées et plus personne ne peut voter pour lui : ceux qui l'avaient choisi votent à nouveau. Un désistement ne se reprend pas.`,
+                                            button: "Se désister",
+                                        },
+                                    });
+                                    if (result?.scrutin) setScrutin(result.scrutin);
+                                }}
                             />
                         ))}
                     </ul>
@@ -379,10 +425,11 @@ export default function ElectionPage() {
                         <TitleH2 text="Bulletins" icon="fas fa-hand" />
                         <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 w-full">
                             {scrutin.bulletins.map((bulletin) => (
-                                <li key={`${bulletin.tour}-${bulletin.votant_type}-${bulletin.votant_id}`} className="flex flex-row flex-wrap items-center gap-2 bg-base-200 rounded-xl px-3 py-2 text-sm">
+                                <li key={`${bulletin.tour}-${bulletin.votant_type}-${bulletin.votant_id}-${bulletin.candidat_id}`} className="flex flex-row flex-wrap items-center gap-2 bg-base-200 rounded-xl px-3 py-2 text-sm">
                                     <strong className="break-words">{bulletin.votant_title}</strong>
                                     <FontAwesomeIcon icon="fa-solid fa-arrow-right" className="opacity-60" />
-                                    <span className="break-words">{nomCandidat[bulletin.candidat_id]}</span>
+                                    <span className="break-words">{bulletin.annule ? <s>{nomCandidat[bulletin.candidat_id]}</s> : nomCandidat[bulletin.candidat_id]}</span>
+                                    {bulletin.annule ? <span className="badge badge-xs badge-error badge-outline">Annulé</span> : null}
                                     {scrutin.tour === 2 ? <span className="badge badge-xs badge-ghost">{bulletin.tour === 2 ? "2d tour" : "1er tour"}</span> : null}
                                 </li>
                             ))}

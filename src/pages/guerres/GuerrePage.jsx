@@ -40,8 +40,10 @@ import { apiRequest, getAlliances, getCivilisations, getDimensions, getGuerreByI
 const CAMP_LABELS = { attaquant: { title: "Attaquants", icon: "fa-solid fa-khanda" }, defenseur: { title: "Défenseurs", icon: "fa-solid fa-shield-halved" } };
 const MODAL_IDS = {
     edit: "guerre-edit-modal", valider: "guerre-valider-modal", refuser: "guerre-refuser-modal", terminer: "guerre-terminer-modal",
-    evenement: "guerre-evenement-modal", zones: "guerre-zones-modal",
+    evenement: "guerre-evenement-modal", zones: "guerre-zones-modal", date: "guerre-evenement-date-modal",
 };
+// Étapes automatiques dont la date est aussi celle de la guerre : elles gardent une date
+const ETAPES_DATEES = { declaration: "la date de déclaration", validation: "la date de début", fin: "la date de fin" };
 const callModalId = (camp) => `guerre-appel-${camp}-modal`;
 
 // Chronologie : les sept premiers types sont inscrits automatiquement par l'API, les autres sont racontés
@@ -145,6 +147,9 @@ export default function GuerrePage() {
     const [actions, setActions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [reloadKey, setReloadKey] = useState(0);
+    // Événement dont un modérateur RP corrige la date ({ evenement, n } : n rouvre la fenêtre pour le même événement)
+    const [datation, setDatation] = useState(null);
+    useEffect(() => { if (datation) showModalID(MODAL_IDS.date); }, [datation]);
 
     usePageTitle(data?.guerre?.title);
 
@@ -467,6 +472,17 @@ export default function GuerrePage() {
                                             <span className="font-bold break-words flex-1 min-w-0">{evenement.title}</span>
                                             <span className="badge badge-sm badge-ghost">{kind.label}</span>
                                             {evenement.camp ? <span className={`badge badge-sm ${evenement.camp === "attaquant" ? "badge-error" : "badge-info"}`}>{CAMP_LABELS[evenement.camp]?.title}</span> : null}
+                                            {moderateur ? (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-xs btn-ghost"
+                                                    aria-label={`Modifier la date de « ${evenement.title} »`}
+                                                    title="Modifier la date dans le RP"
+                                                    onClick={() => setDatation((d) => ({ evenement, n: (d?.n ?? 0) + 1 }))}
+                                                >
+                                                    <FontAwesomeIcon icon="fa-solid fa-calendar-days" />
+                                                </button>
+                                            ) : null}
                                             {canRemoveEvenement(evenement) ? (
                                                 <button
                                                     type="button"
@@ -651,6 +667,21 @@ export default function GuerrePage() {
                                     submitLabel="Ajouter à la chronologie"
                                     submitIcon="fas fa-feather"
                                     onSubmit={(values) => submitAndReload(() => apiRequest("POST", `/guerres/${id}/evenements`, values))}
+                                />
+                            ) : null}
+                            {moderateur && datation ? (
+                                <FormModal
+                                    key={`date-${datation.evenement.id}-${datation.n}`}
+                                    id={MODAL_IDS.date}
+                                    title="Modifier la date"
+                                    intro={ETAPES_DATEES[datation.evenement.type] && datation.evenement.is_auto
+                                        ? `« ${datation.evenement.title} » : sa date est aussi ${ETAPES_DATEES[datation.evenement.type]} de la guerre, qui change avec elle.`
+                                        : `« ${datation.evenement.title} » : date dans le RP, laissée vide pour ne pas en donner.`}
+                                    fields={[{ name: "date_rp", label: "Date dans le RP", type: "date", required: Boolean(ETAPES_DATEES[datation.evenement.type] && datation.evenement.is_auto) }]}
+                                    initialValues={{ date_rp: datation.evenement.date_rp ?? "" }}
+                                    submitLabel="Enregistrer"
+                                    submitIcon="fas fa-check"
+                                    onSubmit={(values) => submitAndReload(() => apiRequest("PUT", `/guerres/${id}/evenements/${datation.evenement.id}/date`, { date_rp: values.date_rp || null }))}
                                 />
                             ) : null}
                             {canEditZones && dimensions.length > 1 ? (

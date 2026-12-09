@@ -1087,12 +1087,16 @@ export const createScrutin = (scrutin) => apiRequest("POST", "/elections", scrut
 // Paramètres d'un scrutin, modifiables par l'organisateur jusqu'à l'ouverture du vote
 export const modifierScrutin = (scrutinId, scrutin) => apiRequest("PUT", `/elections/${scrutinId}`, scrutin);
 export const annulerScrutin = (scrutinId) => apiRequest("POST", `/elections/${scrutinId}/annuler`);
+// Quand toutes les voix disponibles sont données : fin du tour en cours et dépouillement immédiat
+export const terminerScrutin = (scrutinId) => apiRequest("POST", `/elections/${scrutinId}/terminer`);
 
 export const candidater = (scrutinId, personnageId, programme) => apiRequest("POST", `/elections/${scrutinId}/candidatures`, { personnage_id: personnageId, programme });
 
 // Programme en Markdown, modifiable jusqu'au début du vote
 export const modifierProgramme = (scrutinId, candidatId, programme) => apiRequest("PUT", `/elections/${scrutinId}/candidatures/${candidatId}`, { programme });
 export const retirerCandidature = (scrutinId, candidatId) => apiRequest("DELETE", `/elections/${scrutinId}/candidatures/${candidatId}`);
+// Désistement pendant le vote : la candidature reste, ses voix sont annulées et on ne vote plus pour elle
+export const desisterCandidat = (scrutinId, candidatId) => apiRequest("POST", `/elections/${scrutinId}/candidatures/${candidatId}/desister`);
 
 // votant : la voix donnée (personnage, ville ou civilisation, voir mes_voix du scrutin)
 export const voter = (scrutinId, votantType, votantId, candidatId) => apiRequest("POST", `/elections/${scrutinId}/votes`, { votant_type: votantType, votant_id: votantId, candidat_id: candidatId });
