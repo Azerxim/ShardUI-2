@@ -163,10 +163,14 @@ export default function GuerrePage() {
             .finally(() => setLoading(false));
     }, [id, reloadKey]);
 
+    // Civilisations et alliances chargées : le formulaire d'appel, dont la key suit ces listes, ne s'ouvre qu'après (ouvert
+    // avant, il serait recréé, donc refermé, à leur arrivée)
+    const [listesAppel, setListesAppel] = useState(0);
     useEffect(() => {
-        getCivilisations().then((list) => setCivilisations(Array.isArray(list) ? list : [])).catch((error) => console.error(error));
+        const chargee = () => setListesAppel((n) => n + 1);
+        getCivilisations().then((list) => setCivilisations(Array.isArray(list) ? list : [])).catch((error) => console.error(error)).finally(chargee);
         getReligions().then((list) => setReligions(Array.isArray(list) ? list : [])).catch((error) => console.error(error));
-        getAlliances().then((list) => setAlliances(Array.isArray(list) ? list : [])).catch((error) => console.error(error));
+        getAlliances().then((list) => setAlliances(Array.isArray(list) ? list : [])).catch((error) => console.error(error)).finally(chargee);
         getDimensions().then((list) => setDimensions(Array.isArray(list) ? list : [])).catch((error) => console.error(error));
     }, []);
 
@@ -562,7 +566,7 @@ export default function GuerrePage() {
                                 <div className="flex flex-row items-center gap-2">
                                     <FontAwesomeIcon icon={CAMP_LABELS[camp].icon} className={camp === "attaquant" ? "text-error" : "text-info"} />
                                     <h3 className="text-lg font-bold flex-1">{CAMP_LABELS[camp].title}</h3>
-                                    {managesCamp(camp) && ouverte ? (
+                                    {managesCamp(camp) && ouverte && listesAppel >= 2 ? (
                                         <button type="button" className="btn btn-sm btn-ghost bg-base-200" onClick={() => showModalID(callModalId(camp))}>
                                             <FontAwesomeIcon icon="fa-solid fa-bullhorn" />
                                             Appeler un allié

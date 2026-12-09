@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Swal from "sweetalert2";
@@ -21,8 +21,6 @@ import { DemandesParente } from "@/components/personnages/FamilleSection";
 import { getDemandesParente } from "@/services/api";
 
 const CREATE_MODAL_ID = "personnage-create-modal";
-
-const openCreate = () => requireLogin(() => showModalID(CREATE_MODAL_ID), "créer un personnage");
 
 // Recherche sans tenir compte des accents ni de la casse
 const normalize = (text) => (text || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -71,6 +69,7 @@ export default function PersonnagesPage() {
     const [error, setError] = useState(false);
     const [lieux, setLieux] = useState(EMPTY_LIEUX);
     const [referentiel, setReferentiel] = useState(EMPTY_REFERENTIEL);
+    const [referentielPret, setReferentielPret] = useState(false);
     const [search, setSearch] = useState("");
     const [statut, setStatut] = useState("");
     const [onlyMine, setOnlyMine] = useState(false);
@@ -92,13 +91,27 @@ export default function PersonnagesPage() {
             })
             .finally(() => setLoading(false));
         loadLieux().then(setLieux);
-        loadReferentiel().then(setReferentiel);
+        loadReferentiel().then(setReferentiel).finally(() => setReferentielPret(true));
     }, []);
+
+    // Clic avant l'arrivée du référentiel (espèces…) : le formulaire s'ouvre ensuite. Ouvert trop tôt, il serait recréé,
+    // donc refermé, par le changement de sa key (connexion lente)
+    const creationEnAttente = useRef(false);
+    const openCreate = () => requireLogin(() => {
+        if (referentielPret) showModalID(CREATE_MODAL_ID);
+        else creationEnAttente.current = true;
+    }, "créer un personnage");
+    useEffect(() => {
+        if (!referentielPret || !creationEnAttente.current) return;
+        creationEnAttente.current = false;
+        showModalID(CREATE_MODAL_ID);
+    }, [referentielPret]);
 
     // Lien « Nouveau personnage » du profil : /personnages?nouveau=1
     const wantsCreate = searchParams.get("nouveau") === "1";
     useEffect(() => {
         if (wantsCreate) openCreate();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [wantsCreate]);
 
     const query = normalize(search.trim());

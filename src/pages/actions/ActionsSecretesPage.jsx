@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Swal from "sweetalert2";
@@ -271,8 +271,20 @@ export default function ActionsSecretesPage() {
         recharger();
     };
 
-    const ouvrirDepot = () => requireLogin(() => showModalID(CREATE_MODAL_ID), "sceller une action");
-    const ouvrirPacte = () => requireLogin(() => showModalID(PACTE_MODAL_ID), "proposer un pacte");
+    // Clic avant la fin du chargement des auteurs, guerres et parties : la modale s'ouvrira ensuite. Ouverte trop tôt, elle
+    // serait recréée, donc refermée, par le changement de sa key (connexion lente)
+    const enAttente = useRef(null);
+    const ouvrir = (modalId) => {
+        if (pret) showModalID(modalId);
+        else enAttente.current = modalId;
+    };
+    useEffect(() => {
+        if (!pret || !enAttente.current) return;
+        showModalID(enAttente.current);
+        enAttente.current = null;
+    }, [pret]);
+    const ouvrirDepot = () => requireLogin(() => ouvrir(CREATE_MODAL_ID), "sceller une action");
+    const ouvrirPacte = () => requireLogin(() => ouvrir(PACTE_MODAL_ID), "proposer un pacte");
 
     // Formulaire ouvert d'emblée quand on arrive d'une page de guerre (après le chargement des auteurs et des guerres,
     // sinon la modale serait recréée, donc refermée, par le changement de sa key)

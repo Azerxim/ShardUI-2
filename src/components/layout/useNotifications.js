@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getMesNotifications, marquerNotificationLue, marquerNotificationsLues } from '@/services/api';
 
@@ -8,11 +8,18 @@ const INTERVALLE_MS = 60_000;
 
 export default function useNotifications(actif) {
     const [etat, setEtat] = useState({ chargees: false, nonLues: 0, liste: [] });
+    // Marquages faits sur place (lue, tout lire) : une relève partie avant l'un d'eux, et revenue après, est ignorée (elle
+    // ferait réapparaître comme non lues des notifications qu'on vient de lire, sur une connexion lente)
+    const marquages = useRef(0);
 
     const rafraichir = useCallback(() => {
         if (!actif) return Promise.resolve();
+        const depart = marquages.current;
         return getMesNotifications()
-            .then((data) => setEtat({ chargees: true, nonLues: data?.non_lues || 0, liste: data?.notifications || [] }))
+            .then((data) => {
+                if (depart !== marquages.current) return;
+                setEtat({ chargees: true, nonLues: data?.non_lues || 0, liste: data?.notifications || [] });
+            })
             .catch(() => setEtat((avant) => ({ ...avant, chargees: true })));
     }, [actif]);
 
@@ -29,6 +36,7 @@ export default function useNotifications(actif) {
     }, [actif, rafraichir]);
 
     const marquerLue = useCallback((id) => {
+        marquages.current += 1;
         setEtat((avant) => {
             const deja = avant.liste.find((n) => n.id === id)?.lue;
             return { ...avant, nonLues: deja ? avant.nonLues : Math.max(0, avant.nonLues - 1), liste: avant.liste.map((n) => (n.id === id ? { ...n, lue: true } : n)) };
@@ -37,6 +45,7 @@ export default function useNotifications(actif) {
     }, []);
 
     const toutLire = useCallback(() => {
+        marquages.current += 1;
         setEtat((avant) => ({ ...avant, nonLues: 0, liste: avant.liste.map((n) => ({ ...n, lue: true })) }));
         return marquerNotificationsLues().catch(() => { });
     }, []);

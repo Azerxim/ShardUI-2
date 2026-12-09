@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Swal from "sweetalert2";
@@ -118,10 +118,14 @@ export default function GuerresPage() {
         }
     }, [reloadKey]);
 
+    // Civilisations et religions chargées (les deux) : avant, on ne sait pas encore au nom de qui déclarer
+    const [entitesChargees, setEntitesChargees] = useState(0);
     useEffect(() => {
-        getCivilisations().then((data) => setCivilisations(Array.isArray(data) ? data : [])).catch((err) => console.error(err));
-        getReligions().then((data) => setReligions(Array.isArray(data) ? data : [])).catch((err) => console.error(err));
+        const chargee = () => setEntitesChargees((n) => n + 1);
+        getCivilisations().then((data) => setCivilisations(Array.isArray(data) ? data : [])).catch((err) => console.error(err)).finally(chargee);
+        getReligions().then((data) => setReligions(Array.isArray(data) ? data : [])).catch((err) => console.error(err)).finally(chargee);
     }, []);
+    const entitesPretes = entitesChargees >= 2;
 
     const managedCivs = managedEntities(civilisations, "civilisation");
     const managedReligions = managedEntities(religions, "religion");
@@ -158,7 +162,10 @@ export default function GuerresPage() {
     const aValiderIds = new Set(mine.a_valider.map(({ guerre }) => guerre.id));
     const aTraiter = [...mine.a_valider, ...mine.mes_guerres.filter(({ guerre }) => !aValiderIds.has(guerre.id))];
 
-    const openDeclare = () => requireLogin(() => {
+    // Clic avant la fin du chargement (connexion lente) : la déclaration s'ouvre ensuite, plutôt que de conclure à tort
+    // qu'on ne dirige aucun camp ; la modale, dont la key suit les listes, n'est ouverte qu'une fois celles-ci arrivées
+    const declarationEnAttente = useRef(false);
+    const declarer = () => {
         if (managedCivs.length === 0 && managedReligions.length === 0) {
             Swal.fire({
                 icon: "info",
@@ -168,7 +175,17 @@ export default function GuerresPage() {
             return;
         }
         showModalID(DECLARE_MODAL_ID);
+    };
+    const openDeclare = () => requireLogin(() => {
+        if (entitesPretes) declarer();
+        else declarationEnAttente.current = true;
     }, "déclarer une guerre");
+    useEffect(() => {
+        if (!entitesPretes || !declarationEnAttente.current) return;
+        declarationEnAttente.current = false;
+        declarer();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [entitesPretes]);
 
     const declareFields = [
         { name: "title", label: "Nom de la guerre", type: "text", required: true, placeholder: "Ex. Guerre des Trois Rivières" },

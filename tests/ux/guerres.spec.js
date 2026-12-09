@@ -39,6 +39,12 @@ async function openAs(browser, session) {
 
 test("déclarer une guerre au nom de sa civilisation", async ({ browser }) => {
   const { context, page } = await openAs(browser, sessions.attaquant);
+  // Liste des civilisations lente (base chargée, connexion lente) : un clic arrivé avant elle ouvre quand même le
+  // formulaire, au lieu de conclure qu'on ne dirige aucun camp
+  await page.route("**/api/civilisations/list*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await route.continue();
+  });
   await page.goto("/guerres");
   await page.locator('button[data-tip="Déclarer une guerre"]').click();
   const dialog = page.locator("dialog[open]");

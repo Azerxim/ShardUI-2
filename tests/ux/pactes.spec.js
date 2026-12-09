@@ -83,6 +83,11 @@ test("le commerce signe le pacte depuis la page : il entre au registre comme une
 test("proposer un pacte avec le formulaire, puis le refus et le retrait", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, proposant);
+  // Parties lentes à charger : le formulaire ouvert avant elles ne doit pas se refermer à leur arrivée
+  await page.route("**/api/actions/pactes/parties", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await route.continue();
+  });
   await page.goto("/actions-secretes");
   await main(page).getByRole("button", { name: "Proposer un pacte" }).click();
   const dialog = page.locator("dialog[open]");

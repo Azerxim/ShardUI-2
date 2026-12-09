@@ -48,6 +48,11 @@ const main = (page) => page.locator("main.container");
 test("le joueur crée un personnage avec un portrait et un skin envoyés", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, joueur);
+  // Référentiel lent à charger : le formulaire ouvert avant lui ne doit pas se refermer à son arrivée
+  await page.route("**/api/personnages/referentiel", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await route.continue();
+  });
   await page.goto("/personnages");
   await main(page).getByRole("button", { name: "Nouveau personnage" }).click();
   const dialog = page.locator("dialog[open]");

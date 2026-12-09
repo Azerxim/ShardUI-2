@@ -25,10 +25,15 @@ test.beforeAll(async () => {
 });
 
 test("un rôle de modérateur accordé ouvre le tableau de bord sans recharger la page", async ({ page, context }) => {
+  // Horloge simulée, figée une fois la page chargée : la relecture automatique de la minute ne peut pas tomber pendant
+  // le test (elle détecterait le retrait du rôle à sa place, et son annonce pourrait être déjà repartie au moment de la
+  // vérifier, ce qui arrivait quand la suite complète ralentit la page)
+  await page.clock.install();
   await blockExternalRequests(page);
   await signIn(context, joueur);
   await page.goto("/moderation");
   await expect(page.getByText("Le tableau de bord est réservé aux modérateurs RP et aux administrateurs.")).toBeVisible();
+  await page.clock.pauseAt(Date.now() + 1_000);
   // Marqueur posé dans la page : il disparaîtrait avec un rechargement
   await page.evaluate(() => { window.sansRechargement = true; });
 
@@ -42,7 +47,7 @@ test("un rôle de modérateur accordé ouvre le tableau de bord sans recharger l
 
   // Rôle retiré : la page se referme de même
   role(joueur.account.username, "is_moderateur", 0);
-  await page.waitForTimeout(10_500); // une relecture au plus toutes les 10 s au retour sur l'onglet
+  await page.clock.fastForward(10_500); // une relecture au plus toutes les 10 s au retour sur l'onglet
   await revenir(page);
   await expect(page.getByRole("status").filter({ hasText: "Vous n'êtes plus modérateur RP." })).toBeVisible();
   await expect(page.getByText("Le tableau de bord est réservé aux modérateurs RP et aux administrateurs.")).toBeVisible();

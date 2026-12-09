@@ -53,6 +53,14 @@ test("l'auteur apprend la lecture tracée et la validation, puis marque tout com
 
   await blockExternalRequests(page);
   await signIn(context, joueur);
+  // Relève lente : celle que lance l'ouverture du panneau revient après « Tout marquer comme lu », et ne doit pas
+  // faire réapparaître les notifications comme non lues
+  await page.route("**/api/notifications/mine*", async (route) => {
+    // Réponse lue sur le serveur tout de suite, mais rendue en retard : elle date d'avant le marquage
+    const reponse = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await route.fulfill({ response: reponse });
+  });
   await page.goto("/");
   await expect(cloche(page)).toHaveAccessibleName("Notifications, 2 non lues");
   await cloche(page).click();
@@ -62,6 +70,9 @@ test("l'auteur apprend la lecture tracée et la validation, puis marque tout com
 
   await panneau(page).getByRole("button", { name: "Tout marquer comme lu" }).click();
   await expect(panneau(page).getByRole("button", { name: "Tout marquer comme lu" })).toHaveCount(0);
+  await expect(cloche(page)).toHaveAccessibleName("Notifications");
+  // La relève partie avec l'ouverture du panneau est revenue entre-temps : la cloche reste à zéro
+  await page.waitForTimeout(2_000);
   await expect(cloche(page)).toHaveAccessibleName("Notifications");
   // Le panneau se met à jour avant la réponse de l'API : on attend qu'elle l'ait enregistré
   await expect.poll(async () => (await notificationsDe(joueur)).non_lues).toBe(0);
