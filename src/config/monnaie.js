@@ -1,9 +1,9 @@
 // Monnaie officielle du serveur, présentée dans le Codex (#monnaie) et sur la page des commerces.
 // Frappée en jeu par la Monnaie de Tetrago, un marchand placé par l'équipe (datapack Minted Coins) :
-// elle échange 1 diamant contre 8 tetras, 1 tetra contre 8 petits tetras (et inversement), et rachète 9 tetras pour
-// 1 diamant. Le catalogue des boutiques enregistre ses prix en petits tetras (Shard-API crud_catalogue).
+// elle échange 1 diamant contre 8 tetras, 1 tetra contre 8 petits tetras (et inversement), et rachète les tetras sans
+// perte, au taux de la frappe : 8 tetras pour 1 diamant (Minted Coins 2.0 ; la version 1.0 en demandait 9). Le catalogue des boutiques enregistre ses prix en petits tetras (Shard-API crud_catalogue).
 const TETRAS_PAR_DIAMANT = 8;
-const TETRAS_PAR_DIAMANT_RACHAT = 9;
+const TETRAS_PAR_DIAMANT_RACHAT = TETRAS_PAR_DIAMANT;
 const PETITS_PAR_TETRA = 8;
 
 export const MONNAIE = {
@@ -28,7 +28,7 @@ export const MONNAIE = {
     frappe: [
         { icon: "fa-solid fa-gem", texte: `1 diamant → ${TETRAS_PAR_DIAMANT} tetras` },
         { icon: "fa-solid fa-coins", texte: `1 tetra → ${PETITS_PAR_TETRA} petits tetras, et ${PETITS_PAR_TETRA} petits tetras → 1 tetra` },
-        { icon: "fa-solid fa-rotate-left", texte: `${TETRAS_PAR_DIAMANT_RACHAT} tetras → 1 diamant (rachat)` },
+        { icon: "fa-solid fa-rotate-left", texte: `${TETRAS_PAR_DIAMANT_RACHAT} tetras → 1 diamant (rachat, sans perte)` },
     ],
     authenticite: "Chaque pièce porte la mention « Frappé par » suivie du nom de la Monnaie qui l'a frappée : seules les pièces de la Monnaie de Tetrago ont cours. Une pièce renommée à l'enclume s'affiche en italique, sans cette mention, et n'a aucune valeur.",
     obtention: [

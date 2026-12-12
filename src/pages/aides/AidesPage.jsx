@@ -7,9 +7,11 @@ import GrimoireHero from "@/components/layout/GrimoireHero";
 import Onglets, { PanneauOnglet } from "@/components/ui/Onglets";
 import { COMMANDES, GUIDES, OUTILS } from "@/config/aides";
 import ListeModerateurs from "@/components/aides/ListeModerateurs";
+import FonctionnalitesServeur from "@/components/aides/FonctionnalitesServeur";
 
 // ===== Aides et utilitaires =====
-// Guides pas à pas et rappel des commandes du serveur, pour ne plus fouiller le Discord. Contenu : config/aides.js.
+// Guides pas à pas et rappel des commandes du serveur, pour ne plus fouiller le Discord. Contenu : config/aides.js ;
+// mods et datapacks du serveur (onglet « Le serveur ») : config/serveur.js.
 // Un onglet par partie, repris dans l'adresse (/aides#commandes) ; une ancre intérieure (#guide-commerce) ouvre son onglet.
 // Les outils ont leur propre page (/outils, pages/outils/OutilsPage.jsx) : les anciens liens (/aides#outils,
 // /aides#nether…) y mènent.
@@ -17,6 +19,7 @@ import ListeModerateurs from "@/components/aides/ListeModerateurs";
 const ONGLETS = [
     { id: "guides", icon: "fa-solid fa-signs-post", text: "Guides", texte: "Pas à pas, de la candidature à votre première guerre." },
     { id: "commandes", icon: "fa-solid fa-terminal", text: "Commandes", texte: "Les commandes du serveur à garder sous la main." },
+    { id: "serveur", icon: "fa-solid fa-puzzle-piece", text: "Le serveur", texte: "Les mods et datapacks du serveur : ce qu'ils changent et comment s'en servir." },
     { id: "moderateurs", icon: "fa-solid fa-scale-balanced", text: "Modérateurs RP", texte: "L'équipe qui arbitre le RP : à qui s'adresser." },
 ];
 
@@ -29,6 +32,7 @@ function ongletDeAncre(ancre) {
     if (ONGLETS.some((onglet) => onglet.id === ancre)) return ancre;
     if (ancre.startsWith("guide-")) return "guides";
     if (ancre.startsWith("commandes-")) return "commandes";
+    if (ancre.startsWith("serveur-")) return "serveur";
     if (ancre.startsWith("moderateurs-")) return "moderateurs";
     return null;
 }
@@ -55,16 +59,19 @@ const retenirOnglet = (id) => {
 
 const externe = (lien) => /^https?:/.test(lien);
 
+// Un guide : ses étapes numérotées ; un guide `large` (tutoriel complet) prend toute la largeur, étapes sur deux colonnes,
+// avec en option une introduction, les messages du jeu et ce qu'ils demandent (`problemes`), et une note finale.
 function Guide({ guide }) {
     return (
-        <article id={`guide-${guide.id}`} className="flex flex-col gap-3 bg-base-200 rounded-3xl p-5 shadow-md scroll-mt-24 target:ring-2 target:ring-primary">
+        <article id={`guide-${guide.id}`} className={`flex flex-col gap-3 bg-base-200 rounded-3xl p-5 shadow-md scroll-mt-24 target:ring-2 target:ring-primary ${guide.large ? "md:col-span-2 xl:col-span-3" : ""}`}>
             <h3 className="flex items-center gap-3 font-bold text-lg">
                 <FontAwesomeIcon icon={guide.icon} className="text-secondary" />
                 {guide.titre}
             </h3>
-            <ol className="flex flex-col gap-2">
+            {guide.intro ? <p className="text-sm opacity-90">{guide.intro}</p> : null}
+            <ol className={guide.large ? "lg:columns-2 gap-6 space-y-2" : "flex flex-col gap-2"}>
                 {guide.etapes.map((etape, index) => (
-                    <li key={etape.texte} className="flex gap-3 text-sm">
+                    <li key={etape.texte} className="flex gap-3 text-sm break-inside-avoid">
                         <span className="flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-base-100 font-semibold text-xs">{index + 1}</span>
                         <span className="opacity-90">
                             {etape.texte}
@@ -85,6 +92,23 @@ function Guide({ guide }) {
                     </li>
                 ))}
             </ol>
+            {guide.problemes?.length ? (
+                <details className="bg-base-100 rounded-2xl px-4 py-3 text-sm">
+                    <summary className="cursor-pointer font-semibold">
+                        <FontAwesomeIcon icon="fa-solid fa-circle-exclamation" className="text-warning mr-2" />
+                        Un message en jeu ? Ce qu'il veut dire
+                    </summary>
+                    <dl className="flex flex-col gap-2 mt-3">
+                        {guide.problemes.map((probleme) => (
+                            <div key={probleme.message} className="flex flex-col gap-0.5">
+                                <dt className="font-semibold">« {probleme.message} »</dt>
+                                <dd className="opacity-80">{probleme.solution}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </details>
+            ) : null}
+            {guide.note ? <p className="text-sm opacity-70">{guide.note}</p> : null}
         </article>
     );
 }
@@ -158,7 +182,7 @@ export default function AidesPage() {
                     <GrimoireHero
                         icon="fa-solid fa-life-ring"
                         title="Aides et utilitaires"
-                        description="Les guides pour bien démarrer et les commandes à garder sous la main. Les petits outils du quotidien ont leur propre page, Outils."
+                        description="Les guides pour bien démarrer, les commandes à garder sous la main et les mods du serveur. Les petits outils du quotidien ont leur propre page, Outils."
                     />
 
                     <Onglets onglets={ONGLETS} actif={actif} onChange={ouvrir} label="Aides et utilitaires" prefixe="onglet" className="-mt-4" />
@@ -179,6 +203,8 @@ export default function AidesPage() {
                             {COMMANDES.map((groupe) => <GroupeCommandes key={groupe.id} groupe={groupe} />)}
                         </div>
                     ))}
+
+                    {panneau("serveur", <FonctionnalitesServeur />)}
 
                     {panneau("moderateurs", <ListeModerateurs />)}
 

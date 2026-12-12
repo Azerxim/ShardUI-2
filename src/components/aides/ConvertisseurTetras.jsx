@@ -43,7 +43,7 @@ export default function ConvertisseurTetras() {
             id="tetras"
             icon={MONNAIE.icon}
             titre="Tetras et diamants"
-            texte={`Saisissez des diamants pour voir combien de ${MONNAIE.pluriel} ils frappent, ou un montant pour savoir combien de diamants porter à la Monnaie. Au rachat, il faut ${MONNAIE.tetrasParDiamantRachat} ${MONNAIE.pluriel} pour récupérer un diamant.`}
+            texte={`Saisissez des diamants pour voir combien de ${MONNAIE.pluriel} ils frappent, ou un montant pour savoir combien de diamants porter à la Monnaie. Au rachat, la Monnaie rend un diamant pour ${MONNAIE.tetrasParDiamantRachat} ${MONNAIE.pluriel}, sans perte.`}
         >
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <ChampNombre label="Diamants" value={valeurs.diamants} min={0} onChange={changerDiamants} />

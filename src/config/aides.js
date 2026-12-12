@@ -74,22 +74,41 @@ export const GUIDES = [
             { texte: "Annoncez vos jours de marché et vos foires aux joueurs de votre ville." },
         ],
     },
-    // Boutiques du datapack Minted Coins (README de MC-Minted-Coins, section Shops) ; noms des objets et des boutons
-    // repris de la traduction française de son pack de ressources
+    // Boutiques du datapack Minted Coins 2.0 (dépôt MC-Minted-Coins : README, section Shops, et fonctions shop/) ;
+    // noms des objets, des boutons et des messages repris de la traduction française de son pack de ressources
+    // (MC-Minted-Coins-RP, lang/fr_fr.json). `problemes` : les messages du chat, et ce qu'ils demandent.
     {
         id: "boutique",
         titre: "Tenir sa boutique en jeu",
         icon: "fa-solid fa-store",
+        large: true,
+        intro: "Un marchand tient votre boutique à votre place, même quand vous n'êtes pas connecté : il vend la marchandise d'un coffre que vous remplissez, et y range les pièces gagnées.",
         etapes: [
-            { texte: `Achetez une licence de boutique à ${MONNAIE.atelier}, au prix qu'elle affiche.`, lien: "/codex#monnaie", libelle: "La monnaie" },
-            { texte: "Posez un coffre ou un tonneau avec 3 blocs libres au-dessus, et protégez-le avec Flan : sinon, rien n'empêche de le casser ou de le vider par un entonnoir.", lien: "#guide-proteger", libelle: "Protéger ses constructions" },
-            { texte: "Utilisez la licence (clic droit maintenu) en regardant le conteneur, à 5 blocs au plus : un marchand s'installe dessus, une enseigne flotte au-dessus de lui, et vous recevez la clé de boutique." },
-            { texte: "Remplissez le stock : le conteneur ne s'ouvre qu'avec la clé en main principale. Les ventes y puisent la marchandise, et les pièces gagnées y arrivent." },
-            { texte: `Ajoutez une offre : la clé sur vous, cliquez sur l'enseigne. Tenez la marchandise en main principale et le prix en ${MONNAIE.pluriel} ou ${MONNAIE.petit.pluriel} en main secondaire, puis choisissez Vendre (ou Acheter, pour racheter aux joueurs). La taille des piles donne la quantité et le prix : 4 pains et 3 ${MONNAIE.pluriel}, c'est « 4 pains pour 3 ${MONNAIE.pluriel} ». 12 offres au plus.` },
-            { texte: "Donnez-lui le nom de votre magasin : tenez une étiquette renommée sur une enclume, cliquez sur l'enseigne, puis Renommer ; Afficher le nom le fait flotter au-dessus du marchand." },
-            { texte: "Gardez la clé : celui qui la tient gère la boutique, et la donner, c'est céder la boutique. Fermer la boutique… déverrouille le conteneur et vous rend la licence." },
+            { texte: `Achetez une licence de boutique à ${MONNAIE.atelier}, au prix qu'elle affiche. Une licence sert à ouvrir une boutique, et vous est rendue quand vous la fermez.`, lien: "/codex#monnaie", libelle: "La monnaie" },
+            { texte: "Choisissez le stock : un coffre, un coffre piégé ou un tonneau, avec 3 blocs d'air au-dessus, où se tiendra le marchand." },
+            { texte: "Protégez-le d'abord avec Flan : en jeu, rien n'empêche de casser le coffre ou de le vider par un entonnoir placé dessous.", lien: "#guide-proteger", libelle: "Protéger ses constructions" },
+            { texte: "La Licence de boutique en main, regardez le conteneur, à 5 blocs au plus, et maintenez le clic droit comme pour manger. Un marchand apparaît dessus, une enseigne flotte au-dessus de lui, et vous recevez la Clé de boutique : « ✔ Boutique ouverte »." },
+            { texte: "Remplissez le stock. Le conteneur est désormais verrouillé : il ne s'ouvre qu'avec la clé en main principale. Mettez-y la marchandise à vendre ; pour racheter aux joueurs, mettez-y aussi les pièces qui les paieront." },
+            { texte: `Ajoutez une offre. La clé dans l'inventaire, cliquez sur l'enseigne au-dessus du marchand. Tenez la marchandise en main principale et le prix, en ${MONNAIE.pluriel} ou ${MONNAIE.petit.pluriel}, en main secondaire : la taille des piles donne la quantité et le prix. 4 pains et 3 ${MONNAIE.pluriel}, c'est « 4 pains pour 3 ${MONNAIE.pluriel} ».` },
+            { texte: "Choisissez « Vendre » (les clients paient et reçoivent la marchandise du stock) ou « Acheter » (ils vous la vendent et sont payés sur le stock). L'objet est repris tel quel, enchantements et nom compris." },
+            { texte: "Le même menu liste vos offres, avec le nombre d'échanges que le stock permet encore, et un bouton « Retirer l'offre » pour chacune. 12 offres au plus par boutique." },
+            { texte: "Donnez-lui un nom : renommez une étiquette sur une enclume, tenez-la en main principale, cliquez sur l'enseigne, puis « Renommer ». Sans cela, elle ne porte qu'un numéro (« Boutique n°12 »). « Afficher le nom » le fait flotter au-dessus du marchand ; sinon il ne se lit qu'en regardant le marchand en face." },
+            { texte: "Vos clients font un clic droit sur le marchand, comme sur un villageois. Une vente marche tant qu'il reste de la marchandise, un achat tant qu'il reste des pièces ; ce que vous gagnez arrive dans le stock (posé dessus s'il est plein). Le marchand suit le stock en une seconde." },
+            { texte: "Gardez la clé : celui qui la tient gère la boutique et ouvre le stock. La donner, c'est céder la boutique ; perdue, plus personne ne peut la gérer, et seule l'équipe peut retirer la boutique." },
+            { texte: "Pour fermer : clé sur vous, cliquez sur l'enseigne, puis « Fermer la boutique… ». Le marchand s'en va, le conteneur est déverrouillé avec tout son contenu, et votre licence vous est rendue." },
             { texte: "Publiez les mêmes prix dans le catalogue de votre magasin, pour qu'on vous trouve sur le site.", lien: "/commerces#ou-acheter", libelle: "Où acheter ?" },
         ],
+        problemes: [
+            { message: "Regardez un coffre ou un tonneau en utilisant la licence.", solution: "Visez le conteneur lui-même, à 5 blocs au plus, sans bloc entre vous." },
+            { message: "Le marchand a besoin de 3 blocs libres au-dessus du conteneur.", solution: "Dégagez les 3 blocs au-dessus (ni dalle, ni torche, ni tapis), puis recommencez." },
+            { message: "Ce conteneur est déjà verrouillé, peut-être par une autre boutique.", solution: "Il appartient déjà à une boutique : prenez-en un autre." },
+            { message: "Tenez la marchandise dans votre main principale.", solution: "La main principale ne doit pas être vide : la pile qu'elle tient est la marchandise." },
+            { message: "Tenez le prix, en pièces, dans votre main secondaire.", solution: `Seules les pièces frappées comptent : des ${MONNAIE.pluriel} ou des ${MONNAIE.petit.pluriel}, pas des diamants.` },
+            { message: "Une boutique a 12 offres au plus : retirez-en une d'abord.", solution: "Retirez une offre depuis le menu de l'enseigne." },
+            { message: "Tenez un objet renommé sur une enclume, une étiquette par exemple.", solution: "« Renommer » prend le nom de l'objet en main principale." },
+            { message: "… : commercez avec le marchand. Seul le détenteur de sa clé la gère.", solution: "Vous avez cliqué sur l'enseigne sans la clé : gardez-la dans l'inventaire pour ouvrir le menu." },
+        ],
+        note: "L'équipe voit toutes les boutiques et peut retirer une boutique abandonnée : le conteneur est alors déverrouillé avec son contenu, mais la licence n'est pas rendue.",
     },
     {
         id: "guerre",

@@ -3,7 +3,12 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 // Barre d'onglets au motif ARIA (tablist) : flèches, Début et Fin passent d'un onglet à l'autre.
 // Chaque onglet porte l'id `${prefixe}-${id}-titre` et commande le panneau `${prefixe}-${id}` (voir PanneauOnglet).
-// variante « boite » : grands onglets en pastilles ; « bordure » : onglets soulignés, défilants sur téléphone.
+// variante « boite » : grands onglets en pastilles ; sur téléphone, ils passent à la ligne, sur un écran moyen ils se rangent
+// en grille de 4 colonnes au plus (2 lignes égales pour 8 onglets), sur une seule ligne à partir de lg.
+// « bordure » : onglets soulignés, défilants sur téléphone.
+// Classes écrites en entier pour que Tailwind les génère
+const COLONNES = { 1: "sm:grid-cols-1", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-4" };
+
 export default function Onglets({ onglets, actif, onChange, label, prefixe, variante = "boite", className = "" }) {
     const refs = useRef({});
 
@@ -23,7 +28,7 @@ export default function Onglets({ onglets, actif, onChange, label, prefixe, vari
             role="tablist"
             aria-label={label}
             onKeyDown={surTouche}
-            className={`tabs flex-nowrap ${boite ? "tabs-box bg-base-200 rounded-3xl p-1.5 w-full sm:w-fit" : "tabs-border overflow-x-auto overflow-y-hidden w-full"} ${className}`}
+            className={`tabs ${boite ? `flex-wrap tabs-box bg-base-200 rounded-3xl p-1.5 w-full sm:grid ${COLONNES[Math.min(onglets.length, 4)]} lg:flex lg:flex-nowrap lg:w-fit` : "flex-nowrap tabs-border overflow-x-auto overflow-y-hidden w-full"} ${className}`}
         >
             {onglets.map((onglet) => (
                 <button
@@ -36,7 +41,7 @@ export default function Onglets({ onglets, actif, onChange, label, prefixe, vari
                     aria-controls={`${prefixe}-${onglet.id}`}
                     tabIndex={actif === onglet.id ? 0 : -1}
                     onClick={() => onChange(onglet.id)}
-                    className={`tab gap-2 whitespace-nowrap ${boite ? "rounded-3xl flex-1 sm:flex-none" : "shrink-0"} ${actif === onglet.id ? "tab-active" : ""}`}
+                    className={`tab gap-2 whitespace-nowrap ${boite ? "rounded-3xl flex-auto sm:flex-none" : "shrink-0"} ${actif === onglet.id ? "tab-active" : ""}`}
                 >
                     {onglet.icon ? <FontAwesomeIcon icon={onglet.icon} /> : null}
                     {onglet.text}

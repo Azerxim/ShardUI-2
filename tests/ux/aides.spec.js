@@ -29,8 +29,8 @@ test("la page des aides range guides et commandes en onglets, et se trouve depui
   const guides = main(page).getByRole("tabpanel", { name: "Guides" });
   await expect(guides).toContainText("Rejoindre le serveur");
   await expect(main(page).getByRole("link", { name: /Profil/ }).first()).toHaveAttribute("href", "/profil");
-  // Les outils ont quitté la page : plus d'onglet Outils ; guides, commandes et équipe de modération
-  await expect(main(page).getByRole("tab")).toHaveCount(3);
+  // Les outils ont quitté la page : plus d'onglet Outils ; guides, commandes, mods du serveur et équipe de modération
+  await expect(main(page).getByRole("tab")).toHaveCount(4);
 
   // Un onglet à la fois, repris dans l'adresse
   await main(page).getByRole("tab", { name: "Commandes" }).click();
@@ -67,6 +67,12 @@ test("le guide du commerce mène au tutoriel de la boutique en jeu (Minted Coins
   await expect(boutique).toContainText("licence de boutique");
   await expect(boutique).toContainText("« 4 pains pour 3 tetras »");
   await expect(boutique.getByRole("link", { name: /Protéger ses constructions/ })).toHaveAttribute("href", "#guide-proteger");
+  // Les messages du jeu, repliés, disent quoi faire
+  const problemes = boutique.locator("details");
+  await expect(problemes.getByText("Le marchand a besoin de 3 blocs libres", { exact: false })).toBeHidden();
+  await problemes.locator("summary").click();
+  await expect(problemes).toContainText("« Le marchand a besoin de 3 blocs libres au-dessus du conteneur. »");
+  await expect(problemes).toContainText("Dégagez les 3 blocs");
 });
 
 test("les outils ont leur page, dans le menu, et les anciens liens des aides y mènent", async ({ page }) => {
@@ -218,7 +224,7 @@ test("des diamants se changent en tetras, et un montant dit combien de diamants 
   await outil.getByLabel("Diamants").fill("2");
   await expect(outil.getByLabel("Montant : tetras")).toHaveValue("16");
   await expect(outil.getByLabel("et petits tetras")).toHaveValue("0");
-  // 10 tetras et 4 petits = 84 petits tetras : 2 diamants à frapper (128 petits), 1 diamant au rachat (72 petits)
+  // 10 tetras et 4 petits = 84 petits tetras : 2 diamants à frapper (128 petits), 1 diamant au rachat (64 petits, sans perte)
   await outil.getByLabel("Montant : tetras").fill("10");
   await outil.getByLabel("et petits tetras").fill("4");
   await expect(outil.getByLabel("Diamants")).toHaveValue("2");
@@ -284,4 +290,41 @@ test("l'onglet Modérateurs RP liste l'équipe de modération, avec un lien vers
   await expect(lien).toBeVisible();
   await expect(lien).toHaveAttribute("href", `/profil/${moderateur.user.id}`);
   await expect(lien.getByText("Modérateur RP")).toBeVisible();
+});
+
+test("l'onglet Le serveur explique les mods et datapacks, se filtre, et ses ancres l'ouvrent", async ({ page }) => {
+  await blockExternalRequests(page);
+  // Une ancre de fonctionnalité ouvre l'onglet et mène à sa carte
+  await page.goto("/aides#serveur-waystones");
+  const serveur = main(page).getByRole("tabpanel", { name: "Le serveur" });
+  await expect(main(page).getByRole("tab", { name: "Le serveur" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#serveur-waystones")).toBeInViewport();
+  await expect(page.locator("#serveur-waystones")).toContainText("magnétite");
+  // Les mods à installer chez soi, en tête : Plasmo Voice d'abord
+  await expect(page.locator("#serveur-a-installer")).toContainText("Plasmo Voice");
+  await expect(page.locator("#serveur-plasmo-voice")).toContainText("À installer dans votre jeu");
+
+  // La recherche, sans accents ni majuscules, ne garde que les cartes qui parlent du sujet
+  const recherche = serveur.getByRole("searchbox", { name: "Chercher une fonctionnalité du serveur" });
+  await recherche.fill("TOMBE");
+  await expect(page.locator("#serveur-graves")).toBeVisible();
+  await expect(page.locator("#serveur-waystones")).toHaveCount(0);
+  await recherche.fill("cuivre oxyde");
+  await expect(serveur.getByRole("status")).toContainText("Aucune fonctionnalité");
+  await recherche.fill("cuivre");
+  await expect(page.locator("#serveur-oxidize-copper")).toBeVisible();
+  await recherche.fill("");
+
+  // Le lien vers un guide ouvre l'onglet Guides à ce guide
+  await page.locator("#serveur-flan").getByRole("link", { name: /Protéger ses constructions/ }).click();
+  await expect(main(page).getByRole("tab", { name: "Guides" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#guide-proteger")).toBeInViewport();
+
+  // Sur téléphone, ni les quatre onglets ni les cartes ne font défiler la page en largeur
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/aides#serveur");
+  await expect(page.locator("#serveur-plasmo-voice")).toBeVisible();
+  await expect.poll(() => main(page).evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  const droite = await page.evaluate(() => Math.max(...[...document.querySelectorAll("main *")].map((element) => element.getBoundingClientRect().right)));
+  expect(droite).toBeLessThanOrEqual(360);
 });
