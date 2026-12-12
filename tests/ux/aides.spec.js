@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiGet, apiPost, blockExternalRequests, createSession, signIn, uniqueSuffix } from "./helpers.js";
+import { apiGet, apiPost, blockExternalRequests, createSession, makeModerateur, signIn, uniqueSuffix } from "./helpers.js";
 
 // Aides et utilitaires : guides et commandes (/aides), et page des outils (/outils : accueil, candidature, Nether,
 // tetras, distance entre villes, fiche Discord, monde téléchargeable).
@@ -29,8 +29,8 @@ test("la page des aides range guides et commandes en onglets, et se trouve depui
   const guides = main(page).getByRole("tabpanel", { name: "Guides" });
   await expect(guides).toContainText("Rejoindre le serveur");
   await expect(main(page).getByRole("link", { name: /Profil/ }).first()).toHaveAttribute("href", "/profil");
-  // Les outils ont quitté la page : plus d'onglet Outils
-  await expect(main(page).getByRole("tab")).toHaveCount(2);
+  // Les outils ont quitté la page : plus d'onglet Outils ; guides, commandes et équipe de modération
+  await expect(main(page).getByRole("tab")).toHaveCount(3);
 
   // Un onglet à la fois, repris dans l'adresse
   await main(page).getByRole("tab", { name: "Commandes" }).click();
@@ -264,4 +264,24 @@ test("la fiche Discord d'un personnage est prête à copier", async ({ page, con
   await expect(apercu).toContainText("**Naissance** : 1er janvier de l'an 400");
   await expect(apercu).toContainText("> Né sous la neige.\n> Parti au loin.");
   await expect(apercu).toContainText(/\/personnage\/\d+$/);
+});
+
+test("l'onglet Modérateurs RP liste l'équipe de modération, avec un lien vers chaque profil", async ({ page }) => {
+  const moderateur = await createSession("modListe");
+  makeModerateur(moderateur.account.username);
+  await blockExternalRequests(page.context());
+
+  // Liste publique : sans connexion, et sans aucune donnée privée
+  const equipe = await apiGet("/users/moderateurs");
+  const fiche = equipe.find((user) => user.id === moderateur.user.id);
+  expect(fiche).toMatchObject({ is_moderateur: true, username: moderateur.account.username });
+  expect(fiche.email).toBeUndefined();
+
+  await page.goto("/aides#moderateurs");
+  const panneau = main(page).getByRole("tabpanel", { name: "Modérateurs RP" });
+  await expect(panneau).toBeVisible();
+  const lien = panneau.getByRole("link", { name: `Profil de ${moderateur.account.full_name}` });
+  await expect(lien).toBeVisible();
+  await expect(lien).toHaveAttribute("href", `/profil/${moderateur.user.id}`);
+  await expect(lien.getByText("Modérateur RP")).toBeVisible();
 });

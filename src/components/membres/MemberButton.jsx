@@ -6,6 +6,7 @@ import {
 import { civilisationMemberEditModal } from '@/config/modals/civilisation-member-edit';
 import DynamicModal from '@/components/modals/DynamicModal';
 import { showModal } from '@/utils/showModal';
+import { encreSur } from "@/utils/couleurFiche";
 
 // Membre d'une civilisation, d'une religion ou d'un commerce : une ligne avec portrait, nom et rôle (badge pour le fondateur).
 // Les actions (modifier / supprimer / transférer) restent dans le menu, ouvert par
@@ -81,7 +82,7 @@ export default function MemberButton({ member, auth = false, bgColor = "", textC
             </a>
 
             {isFondateur ? (
-                <span className={`badge badge-sm gap-1 border-0 shrink-0 ${roleColor ? "text-white" : "badge-primary"}`} style={{ backgroundColor: roleColor || undefined }}>
+                <span className={`badge badge-sm gap-1 border-0 shrink-0 ${roleColor ? "" : "badge-primary"}`} style={roleColor ? { backgroundColor: roleColor, color: encreSur(roleColor) } : undefined}>
                     <FontAwesomeIcon icon="fa-solid fa-crown" />
                     {member.role}
                 </span>

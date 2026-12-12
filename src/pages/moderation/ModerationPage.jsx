@@ -120,7 +120,7 @@ export default function ModerationPage() {
     const note = (requise, placeholder) => ({ name: "note", label: requise ? "Motif" : "Note", type: "textarea", required: requise, placeholder });
 
     const aTraiter = data?.a_traiter ?? { guerres: [], ajustements: [], fermes: [], pieges: [] };
-    const suivi = data?.suivi ?? { guerres: [], fermes: [], actions_scellees: [] };
+    const suivi = { guerres: [], fermes: [], actions_scellees: [], civilisations_inactives: [], ...(data?.suivi ?? {}) };
     const historique = (data?.historique ?? []).filter((entree) => !categorie || entree.categorie === categorie);
     const total = aTraiter.guerres.length + aTraiter.ajustements.length + aTraiter.fermes.length + aTraiter.pieges.length;
 
@@ -280,6 +280,12 @@ export default function ModerationPage() {
                                             sousTitre={`${nom(ferme.declarant)} · demandé le ${formatDate(ferme.decision_at)} par ${nom(ferme.moderateur)}`}>
                                             {ferme.decision_note ? <p className="text-sm"><strong>Demande :</strong> {ferme.decision_note}</p> : null}
                                         </Carte>
+                                    ))}
+                                </Groupe>
+                                <Groupe id="suivi-inactives" titre="Civilisations inactives" icon="fa-solid fa-moon" elements={suivi.civilisations_inactives} vide="Aucune civilisation inactive.">
+                                    {suivi.civilisations_inactives.map((civilisation) => (
+                                        <Carte key={civilisation.id} icon="fa-solid fa-moon" titre={civilisation.title} lien={`/civilisation/${civilisation.id}`}
+                                            sousTitre={`Inactive depuis le ${formatDate(civilisation.inactive_at)}${civilisation.moderateur ? ` par ${nom(civilisation.moderateur)}` : ""} · ni elle, ni ses villes, ni ses quartiers ne sont publics · à réactiver sur sa fiche`} />
                                     ))}
                                 </Groupe>
                                 <Groupe id="suivi-actions" titre="Actions secrètes scellées" icon="fa-solid fa-lock" elements={suivi.actions_scellees} vide="Aucune action scellée.">

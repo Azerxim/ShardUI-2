@@ -8,6 +8,7 @@ import { DEFAULT_RELIGION_ICON, religionColor, religionIcon, formatInfluence } f
 import DynamicIcon from "@/components/ui/DynamicIcon";
 import { getApiURL } from "@/services/api";
 import { alerteErreur } from "@/utils/alerteErreur";
+import { encreSur } from "@/utils/couleurFiche";
 
 const influenceOf = (religion) => Math.max(0, Number(religion.influence) || 0);
 
@@ -118,7 +119,7 @@ export default function VilleReligions({ religions = [], ville = null, scope = "
                                 className="flex flex-row items-center gap-2 sm:gap-3 flex-1 min-w-0 text-left cursor-pointer"
                                 onClick={() => navigate(`/religion/${religion.id}`)}
                             >
-                                <span className="flex items-center justify-center w-9 h-9 rounded-full shrink-0 text-white" style={{ backgroundColor: color }}>
+                                <span className="flex items-center justify-center w-9 h-9 rounded-full shrink-0" style={{ backgroundColor: color, color: encreSur(color) }}>
                                     <DynamicIcon icon={religionIcon(religion)} fallback={DEFAULT_RELIGION_ICON} />
                                 </span>
                                 <span className="flex flex-col flex-1 min-w-0 gap-1">

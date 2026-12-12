@@ -6,6 +6,7 @@ import Navbar from "@/components/layout/Navbar";
 import GrimoireHero from "@/components/layout/GrimoireHero";
 import Onglets, { PanneauOnglet } from "@/components/ui/Onglets";
 import { COMMANDES, GUIDES, OUTILS } from "@/config/aides";
+import ListeModerateurs from "@/components/aides/ListeModerateurs";
 
 // ===== Aides et utilitaires =====
 // Guides pas à pas et rappel des commandes du serveur, pour ne plus fouiller le Discord. Contenu : config/aides.js.
@@ -16,6 +17,7 @@ import { COMMANDES, GUIDES, OUTILS } from "@/config/aides";
 const ONGLETS = [
     { id: "guides", icon: "fa-solid fa-signs-post", text: "Guides", texte: "Pas à pas, de la candidature à votre première guerre." },
     { id: "commandes", icon: "fa-solid fa-terminal", text: "Commandes", texte: "Les commandes du serveur à garder sous la main." },
+    { id: "moderateurs", icon: "fa-solid fa-scale-balanced", text: "Modérateurs RP", texte: "L'équipe qui arbitre le RP : à qui s'adresser." },
 ];
 
 // Anciennes ancres des outils, du temps où ils étaient un onglet de cette page : renvoyées vers /outils
@@ -27,6 +29,7 @@ function ongletDeAncre(ancre) {
     if (ONGLETS.some((onglet) => onglet.id === ancre)) return ancre;
     if (ancre.startsWith("guide-")) return "guides";
     if (ancre.startsWith("commandes-")) return "commandes";
+    if (ancre.startsWith("moderateurs-")) return "moderateurs";
     return null;
 }
 
@@ -176,6 +179,8 @@ export default function AidesPage() {
                             {COMMANDES.map((groupe) => <GroupeCommandes key={groupe.id} groupe={groupe} />)}
                         </div>
                     ))}
+
+                    {panneau("moderateurs", <ListeModerateurs />)}
 
                 </div>
             </main>

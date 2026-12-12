@@ -2,6 +2,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import MapEmbed from '@/components/carte/MapEmbed';
 import { emplacement } from '@/utils/cartographie';
+import { encreSur } from '@/utils/couleurFiche';
 
 // Bâtiment (marqueur) ou zone (polygone) destructible d'une ville : fiche de la ville (DestructiblesSection) et cibles
 // d'une guerre (CiblesSection). menace : badge « Menacé » quand une guerre en cours expose l'élément.
@@ -22,14 +23,14 @@ function Apercu({ element, dimension, lieu }) {
         return (
             <div className="relative h-40 w-full">
                 <MapEmbed dimension={dimension} embed="guerres" x={lieu.x} z={lieu.z} zoom={lieu.zoom} width="100%" height="100%" title={`Carte : ${element.title || genre(element).sansNom}`} className="rounded-xl" />
-                <span className="absolute top-2 right-2 flex items-center justify-center w-8 h-8 rounded-lg text-white shadow pointer-events-none" style={{ backgroundColor: couleur }}>
+                <span className="absolute top-2 right-2 flex items-center justify-center w-8 h-8 rounded-lg shadow pointer-events-none" style={{ backgroundColor: couleur, color: encreSur(couleur) }}>
                     <FontAwesomeIcon icon={icon} />
                 </span>
             </div>
         );
     }
     return (
-        <div className="flex items-center justify-center h-24 w-full rounded-xl text-white" style={{ background: `repeating-linear-gradient(135deg, ${couleur}, ${couleur} 12px, color-mix(in srgb, ${couleur} 80%, black) 12px, color-mix(in srgb, ${couleur} 80%, black) 24px)` }}>
+        <div className="flex items-center justify-center h-24 w-full rounded-xl" style={{ color: encreSur(couleur), background: `repeating-linear-gradient(135deg, ${couleur}, ${couleur} 12px, color-mix(in srgb, ${couleur} 80%, black) 12px, color-mix(in srgb, ${couleur} 80%, black) 24px)` }}>
             <FontAwesomeIcon icon={icon} size="2x" />
         </div>
     );

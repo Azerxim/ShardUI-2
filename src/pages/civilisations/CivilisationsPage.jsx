@@ -14,6 +14,7 @@ import ListCardTree from "@/components/ui/ListCardTree";
 import BarreFiltres from "@/components/ui/BarreFiltres";
 import { correspond, normalize, parDate, parNombre, parTitre, useFiltresMemorises } from "@/utils/filtres";
 import { getSessionUser } from "@/services/session";
+import { isModerateur } from "@/utils/conflits";
 import { plural } from "@/utils/plural";
 
 import { showModal } from '@/utils/showModal';
@@ -26,8 +27,9 @@ import {
 import GrimoireHero from "@/components/layout/GrimoireHero";
 import EtatVide from '@/components/ui/EtatVide';
 
-// Une civilisation privée n'est visible que par ses dirigeants (Fondateur, Admin) et les administrateurs (auth)
-const estVisible = (civilisation) => civilisation.is_public || civilisation.auth;
+// Une civilisation privée n'est visible que par ses dirigeants (Fondateur, Admin) et les administrateurs (auth) ;
+// une civilisation inactive (privée d'office), aussi par les modérateurs RP, qui peuvent la réactiver
+const estVisible = (civilisation, user) => civilisation.is_public || civilisation.auth || (civilisation.is_inactive && isModerateur(user));
 
 // ===== Filtres (BarreFiltres) =====
 const FILTRES_DEFAUT = { recherche: '', statut: 'toutes', tri: 'titre-asc', visibilite: 'toutes', mesCivilisations: false };
@@ -58,7 +60,7 @@ const estDirigee = (civilisation) => Boolean(civilisation.dirigeante_civilisatio
 // Visibilité, puis recherche (nom, description, fondateur, villes), statut, visibilité choisie, « mes civilisations » et tri
 const filtrerCivilisations = (civilisations, filtres, user) => {
   const query = normalize(filtres.recherche.trim());
-  const visibles = civilisations.filter(estVisible);
+  const visibles = civilisations.filter((civilisation) => estVisible(civilisation, user));
   const dirigeantes = new Set(visibles.filter(estDirigee).map((civilisation) => civilisation.dirigeante_civilisation_id));
   return visibles
     .filter((civilisation) => correspond(query, [
@@ -108,7 +110,7 @@ const CivilisationCard = ({ civilisation, dirigees = [], dirigee = false }) => {
   const badges = [
     // ...(dirigees.length > 0 ? [{ text: "Dirigeante", className: "badge-primary" }] : []),
     // ...(dirigee ? [{ text: "Dirigée", className: "badge-neutral" }] : []),
-    ...(civilisation.is_public ? [] : [{ text: "Privée", className: "badge-warning" }]),
+    ...(civilisation.is_inactive ? [{ text: "Inactive", className: "badge-neutral" }] : civilisation.is_public ? [] : [{ text: "Privée", className: "badge-warning" }]),
   ];
 
   const stats = [

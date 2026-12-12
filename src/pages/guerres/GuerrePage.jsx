@@ -109,7 +109,7 @@ function CampEnTete({ camp, belligerants, couleur }) {
 function EntityAvatar({ entite }) {
     if (entite.type === "religion") {
         return (
-            <span className="flex items-center justify-center w-9 h-9 rounded-full shrink-0 text-white" style={{ backgroundColor: religionColor(entite) }}>
+            <span className="flex items-center justify-center w-9 h-9 rounded-full shrink-0" style={{ backgroundColor: religionColor(entite), color: encreSur(religionColor(entite)) }}>
                 <DynamicIcon icon={religionIcon(entite)} fallback={DEFAULT_RELIGION_ICON} />
             </span>
         );

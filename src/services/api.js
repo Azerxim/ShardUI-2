@@ -664,6 +664,9 @@ export const getDestructiblesOfVille = (villeId) => publicGet(`/cartographie/ent
 export const getZonesCommercialesOfVille = (villeId) => publicGet(`/cartographie/entity/commerciale/${villeId}`);
 
 // Frontières d'une civilisation : cartographies de type "civilisation" ; leur couleur colore aussi l'en-tête de sa fiche
+// Équipe de modération, publique : modérateurs RP puis administrateurs (page Aides, onglet Modérateurs RP)
+export const getModerateurs = () => publicGet("/users/moderateurs");
+
 export const getZonesOfCivilisation = (civilisationId) => publicGet(`/cartographie/entity/civilisation/${civilisationId}`);
 
 // Toutes les formes de cartographie, filtrées par type côté site (ex. zones commerciales de la page des commerces)

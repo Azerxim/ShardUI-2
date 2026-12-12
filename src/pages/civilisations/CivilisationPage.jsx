@@ -44,8 +44,11 @@ import {
     getLivresBycivilisationId,
     deleteMemberCivilisation,
     getPopulationCivilisation,
+    apiRequest,
 } from "@/services/api"
 import { openMapEditor } from "@/services/mapEditor";
+import { getSessionUser } from "@/services/session";
+import { isModerateur } from "@/utils/conflits";
 import { alerteErreur } from "@/utils/alerteErreur";
 import { metalSur } from "@/utils/couleurFiche";
 import { useCouleurCivilisation, civilisationIcon, DEFAULT_CIVILISATION_ICON } from "@/utils/useCouleurCivilisation";
@@ -223,9 +226,39 @@ export default function CivilisationPage() {
         openMapEditor({ dimension, type: "civilisation", id: civilisation.id, x: ville?.x, z: ville?.z });
     };
 
+    // Modérateurs RP et administrateurs : une civilisation inactive (et ses villes, ses quartiers) n'est plus publique
+    const moderateur = isModerateur(getSessionUser());
+    const changerInactivite = async () => {
+        const inactive = !civilisation.is_inactive;
+        const confirmation = await Swal.fire({
+            icon: inactive ? "warning" : "question",
+            title: inactive ? `Rendre ${civilisation.title} inactive ?` : `Réactiver ${civilisation.title} ?`,
+            text: inactive
+                ? "Elle, ses villes et ses quartiers deviendront privés : ils disparaîtront des listes, de la recherche et de la carte. Ses membres la verront toujours et seront prévenus. Leur visibilité sera rétablie à la réactivation."
+                : "Elle, ses villes et ses quartiers retrouveront la visibilité qu'ils avaient avant l'inactivité. Ses dirigeants seront prévenus.",
+            showCancelButton: true,
+            confirmButtonText: inactive ? "Rendre inactive" : "Réactiver",
+            cancelButtonText: "Annuler",
+        });
+        if (!confirmation.isConfirmed) return;
+        try {
+            const result = await apiRequest("PUT", `/civilisations/${civilisation.id}/inactivite`, { inactive });
+            // Villes et quartiers ont changé de visibilité : la fiche est relue en entier
+            const data = await getCivilisationById(civilisation.id);
+            setCivilisation(data.civilisation ?? result.civilisation);
+            setVilles(data.villes ?? []);
+            Swal.fire({ icon: "success", title: inactive ? "Civilisation inactive" : "Civilisation réactivée", text: result.text });
+        } catch (error) {
+            alerteErreur(error);
+        }
+    };
+
     const FctModify = [
         { id: 1, title: "Marqueurs", icon: "fas fa-map-location-dot", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: auth, function: openMarqueursEditor },
-        { id: 2, title: "Modifier", icon: "fas fa-pen", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: auth, function: () => showModal(civilisationModal, "edit") }
+        { id: 2, title: "Modifier", icon: "fas fa-pen", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: auth, function: () => showModal(civilisationModal, "edit") },
+        civilisation?.is_inactive
+            ? { id: 3, title: "Réactiver", icon: "fas fa-sun", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: moderateur, function: changerInactivite, tooltip: { text: "Modération : rendre sa visibilité à la civilisation", position: "bottom" } }
+            : { id: 3, title: "Rendre inactive", icon: "fas fa-moon", class: "bg-base-200 hover:bg-base-300 text-warning", connected: true, authorisation: moderateur, function: changerInactivite, tooltip: { text: "Modération : retirer la civilisation de tout l'espace public", position: "bottom" } },
     ];
 
     const FctGouvernement = [
@@ -256,7 +289,7 @@ export default function CivilisationPage() {
             <EnTeteFiche
                 couleur={couleur}
                 embleme={<Blason champ={metalSur(couleur)} meuble={couleur} icon={civilisationIcon(civilisation)} iconFallback={DEFAULT_CIVILISATION_ICON} titre={`Blason de ${civilisation.title}`} />}
-                surtitre={[civilisation.is_public ? "Civilisation publique" : "Civilisation privée", dateFounded ? `fondée le ${dateFounded}` : null].filter(Boolean).join(" · ")}
+                surtitre={[civilisation.is_inactive ? "Civilisation inactive" : civilisation.is_public ? "Civilisation publique" : "Civilisation privée", dateFounded ? `fondée le ${dateFounded}` : null].filter(Boolean).join(" · ")}
                 titre={civilisation.title}
                 devise={gouvernement?.devise}
                 infos={
@@ -276,6 +309,16 @@ export default function CivilisationPage() {
                 fonctions={FctModify}
                 ariane={[{ label: "Civilisations", href: "/civilisations" }, { label: civilisation.title }]}
             />
+            {civilisation.is_inactive ? (
+                <div role="status" className="alert alert-warning rounded-3xl w-full">
+                    <FontAwesomeIcon icon="fa-solid fa-moon" />
+                    <span>
+                        Civilisation inactive depuis le {formatDate(civilisation.inactive_at)} : ni elle, ni ses villes, ni ses quartiers
+                        ne sont visibles du public. Seule la <a href="/aides#moderateurs" className="link font-semibold">modération RP</a> peut
+                        la réactiver ; ils retrouveront alors leur visibilité.
+                    </span>
+                </div>
+            ) : null}
             <SommaireFiche />
 
             {/* Corps en deux colonnes, comme la maquette : le contenu à gauche ; chiffres clés, gouvernement et diplomatie
