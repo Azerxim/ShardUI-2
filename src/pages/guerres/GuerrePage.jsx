@@ -194,8 +194,8 @@ export default function GuerrePage() {
     const leaderOf = (camp) => camps[camp].find((b) => b.is_leader);
     const chefAttaquant = leaderOf("attaquant")?.entite;
     const chefDefenseur = leaderOf("defenseur")?.entite;
-    const couleurCivAttaquant = useCouleurCivilisation(chefAttaquant?.type === "civilisation" ? chefAttaquant.id : null);
-    const couleurCivDefenseur = useCouleurCivilisation(chefDefenseur?.type === "civilisation" ? chefDefenseur.id : null);
+    const couleurCivAttaquant = useCouleurCivilisation(chefAttaquant?.type === "civilisation" ? chefAttaquant.id : null, chefAttaquant?.color);
+    const couleurCivDefenseur = useCouleurCivilisation(chefDefenseur?.type === "civilisation" ? chefDefenseur.id : null, chefDefenseur?.color);
     // Un camp à l'encre se fondrait dans l'en-tête encre : il prend alors le gueules (attaque) ou l'azur (défense)
     const lisible = (couleur, repli) => (couleur && couleur.toLowerCase() !== ENCRE ? couleur : repli);
     const couleurAttaquant = lisible(chefAttaquant?.type === "religion" ? religionColor(chefAttaquant) : couleurCivAttaquant, GUEULES);

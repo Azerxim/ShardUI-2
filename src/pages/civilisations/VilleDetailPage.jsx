@@ -140,7 +140,7 @@ export default function VilleDetailPage() {
     // Mesure du relevé + ajustements acceptés (PopulationSection)
     const [populationOfficielle, setPopulationOfficielle] = useState(null);
     // Couleur des frontières de la civilisation sur la carte : l'en-tête de la fiche prend la même
-    const couleur = useCouleurCivilisation(civ_id);
+    const couleur = useCouleurCivilisation(civ_id, civilisation ? civilisation.color ?? null : undefined);
 
     // La ville et ses religions viennent de la fiche de sa civilisation
     usePageTitle(ville?.title);

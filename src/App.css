@@ -173,3 +173,20 @@
     margin-top: 1.75rem;
   }
 }
+
+/* Une modale ne défile jamais horizontalement : overflow-y-auto rendrait sinon aussi l'axe x défilant dès qu'un
+   contenu dépasse (infobulle, grille d'icônes, texte long). Hors des couches pour l'emporter sur toute classe. */
+.modal-box {
+  overflow-x: hidden;
+}
+.modal-box :where(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+/* Libellés et aides des champs (classe label de daisyUI, sans retour à la ligne) : une aide longue élargirait le champ */
+.modal-box .label {
+  white-space: normal;
+}
+.modal-box .fieldset {
+  min-width: 0;
+}

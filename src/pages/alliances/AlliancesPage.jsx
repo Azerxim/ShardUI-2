@@ -178,6 +178,7 @@ export default function AlliancesPage() {
                                         key={alliance.id}
                                         href={`/alliance/${alliance.id}`}
                                         icon={alliance.icon || type.icon}
+                                        iconFallback={type.icon}
                                         iconColor={alliance.color || null}
                                         title={alliance.title}
                                         badges={[

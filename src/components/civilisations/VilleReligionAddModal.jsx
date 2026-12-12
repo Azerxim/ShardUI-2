@@ -140,7 +140,7 @@ export default function VilleReligionAddModal({
                   <FontAwesomeIcon icon="fas fa-xmark" />
                 </button>
               </div>
-              <div className="tooltip tooltip-primary" data-tip="Sauvegarder">
+              <div className="tooltip tooltip-left tooltip-primary" data-tip="Sauvegarder">
                 <button type="submit" className="btn btn-md btn-primary rounded-3xl gap-2" disabled={available.length === 0}>
                   <FontAwesomeIcon icon="fas fa-check" />
                 </button>

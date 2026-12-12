@@ -10,11 +10,6 @@ export const ALLIANCE_TYPES = {
     Diplomatique: { label: "Alliance diplomatique", badge: "badge-info", icon: "fa-solid fa-dove" },
 };
 
-export const ALLIANCE_ICONS = [
-    "fa-solid fa-shield-halved", "fa-solid fa-handshake", "fa-solid fa-crown", "fa-solid fa-chess-rook",
-    "fa-solid fa-dragon", "fa-solid fa-khanda", "fa-solid fa-dove", "fa-solid fa-scroll", "fa-solid fa-fire", "fa-solid fa-anchor",
-];
-
 export const ALLIANCE_ROLE_BADGES = { "Chef de file": "badge-primary", Membre: "badge-ghost", Observateur: "badge-outline" };
 
 export const GUERRE_TYPES = {
@@ -91,7 +86,7 @@ export const allianceFormFields = (civilisationOptions = null) => [
     }] : []),
     { name: "description", label: "Description", type: "textarea", placeholder: "Buts, serments, conditions d'entrée… (Markdown accepté)" },
     { name: "color", label: "Couleur", type: "color" },
-    { name: "icon", label: "Emblème", type: "icons", options: ALLIANCE_ICONS },
+    { name: "icon", label: "Emblème", type: "icon", placeholder: "Icône de l'alliance" },
     { name: "date_founded", label: "Date de fondation dans le RP", type: "date" },
     {
         name: "is_public", label: "Visibilité", type: "radio", required: true,

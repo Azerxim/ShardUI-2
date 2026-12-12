@@ -24,7 +24,7 @@ import {
 } from "@/utils/conflits";
 import { getSessionUser } from "@/services/session";
 import { couleurFiche, metalSur } from "@/utils/couleurFiche";
-import { useCouleurCivilisation } from "@/utils/useCouleurCivilisation";
+import { useCouleurCivilisation, civilisationIcon, DEFAULT_CIVILISATION_ICON } from "@/utils/useCouleurCivilisation";
 import Blason from "@/components/ui/Blason";
 import { apiRequest, getAllianceById, getCivilisations } from "@/services/api";
 import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
@@ -34,10 +34,10 @@ const EDIT_MODAL_ID = "alliance-edit-modal";
 const INVITE_MODAL_ID = "alliance-invite-modal";
 const JOIN_MODAL_ID = "alliance-join-modal";
 
-// Petit blason d'une civilisation membre, à ses couleurs (celles de ses frontières sur la carte)
+// Petit blason d'une civilisation membre, à ses couleurs (sa couleur, sinon celle de ses frontières sur la carte)
 function BlasonCivilisation({ civilisation }) {
-    const couleur = useCouleurCivilisation(civilisation.id);
-    return <Blason champ={metalSur(couleur)} meuble={couleur} icon="fa-solid fa-flag" largeur={28} />;
+    const couleur = useCouleurCivilisation(civilisation.id, civilisation.color);
+    return <Blason champ={metalSur(couleur)} meuble={couleur} icon={civilisationIcon(civilisation)} iconFallback={DEFAULT_CIVILISATION_ICON} largeur={28} />;
 }
 
 export default function AlliancePage() {
@@ -144,9 +144,10 @@ export default function AlliancePage() {
                 courtes à droite. Sur téléphone, la colonne de droite passe au-dessus du contenu. */}
             <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
                 <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
-                    <TitleH2 text="Description" icon="fas fa-pen-nib" />
+                    <TitleH2 text="Introduction" icon="fas fa-pen-nib" />
                     <MarkdownTextEditor value={alliance.description || "Aucune description"} />
 
+                    <TitleH2 text="Description" icon="fas fa-pen-nib" />
                     <DescriptionLongue type="alliance" id={alliance.id} auth={isChef} />
 
                     <TitleH2 text="Civilisations membres" icon="fas fa-flag" fonctions={FctMembres} />

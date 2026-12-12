@@ -2,6 +2,8 @@ import { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Swal from "sweetalert2";
 import InputDateRp from "@/components/temps/InputDateRp";
+import IconPicker from "@/components/ui/IconPicker";
+import ColorPicker from "@/components/ui/ColorPicker";
 
 import LocalisationField from "@/components/modals/fields/LocalisationField";
 
@@ -9,7 +11,7 @@ const resolve = (option, values) => (typeof option === "function" ? option(value
 
 // Modale de formulaire décrite par la page (alliances, guerres…).
 // fields : [{ name, label, type, options, required, placeholder, help, empty, resets }]
-//   type : "text" | "textarea" | "select" | "radio" | "checkboxes" | "file" | "date" | "number" | "color" | "icons"
+//   type : "text" | "textarea" | "select" | "radio" | "checkboxes" | "file" | "date" | "number" | "color" | "icon" (toutes les icônes) | "icons" (choix parmi options)
 //   date : date RP (vide par défaut, calendrier ouvert sur la date du jour RP, components/temps/InputDateRp.jsx),
 //   sauf avec reel: true (date du calendrier réel, ex. jours d'une foire)
 //   checkboxes : valeur = tableau des options cochées ; file : valeur = File (accept : types acceptés)
@@ -144,11 +146,17 @@ export default function FormModal({ id, title, intro = null, fields = [], initia
                         ))}
                     </div>
                 );
+            case "icon":
+                // Toutes les icônes FontAwesome, comme pour les religions et les civilisations
+                return <IconPicker value={value ?? ""} placeholder={field.placeholder} onChange={(icon) => setValue(field, icon)} />;
+            case "color":
+                // Palette de la charte, code et sélecteur du navigateur ; allowEmpty : la couleur peut être retirée
+                return <ColorPicker value={value ?? ""} name={field.name} label={field.label} required={field.required} allowEmpty={Boolean(field.allowEmpty)} onChange={(couleur) => setValue(field, couleur)} />;
             case "date":
                 if (!field.reel) return <InputDateRp name={field.name} value={value} required={field.required} onChange={(e) => setValue(field, e.target.value)} className={inputClass} />;
                 return <input type="date" name={field.name} value={value} required={field.required} onChange={(e) => setValue(field, e.target.value)} className={inputClass} />;
             default:
-                return <input type={field.type || "text"} name={field.name} value={value} placeholder={field.placeholder} required={field.required} onChange={(e) => setValue(field, e.target.value)} className={field.type === "color" ? "w-full h-10 cursor-pointer rounded-2xl" : inputClass} />;
+                return <input type={field.type || "text"} name={field.name} value={value} placeholder={field.placeholder} required={field.required} onChange={(e) => setValue(field, e.target.value)} className={inputClass} />;
         }
     };
 

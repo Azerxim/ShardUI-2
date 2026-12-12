@@ -8,6 +8,8 @@ import DynamicModal from '@/components/modals/DynamicModal';
 import DynamicNavbar from "@/components/layout/DynamicNavbar";
 import SkeletonCivilisation from "@/components/civilisations/SkeletonCivilisation";
 import ListCard from "@/components/ui/ListCard";
+import { civilisationIcon, DEFAULT_CIVILISATION_ICON } from "@/utils/useCouleurCivilisation";
+import { couleurValide } from "@/utils/couleurFiche";
 import ListCardTree from "@/components/ui/ListCardTree";
 import BarreFiltres from "@/components/ui/BarreFiltres";
 import { correspond, normalize, parDate, parNombre, parTitre, useFiltresMemorises } from "@/utils/filtres";
@@ -119,7 +121,9 @@ const CivilisationCard = ({ civilisation, dirigees = [], dirigee = false }) => {
   return (
     <ListCard
       href={civilisation.link}
-      icon={dirigee ? "fa-solid fa-flag-checkered" : "fa-solid fa-flag"}
+      icon={civilisation.icon ? civilisationIcon(civilisation) : dirigee ? "fa-solid fa-flag-checkered" : DEFAULT_CIVILISATION_ICON}
+      iconFallback={DEFAULT_CIVILISATION_ICON}
+      iconColor={couleurValide(civilisation.color)}
       title={civilisation.title}
       badges={badges}
       subtitle={founder?.username ? `Fondée par ${founder.username}` : null}

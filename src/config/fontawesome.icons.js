@@ -10,7 +10,6 @@ import { definition as farCircleXmark } from "@fortawesome/free-regular-svg-icon
 import { definition as farCopyright } from "@fortawesome/free-regular-svg-icons/faCopyright";
 import { definition as farImage } from "@fortawesome/free-regular-svg-icons/faImage";
 import { definition as fasAddressCard } from "@fortawesome/free-solid-svg-icons/faAddressCard";
-import { definition as fasAnchor } from "@fortawesome/free-solid-svg-icons/faAnchor";
 import { definition as fasAngleLeft } from "@fortawesome/free-solid-svg-icons/faAngleLeft";
 import { definition as fasAngleRight } from "@fortawesome/free-solid-svg-icons/faAngleRight";
 import { definition as fasAnglesLeft } from "@fortawesome/free-solid-svg-icons/faAnglesLeft";
@@ -98,6 +97,7 @@ import { definition as fasEnvelopeOpenText } from "@fortawesome/free-solid-svg-i
 import { definition as fasEraser } from "@fortawesome/free-solid-svg-icons/faEraser";
 import { definition as fasExpand } from "@fortawesome/free-solid-svg-icons/faExpand";
 import { definition as fasEye } from "@fortawesome/free-solid-svg-icons/faEye";
+import { definition as fasEyeDropper } from "@fortawesome/free-solid-svg-icons/faEyeDropper";
 import { definition as fasEyeSlash } from "@fortawesome/free-solid-svg-icons/faEyeSlash";
 import { definition as fasFeather } from "@fortawesome/free-solid-svg-icons/faFeather";
 import { definition as fasFeatherPointed } from "@fortawesome/free-solid-svg-icons/faFeatherPointed";
@@ -259,7 +259,6 @@ export default [
     farCopyright,
     farImage,
     fasAddressCard,
-    fasAnchor,
     fasAngleLeft,
     fasAngleRight,
     fasAnglesLeft,
@@ -347,6 +346,7 @@ export default [
     fasEraser,
     fasExpand,
     fasEye,
+    fasEyeDropper,
     fasEyeSlash,
     fasFeather,
     fasFeatherPointed,

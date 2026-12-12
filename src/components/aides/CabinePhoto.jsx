@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import Outil from '@/components/aides/Outil';
 import { minecraftSkin } from '@/utils/personnages';
+import ColorPicker from '@/components/ui/ColorPicker';
 
 // ===== Cabine photo =====
 // Un skin Minecraft (compte ou fichier PNG) rendu en 3D, sans animation : la tête seule et le corps entier, de face.
@@ -310,7 +311,7 @@ export default function CabinePhoto() {
                                     Transparent
                                 </label>
                                 {!transparent ? (
-                                    <input type="color" value={couleur} onChange={(e) => setCouleur(e.target.value)} aria-label="Couleur du fond" className="w-8 h-8 rounded cursor-pointer bg-transparent" />
+                                    <ColorPicker compact value={couleur} onChange={(valeur) => setCouleur(valeur)} label="Couleur du fond" />
                                 ) : null}
                             </div>
                         </div>

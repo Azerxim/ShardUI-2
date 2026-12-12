@@ -201,18 +201,21 @@ export default function DynamicModal({
                     <FontAwesomeIcon icon="fas fa-xmark" />
                   </button>
                 </div>
-                <div className="tooltip tooltip-primary" data-tip="Sauvegarder">
+                {/* Au bord droit (pied inversé) : infobulle à gauche, sinon elle fait déborder la modale */}
+                <div className="tooltip tooltip-left tooltip-primary" data-tip="Sauvegarder">
                   <button type="submit" className="btn btn-md btn-primary rounded-3xl gap-2">
                     <FontAwesomeIcon icon="fas fa-check" />
                   </button>
                 </div>
               </div>
-              {config.is_activate.delete && (
+              {config.is_activate.delete && mode === "edit" && (
                 <div className="flex flex-row gap-2">
-                  <div className="tooltip tooltip-error" data-tip="Supprimer">
+                  {/* Au bord gauche de la modale : infobulle à droite du bouton, pour rester dans la modale */}
+                  <div className="tooltip tooltip-right tooltip-error" data-tip="Supprimer">
                     <button
                       type="button"
-                      className={`btn btn-md btn-error rounded-3xl ${mode === "edit" ? "" : "hidden"}`}
+                      aria-label="Supprimer"
+                      className="btn btn-md btn-error rounded-3xl"
                       onClick={() => handleDelete()}
                     >
                       <FontAwesomeIcon icon="fas fa-trash" />

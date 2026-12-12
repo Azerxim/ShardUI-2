@@ -1,4 +1,5 @@
 import IconPicker from "@/components/ui/IconPicker";
+import ColorPicker from "@/components/ui/ColorPicker";
 import FieldWrapper from "@/components/modals/fields/FieldWrapper";
 import { selectValue } from "@/components/modals/fields/selectValue";
 import InputDateRp from "@/components/temps/InputDateRp";
@@ -118,21 +119,18 @@ export function TextareaField({ champ, value, onChange }) {
   );
 }
 
+// Couleur : palette de la charte, code et sélecteur du navigateur (ColorPicker) ; facultative, elle peut rester vide
 export function ColorField({ champ, value, onChange }) {
   return (
     <FieldWrapper champ={champ}>
-      <div className="rounded-3xl" style={{ backgroundColor: value }}>
-        <input
-          type="color"
-          name={champ.name}
-          placeholder={champ.placeholder}
-          value={value}
-          onChange={(e) => onChange(champ.name, e.target.value)}
-          className="input input-ghost bg-base-100 brightness-98 w-full"
-          style={{ opacity: 0, cursor: "pointer" }}
-          required={champ.required}
-        />
-      </div>
+      <ColorPicker
+        value={value ?? ""}
+        name={champ.name}
+        label={champ.label}
+        required={champ.required}
+        allowEmpty={!champ.required}
+        onChange={(couleur) => onChange(champ.name, couleur)}
+      />
     </FieldWrapper>
   );
 }

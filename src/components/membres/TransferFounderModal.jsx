@@ -143,7 +143,7 @@ export default function TransferFounderModal({ id, entity = "civilisation", enti
                   <FontAwesomeIcon icon="fas fa-xmark" />
                 </button>
               </div>
-              <div className="tooltip tooltip-warning" data-tip="Transférer">
+              <div className="tooltip tooltip-left tooltip-warning" data-tip="Transférer">
                 <button type="submit" className="btn btn-md btn-warning rounded-3xl gap-2" disabled={!userId}>
                   <FontAwesomeIcon icon="fa-solid fa-arrow-right-arrow-left" />
                 </button>

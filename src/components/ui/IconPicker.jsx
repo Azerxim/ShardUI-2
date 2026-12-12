@@ -61,8 +61,8 @@ export default function IconPicker({ value = "", onChange = () => { }, placehold
     };
 
     return (
-        <div className="flex flex-col gap-2 w-full">
-            <div className="flex flex-row items-center gap-2 w-full">
+        <div className="flex flex-col gap-2 w-full min-w-0">
+            <div className="flex flex-row items-center gap-2 w-full min-w-0">
                 <button
                     type="button"
                     className="flex flex-row items-center gap-3 flex-1 min-w-0 bg-base-100 brightness-98 rounded-3xl px-4 h-10 text-left cursor-pointer"
@@ -76,7 +76,7 @@ export default function IconPicker({ value = "", onChange = () => { }, placehold
                     <FontAwesomeIcon icon={open ? "fa-solid fa-chevron-up" : "fa-solid fa-chevron-down"} className="opacity-60" />
                 </button>
                 {value ? (
-                    <button type="button" className="btn btn-sm btn-ghost btn-circle tooltip" data-tip="Retirer l'icône" onClick={() => onChange("")}>
+                    <button type="button" className="btn btn-sm btn-ghost btn-circle shrink-0 tooltip tooltip-left" data-tip="Retirer l'icône" onClick={() => onChange("")}>
                         <FontAwesomeIcon icon="fa-solid fa-xmark" />
                     </button>
                 ) : null}
@@ -116,14 +116,14 @@ export default function IconPicker({ value = "", onChange = () => { }, placehold
                     </div>
 
                     {icons ? (
-                        <div className="grid grid-cols-6 sm:grid-cols-8 gap-1 max-h-64 overflow-y-auto pr-1">
+                        <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1 max-h-64 overflow-y-auto overflow-x-hidden pr-1">
                             {results.slice(0, MAX_RESULTS).map((icon) => (
                                 <button
                                     key={icon.value}
                                     type="button"
                                     title={icon.value}
                                     aria-label={icon.value}
-                                    className={`btn btn-ghost btn-square h-11 w-full text-lg ${icon.value === value ? "btn-active text-primary" : ""}`}
+                                    className={`btn btn-ghost btn-square h-11 w-full min-w-0 text-lg ${icon.value === value ? "btn-active text-primary" : ""}`}
                                     onClick={() => select(icon.value)}
                                 >
                                     <FontAwesomeIcon icon={icon.value} />

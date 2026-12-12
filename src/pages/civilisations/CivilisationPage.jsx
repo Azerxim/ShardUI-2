@@ -48,7 +48,7 @@ import {
 import { openMapEditor } from "@/services/mapEditor";
 import { alerteErreur } from "@/utils/alerteErreur";
 import { metalSur } from "@/utils/couleurFiche";
-import { useCouleurCivilisation } from "@/utils/useCouleurCivilisation";
+import { useCouleurCivilisation, civilisationIcon, DEFAULT_CIVILISATION_ICON } from "@/utils/useCouleurCivilisation";
 import EtatVide from '@/components/ui/EtatVide';
 
 const ROLE_ORDER = { Fondateur: 0, Admin: 1 };
@@ -87,8 +87,8 @@ export default function CivilisationPage() {
     const [auth, setAuth] = useState(false);
     // Population officielle (somme des villes : mesure + ajustements acceptés) et armée autorisée par le Codex
     const [populationOfficielle, setPopulationOfficielle] = useState(null);
-    // Couleur des frontières sur la carte : l'en-tête de la fiche prend la même
-    const couleur = useCouleurCivilisation(id);
+    // Couleur de la civilisation (sinon de ses frontières sur la carte) : celle de l'en-tête de la fiche
+    const couleur = useCouleurCivilisation(id, civilisation ? civilisation.color ?? null : undefined);
 
     usePageTitle(civilisation?.title);
 
@@ -255,7 +255,7 @@ export default function CivilisationPage() {
         <>
             <EnTeteFiche
                 couleur={couleur}
-                embleme={<Blason champ={metalSur(couleur)} meuble={couleur} icon="fa-solid fa-flag" titre={`Blason de ${civilisation.title}`} />}
+                embleme={<Blason champ={metalSur(couleur)} meuble={couleur} icon={civilisationIcon(civilisation)} iconFallback={DEFAULT_CIVILISATION_ICON} titre={`Blason de ${civilisation.title}`} />}
                 surtitre={[civilisation.is_public ? "Civilisation publique" : "Civilisation privée", dateFounded ? `fondée le ${dateFounded}` : null].filter(Boolean).join(" · ")}
                 titre={civilisation.title}
                 devise={gouvernement?.devise}
