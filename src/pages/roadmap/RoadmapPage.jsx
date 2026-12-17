@@ -537,7 +537,7 @@ const SECTIONS = [
     },
     {
         etat: "disponible",
-        titre: "Fonctionnalités",
+        titre: "Fonctionnalités de base",
         dek: "Tout ceci fonctionne aujourd'hui, sur le site comme sur le serveur.",
         fonctionnalites: [
             {

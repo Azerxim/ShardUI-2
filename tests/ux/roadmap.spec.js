@@ -102,7 +102,7 @@ test.describe("Feuille de route", () => {
     await expect(bibliotheque.getByRole("heading", { name: "Le fil du monde" })).toBeVisible();
     await expect(avenir.getByRole("group", { name: /Carte & monde/ }).getByRole("heading", { name: "Réseau du Nether" })).toBeVisible();
 
-    // Filtre : seule la bibliothèque reste, dans chaque section qui en a (À venir, Nouveau, Version 2.1, Fonctionnalités)
+    // Filtre : seule la bibliothèque reste, dans chaque section qui en a (À venir, Nouveau, Version 2.1, Fonctionnalités de base)
     const categories = page.getByRole("group", { name: "Catégories de la feuille de route" });
     await categories.getByRole("button", { name: /Bibliothèque/ }).click();
     await expect(categories.getByRole("button", { name: /Bibliothèque/ })).toHaveAttribute("aria-pressed", "true");
