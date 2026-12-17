@@ -8,10 +8,15 @@ import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
 import TitleH1 from "@/components/ui/TitleH1";
 import TitleH2 from "@/components/ui/TitleH2";
+import EnTeteFiche from "@/components/ui/EnTeteFiche";
+import Blason from "@/components/ui/Blason";
+import SommaireFiche from "@/components/ui/SommaireFiche";
 import Stat from "@/components/ui/Stat";
 import InfoLine from "@/components/ui/InfoLine";
 import VilleReligions from "@/components/civilisations/VilleReligions";
 import ResidentsSection from "@/components/civilisations/ResidentsSection";
+import PersonnalitesSection from "@/components/civilisations/PersonnalitesSection";
+import HistoriqueSection from "@/components/ui/HistoriqueSection";
 import MapEmbed from "@/components/carte/MapEmbed";
 import MarkdownTextEditor from "@/components/ui/MarkdownTextEditor";
 import DynamicModal from '@/components/modals/DynamicModal';
@@ -28,10 +33,14 @@ import {
     getQuartiersByVille
 } from "@/services/api"
 import { openMapEditor } from "@/services/mapEditor";
+import { dateRp } from "@/config/chroniques";
+import { metalSur } from "@/utils/couleurFiche";
+import { useCouleurCivilisation } from "@/utils/useCouleurCivilisation";
 
 const RELIGION_ADD_MODAL_ID = "quartier-religion-add-modal";
 
-const formatDate = (date) => date ? new Date(date).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }) : null;
+// Date de fondation RP (« 0042-03-15 ») : « 15 mars de l'an 42 », comme sur la fiche de la ville
+const formatDate = (date) => date ? dateRp(String(date).slice(0, 10)) : null;
 
 export default function QuartierDetailPage() {
     const { id } = useParams();
@@ -46,6 +55,8 @@ export default function QuartierDetailPage() {
     const [voisins, setVoisins] = useState([]);
     const [dimensions, setDimensions] = useState([]);
     const [loading, setLoading] = useState(true);
+    // Couleur de la civilisation, comme l'en-tête de la fiche de sa ville
+    const couleur = useCouleurCivilisation(ville?.civilisation_id ?? null, civilisation ? civilisation.color ?? null : undefined);
 
     // Quartier, ville et religions ; puis la civilisation (droits) et les autres quartiers de la ville
     usePageTitle(quartier?.title);
@@ -142,89 +153,93 @@ export default function QuartierDetailPage() {
 
     const BodyHTML = quartier ? (
         <>
-            <TitleH1 text={quartier.title} icon="fas fa-map-location-dot" btn={btnReturn} fonctions={FctModify} ariane={[{ label: "Civilisations", href: "/civilisations" }, civilisation && { label: civilisation.title, href: `/civilisation/${civilisation.id}` }, ville && { label: ville.title, href: villeUrl }, { label: quartier.title }]} />
-
-            {/* En-tête : identité, chiffres clés, description et carte */}
-            <div className="flex flex-col lg:flex-row gap-4 w-full bg-base-200 rounded-3xl p-4">
-                <div className="flex flex-col gap-4 flex-1 min-w-0">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                        <span className="flex items-center justify-center w-16 h-16 rounded-full text-2xl shrink-0 bg-base-300 shadow-md">
-                            <FontAwesomeIcon icon="fa-solid fa-map-location-dot" />
-                        </span>
-                        <div className="flex flex-col gap-1 min-w-0">
-                            <InfoLine icon={`fa-solid fa-${ville?.is_capital ? 'archway' : 'city'}`}>
-                                Ville : {ville ? <a href={villeUrl} className="link link-hover">{ville.title}</a> : "inconnue"}
-                            </InfoLine>
-                            <InfoLine icon="fa-solid fa-flag">
-                                Civilisation : {civilisation ? <a href={`/civilisation/${civilisation.id}`} className="link link-hover">{civilisation.title}</a> : "inconnue"}
-                            </InfoLine>
-                            <InfoLine icon="fa-solid fa-calendar">
-                                {founded ? `Fondé le ${founded}` : "Date de fondation inconnue"}
-                            </InfoLine>
-                            <InfoLine icon="fa-solid fa-location-dot">
-                                <span className="tabular-nums">{dimension ? `${dimension.title} · ` : ""}X {quartier.x ?? 0} · Z {quartier.z ?? 0}</span>
-                            </InfoLine>
-                            <InfoLine icon={quartier.is_public === false ? "fa-solid fa-eye-slash" : "fa-solid fa-eye"}>
-                                {quartier.is_public === false ? "Quartier privé" : "Quartier public"}
-                            </InfoLine>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                        <Stat icon="fa-solid fa-hands-praying" label={religions.length > 1 ? "Religions" : "Religion"} value={religions.length} />
-                        <Stat icon="fa-solid fa-map-location-dot" label={autresQuartiers.length > 1 ? "Autres quartiers" : "Autre quartier"} value={autresQuartiers.length} />
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                        <span className="flex flex-row items-center gap-2 font-bold">
-                            <FontAwesomeIcon icon="fas fa-pen-nib" />
-                            <span>Description</span>
-                        </span>
-                        <MarkdownTextEditor value={quartier.description || 'Aucune description'} />
-                    </div>
-                </div>
-
-                {dimension ? (
-                    <div className="w-full h-64 sm:h-80 lg:w-[400px] lg:h-auto lg:min-h-80 shrink-0 rounded-2xl overflow-hidden">
-                        <MapEmbed
-                            dimension={dimension}
-                            width="100%"
-                            height="100%"
-                            embed="civilisations"
-                            x={quartier.x ?? ville?.x}
-                            z={quartier.z ?? ville?.z}
-                            zoom={1}
-                            title={`Carte de ${quartier.title}`}
-                        />
-                    </div>
-                ) : null}
-            </div>
-
-            <TitleH2 text="Religions" icon="fas fa-hands-praying" fonctions={FctReligions} aide="religion" />
-            <VilleReligions
-                religions={religions}
-                ville={quartier}
-                scope="quartier"
-                auth={auth}
-                onModify={updateReligion}
-                onDelete={deleteReligion}
+            <EnTeteFiche
+                couleur={couleur}
+                embleme={<Blason champ={metalSur(couleur)} meuble={couleur} icon="fa-solid fa-map-location-dot" iconFallback="fa-solid fa-map-location-dot" titre={`Armes de ${quartier.title}`} />}
+                surtitre={["Quartier", quartier.is_public === false ? "privé" : null].filter(Boolean).join(" · ")}
+                titre={quartier.title}
+                infos={
+                    <>
+                        <InfoLine icon={`fa-solid fa-${ville?.is_capital ? 'archway' : 'city'}`}>
+                            {ville ? <a href={villeUrl} className="link link-hover">{ville.title}</a> : "Ville inconnue"}
+                        </InfoLine>
+                        <InfoLine icon="fa-solid fa-flag">
+                            {civilisation ? <a href={`/civilisation/${civilisation.id}`} className="link link-hover">{civilisation.title}</a> : "Civilisation inconnue"}
+                        </InfoLine>
+                        <InfoLine icon="fa-solid fa-location-dot">
+                            <span className="tabular-nums">{dimension ? `${dimension.title} · ` : ""}X {quartier.x ?? 0} · Z {quartier.z ?? 0}</span>
+                        </InfoLine>
+                        <InfoLine icon="fa-solid fa-calendar">
+                            {founded ? `Fondé le ${founded}` : "Date de fondation inconnue"}
+                        </InfoLine>
+                    </>
+                }
+                fonctions={FctModify}
+                ariane={[{ label: "Civilisations", href: "/civilisations" }, civilisation && { label: civilisation.title, href: `/civilisation/${civilisation.id}` }, ville && { label: ville.title, href: villeUrl }, { label: quartier.title }].filter(Boolean)}
             />
+            <SommaireFiche />
 
-            <ResidentsSection type="quartier" id={quartier.id} />
+            {/* Corps en deux colonnes, comme la fiche d'une ville : le contenu à gauche, les chiffres clés, la carte et les
+                informations courtes à droite. Sur téléphone, la colonne de droite passe au-dessus du contenu. */}
+            <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
+                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
+                    <TitleH2 text="Description" icon="fas fa-pen-nib" />
+                    <MarkdownTextEditor value={quartier.description || 'Aucune description'} />
 
-            {autresQuartiers.length > 0 ? (
-                <>
-                    <TitleH2 text="Autres quartiers de la ville" icon="fas fa-map-location-dot" />
-                    <div className="flex flex-row flex-wrap gap-2 w-full">
-                        {autresQuartiers.map((item) => (
-                            <a key={item.id} href={`/quartier/${item.id}`} className="flex flex-row items-center gap-2 bg-base-200 hover:bg-base-300 transition-colors rounded-full px-3 py-1.5">
-                                <FontAwesomeIcon icon="fa-solid fa-map-location-dot" className="opacity-70" />
-                                <span>{item.title}</span>
-                            </a>
-                        ))}
+                    <PersonnalitesSection type="quartier" id={quartier.id} />
+
+                    <ResidentsSection type="quartier" id={quartier.id} />
+
+                    <HistoriqueSection type="quartier" id={quartier.id} cle={quartier} />
+                </div>
+                <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
+                    <div className="flex flex-col gap-2 mt-4 lg:mt-7">
+                        <div className="grid grid-cols-2 gap-2 bg-base-200 rounded-3xl p-2">
+                            <Stat icon="fa-solid fa-hands-praying" label={religions.length > 1 ? "Religions" : "Religion"} value={religions.length} />
+                            <Stat icon="fa-solid fa-map-location-dot" label={autresQuartiers.length > 1 ? "Autres quartiers" : "Autre quartier"} value={autresQuartiers.length} />
+                        </div>
+
+                        {dimension ? (
+                            <div className="w-full h-64 sm:h-72 rounded-3xl overflow-hidden">
+                                <MapEmbed
+                                    dimension={dimension}
+                                    width="100%"
+                                    height="100%"
+                                    embed="civilisations"
+                                    x={quartier.x ?? ville?.x}
+                                    z={quartier.z ?? ville?.z}
+                                    zoom={1}
+                                    title={`Carte de ${quartier.title}`}
+                                />
+                            </div>
+                        ) : null}
                     </div>
-                </>
-            ) : null}
+
+                    <TitleH2 text="Religions" icon="fas fa-hands-praying" fonctions={FctReligions} aide="religion" />
+                    <VilleReligions
+                        religions={religions}
+                        ville={quartier}
+                        scope="quartier"
+                        auth={auth}
+                        onModify={updateReligion}
+                        onDelete={deleteReligion}
+                    />
+
+                    {autresQuartiers.length > 0 ? (
+                        <>
+                            <TitleH2 text="Autres quartiers de la ville" icon="fas fa-map-location-dot" />
+                            <div className="flex flex-row flex-wrap gap-2 w-full">
+                                {autresQuartiers.map((item) => (
+                                    <a key={item.id} href={`/quartier/${item.id}`} className="flex flex-row items-center gap-2 bg-base-200 hover:bg-base-300 transition-colors rounded-full px-3 py-1.5">
+                                        <FontAwesomeIcon icon="fa-solid fa-map-location-dot" className="opacity-70" />
+                                        <span>{item.title}</span>
+                                    </a>
+                                ))}
+                            </div>
+                        </>
+                    ) : null}
+                </aside>
+            </div>
         </>
     ) : null;
 

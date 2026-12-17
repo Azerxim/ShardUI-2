@@ -27,6 +27,7 @@ import { getSessionUser } from "@/services/session";
 import { couleurFiche } from "@/utils/couleurFiche";
 import { apiRequest, getPersonnageById, getPostesPersonnage } from "@/services/api";
 import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
+import HistoriqueSection from "@/components/ui/HistoriqueSection";
 import FamilleSection from "@/components/personnages/FamilleSection";
 
 const EDIT_MODAL_ID = "personnage-edit-modal";
@@ -217,6 +218,7 @@ export default function PersonnagePage() {
 
                     <LivresLiesSection type="personnage" id={personnage.id} />
                     <LivresLiesSection type="personnage" id={personnage.id} support="journal" />
+                    <HistoriqueSection type="personnage" id={personnage.id} cle={personnage} />
                 </div>
                 <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">

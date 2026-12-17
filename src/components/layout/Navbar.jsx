@@ -156,20 +156,6 @@ function ContenuMenu({ active, User, fermer, nonLues, ouvrirNotifications }) {
                     {groupe.liens.map((lien) => <MenuLien key={lien.id} lien={lien} active={active} />)}
                 </Fragment>
             ))}
-            {(User?.is_admin || User?.is_moderateur) && <li className="menu-title pt-3 pb-1">Administration</li>}
-            {User?.is_admin && (
-                <>
-                    <LienAdmin href="https://api.tetrago.fr" id="api" icon="fa-solid fa-server" text="API" active={active} />
-                    <LienAdmin href="/admin/dimensions" id="admin-dimensions" icon="fa-solid fa-earth-europe" text="Dimensions" active={active} />
-                    <LienAdmin href="/admin/monde" id="admin-monde" icon="fa-solid fa-chart-simple" text="Statistiques du monde" active={active} />
-                </>
-            )}
-            {(User?.is_admin || User?.is_moderateur) && (
-                <>
-                    <LienAdmin href="/moderation" id="moderation" icon="fa-solid fa-gavel" text="Tableau de bord RP" active={active} moderateurs />
-                    <LienAdmin href="/admin/personnages" id="admin-personnages" icon="fa-solid fa-dna" text="Espèces et classes" active={active} moderateurs />
-                </>
-            )}
         </>
     );
 }
@@ -204,10 +190,20 @@ function ContenuCompte({ active, User }) {
                     <span>Déconnexion</span>
                 </button>
             </li>
+            {/* Administration : réservée aux administrateurs (clé rouge) et, pour certains liens, aux modérateurs RP (clé jaune) */}
+            {(User.is_admin || User.is_moderateur) && <li className="menu-title pt-3 pb-1">Administration</li>}
             {User.is_admin && (
                 <>
-                    <li className="menu-title pt-3 pb-1">Administration</li>
                     <LienAdmin href="/users" id="users" icon="fa-solid fa-users" text="Utilisateurs" active={active} />
+                    <LienAdmin href="https://api.tetrago.fr" id="api" icon="fa-solid fa-server" text="API" active={active} />
+                    <LienAdmin href="/admin/dimensions" id="admin-dimensions" icon="fa-solid fa-earth-europe" text="Dimensions" active={active} />
+                    <LienAdmin href="/admin/monde" id="admin-monde" icon="fa-solid fa-chart-simple" text="Statistiques du monde" active={active} />
+                </>
+            )}
+            {(User.is_admin || User.is_moderateur) && (
+                <>
+                    <LienAdmin href="/moderation" id="moderation" icon="fa-solid fa-gavel" text="Tableau de bord RP" active={active} moderateurs />
+                    <LienAdmin href="/admin/personnages" id="admin-personnages" icon="fa-solid fa-dna" text="Espèces et classes" active={active} moderateurs />
                 </>
             )}
         </>

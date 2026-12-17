@@ -25,6 +25,7 @@ import TransferFounderModal from '@/components/membres/TransferFounderModal';
 import DynamicModal from '@/components/modals/DynamicModal';
 import EtagereLivres from "@/components/bibliotheque/EtagereLivres";
 import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
+import HistoriqueSection from "@/components/ui/HistoriqueSection";
 import MarkdownTextEditor from "@/components/ui/MarkdownTextEditor";
 import DescriptionLongue from "@/components/ui/DescriptionLongue";
 import Ville from "@/components/civilisations/Ville";
@@ -410,6 +411,7 @@ export default function CivilisationPage() {
                 ) : <EtagereLivres books={livres} text='livre(s)' />}
 
                     <LivresLiesSection type="civilisation" id={civilisation.id} support="journal" />
+                    <HistoriqueSection type="civilisation" id={civilisation.id} cle={civilisation} />
                 </div>
 
                 <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">

@@ -28,6 +28,7 @@ import { useCouleurCivilisation, civilisationIcon, DEFAULT_CIVILISATION_ICON } f
 import Blason from "@/components/ui/Blason";
 import { apiRequest, getAllianceById, getCivilisations } from "@/services/api";
 import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
+import HistoriqueSection from "@/components/ui/HistoriqueSection";
 import ElectionsSection from "@/components/elections/ElectionsSection";
 
 const EDIT_MODAL_ID = "alliance-edit-modal";
@@ -225,6 +226,7 @@ export default function AlliancePage() {
 
                     <LivresLiesSection type="alliance" id={alliance.id} />
                     <LivresLiesSection type="alliance" id={alliance.id} support="journal" />
+                    <HistoriqueSection type="alliance" id={alliance.id} cle={alliance} />
                 </div>
                 <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">

@@ -711,6 +711,9 @@ export const getPersonnagesOfUser = (userId) => publicGet(`/personnages/user/${u
 // residence : "civilisation", "ville" ou "quartier"
 export const getPersonnagesOfResidence = (residence, id) => publicGet(`/personnages/residence/${residence}/${id}`);
 
+// Habitants célèbres d'un lieu (postes de gouvernement, chefs de maison, grades) : [{ ...fiche, distinctions: [{ type, title, lien }] }]
+export const getPersonnalites = (residence, id) => publicGet(`/personnages/celebres/${residence}/${id}`);
+
 // Messages d'un journal attribués à des personnages : [{ id, message_id, author_uid, user_id, personnage }]
 export const getPersonnagesOfJournal = (journalId) => publicGet(`/personnages/journal/${journalId}`);
 
@@ -1110,6 +1113,26 @@ export const voter = (scrutinId, votantType, votantId, candidatId) => apiRequest
 
 // ___________________________________Autres____________________________________
 
+
+// Modification d'une ville par ses dirigeants (PUT /villes/update attend la ville entière) : changes remplace les champs
+// donnés (description, introduction…) ; la population n'est pas renvoyée (seul un administrateur la corrige). Renvoie la ville.
+export function updateVilleChamps(ville, changes) {
+  const { id, title, description, introduction, dimension_id, x, z, founded_date, is_public, is_capital, civilisation_id } = ville;
+  return apiRequest("PUT", `/civilisations/villes/update/${id}`, {
+    id, title, description, introduction, dimension_id, x, z, founded_date, is_public, is_capital, civilisation_id, ...changes,
+  });
+}
+
+//_______________________________HISTORIQUE DES MODIFICATIONS_______________________________
+
+// Historique d'une fiche (civilisation, ville, quartier, religion, commerce, alliance, personnage), du plus récent au plus
+// ancien : { entrees: [{ id, action, date, auteur: { id, nom }, champs: [{ champ, label, format, avant, apres }] }], suite }.
+// Jeton joint quand il existe : l'historique d'une fiche privée est réservé à ses membres et à la modération (403 sinon)
+export async function getHistorique(type, id, skip = 0) {
+  const response = await fetch(`${apiURL}/historique/${type}/${id}?skip=${skip}`, { headers: userHeaders() });
+  if (!response.ok) throw Object.assign(new Error(`Erreur ${response.status}: ${response.statusText}`), { status: response.status });
+  return response.json();
+}
 
 //_______________________________DESCRIPTIONS LONGUES_______________________________
 

@@ -79,7 +79,8 @@ test("la date de fondation d'une ville s'enregistre et s'affiche sur sa fiche et
   await expect(dialog.getByText("Dans le RP : 15 mars de l'an 42")).toBeVisible();
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(/succès/i);
-  await expect(main(page).getByText(/fondée le 15 mars 42/i)).toBeVisible();
+  // Dans les informations de l'en-tête, en date RP
+  await expect(main(page).getByText("Fondée le 15 mars de l'an 42")).toBeVisible();
 
   // Rouverte, la fenêtre de modification reprend la date et l'affiche en date RP
   await main(page).getByRole("button", { name: "Modifier", exact: true }).click();
@@ -90,5 +91,47 @@ test("la date de fondation d'une ville s'enregistre et s'affiche sur sa fiche et
 
   await page.goto(`/civilisation/${civilisation.id}`);
   const ligne = main(page).locator(`a[href="/civilisation/${civilisation.id}/ville/${ville.id}"]`);
-  await expect(ligne.getByText("Fondée le 15 mars 42")).toBeVisible();
+  await expect(ligne.getByText("Fondée le 15 mars de l'an 42")).toBeVisible();
+});
+
+// Une ville a une introduction (texte brut, saisie dans sa fenêtre « Modifier », affichée sur la carte) et une description
+// en Markdown, modifiée sur place sur sa fiche avec l'éditeur Markdown
+test("l'introduction d'une ville se saisit dans sa fenêtre et sa description dans l'éditeur Markdown de la fiche", async ({ page, browser }) => {
+  await page.goto(`/civilisation/${civilisation.id}/ville/${ville.id}`);
+  await main(page).getByRole("button", { name: "Modifier", exact: true }).click();
+  const dialog = page.locator("dialog[open]");
+  await expect(dialog.locator('input[name="title"]')).toHaveValue(ville.title);
+  await expect(dialog.locator('textarea[name="description"]')).toHaveCount(0);
+  const introduction = dialog.locator('textarea[name="introduction"]');
+  await expect(introduction).toHaveAttribute("maxlength", "500");
+  await introduction.fill("Un hameau de bergers au bord du gué.");
+  await dialog.locator('button[type="submit"]').click();
+  expect(await readAlert(page)).toMatch(/succès/i);
+  await expect(main(page).getByRole("paragraph").filter({ hasText: "Un hameau de bergers au bord du gué." })).toBeVisible();
+
+  // Description vide : le dirigeant clique dessus pour l'écrire
+  await main(page).getByText(/Écrire la description/).click();
+  await main(page).locator("textarea").first().fill("## Histoire\n\nFondé par **trois bergers**.");
+  await main(page).getByRole("button", { name: "Sauvegarder" }).click();
+  await expect(main(page).getByRole("heading", { name: "Histoire" })).toBeVisible();
+  await expect(main(page).locator("strong", { hasText: "trois bergers" })).toBeVisible();
+
+  // Enregistrées en base, sans effacer l'introduction ni la date de fondation
+  const { villes } = await apiGet(`/civilisations/read/${civilisation.id}`);
+  const enregistree = villes.find((item) => item.id === ville.id);
+  expect(enregistree).toMatchObject({
+    introduction: "Un hameau de bergers au bord du gué.",
+    description: "## Histoire\n\nFondé par **trois bergers**.",
+    founded_date: "0042-03-15",
+  });
+
+  // Un visiteur (sans session) voit l'introduction et la description, sans pouvoir les modifier
+  const visiteur = await browser.newPage();
+  await blockExternalRequests(visiteur);
+  await visiteur.goto(`/civilisation/${civilisation.id}/ville/${ville.id}`);
+  await expect(main(visiteur).getByRole("paragraph").filter({ hasText: "Un hameau de bergers au bord du gué." })).toBeVisible();
+  await expect(main(visiteur).getByRole("heading", { name: "Histoire" })).toBeVisible();
+  await main(visiteur).getByRole("heading", { name: "Histoire" }).click();
+  await expect(main(visiteur).getByRole("button", { name: "Sauvegarder" })).toHaveCount(0);
+  await visiteur.close();
 });

@@ -37,6 +37,32 @@ test.describe("Feuille de route", () => {
     await expect(main.getByText(/conflit d'intérêts/i)).toBeVisible();
   });
 
+  test("les nouveautés sont rangées par version, chaque carte portant la sienne", async ({ page }) => {
+    await page.goto("/roadmap");
+    const nouveau = page.locator("section#nouveau");
+    const v21 = page.locator("section#version-2-1");
+    // Version 2.2 : les nouveautés du jour, sorties de « À venir »
+    for (const titre of ["Recherche sur la carte", "Règle de mesure", "Carte plus rapide à charger", "Introduction et description des villes"]) {
+      const carte = nouveau.locator("article", { has: page.getByRole("heading", { name: titre }) });
+      await expect(carte).toBeVisible();
+      await expect(carte.getByText("v2.2", { exact: true })).toBeVisible();
+      await expect(page.locator("section#avenir").getByRole("heading", { name: titre })).toHaveCount(0);
+    }
+    // Version 2.1 : les nouveautés précédentes
+    await expect(page.getByRole("heading", { name: "Version 2.1" })).toBeVisible();
+    for (const titre of ["Pactes secrets", "Catégories des journaux", "Tetrago sur l'écran d'accueil"]) {
+      const carte = v21.locator("article", { has: page.getByRole("heading", { name: titre }) });
+      await expect(carte.getByText("v2.1", { exact: true })).toBeVisible();
+    }
+    await expect(v21.getByText("v2.2", { exact: true })).toHaveCount(0);
+    // Fonctionnalités de la 2.1 retrouvées dans l'historique (26 octobre au 17 décembre 2026), sorties des fonctionnalités 2.0
+    for (const titre of ["Monde à télécharger", "Couleur et icône des civilisations", "Demandes d'adhésion", "Salons du serveur dans la bibliothèque"]) {
+      await expect(v21.getByRole("heading", { name: titre })).toBeVisible();
+      await expect(page.locator("section#disponible").getByRole("heading", { name: titre })).toHaveCount(0);
+    }
+    await expect(page.locator('main.container a[href="#version-2-1"]')).toHaveCount(1);
+  });
+
   test("les ancres du bandeau mènent aux sections", async ({ page }) => {
     await page.goto("/roadmap");
     for (const etat of ["disponible"]) {

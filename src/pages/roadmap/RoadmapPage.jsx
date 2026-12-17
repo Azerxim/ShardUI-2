@@ -7,7 +7,8 @@ import TitleH2 from "@/components/ui/TitleH2";
 import { CARTE } from "@/config/navbar";
 
 // ===== Feuille de route =====
-// Page publique : ce qui viendra, ce qui est en chantier, puis ce qui existe déjà sur Tetrago (version 2.0).
+// Page publique : ce qui viendra, ce qui est en chantier, les nouveautés de la version en cours (2.2), celles de la
+// version 2.1, puis ce qui existe déjà sur Tetrago (version 2.0). `version` d'une section : badge sur chacune de ses cartes.
 // Les tâches internes restent dans TACHES_RESTANTES.md ; ici, seulement ce qui change quelque chose pour les joueurs.
 
 const ETATS = {
@@ -15,6 +16,7 @@ const ETATS = {
     chantier: { label: "En chantier", icon: "fa-solid fa-hammer", badge: "badge-warning", puce: "text-warning" },
     avenir: { label: "À venir", icon: "fa-solid fa-hourglass-start", badge: "badge-ghost", puce: "opacity-60" },
     nouveau: { label: "Nouveau", icon: "fa-solid fa-star", badge: "badge-info", puce: "text-info" },
+    "version-2-1": { label: "Version 2.1", icon: "fa-solid fa-tag", badge: "badge-accent", puce: "text-accent" },
 };
 
 // Catégories des fonctionnalités, dans leur ordre d'affichage à l'intérieur de chaque section
@@ -48,18 +50,6 @@ const SECTIONS = [
                 ],
             },
             {
-                titre: "Recherche sur la carte",
-                categorie: "carte",
-                icon: "fa-solid fa-magnifying-glass-location",
-                texte: "Un champ « Aller à… » pour retrouver une ville, un quartier, un magasin ou des coordonnées : la carte s'y centre et ouvre sa fiche.",
-            },
-            {
-                titre: "Règle de mesure",
-                categorie: "carte",
-                icon: "fa-solid fa-ruler",
-                texte: "Deux clics sur la carte pour connaître la distance en blocs et le temps de trajet dans le récit, au rythme d'un jour Minecraft pour un jour RP.",
-            },
-            {
                 titre: "Calque « Vie RP »",
                 categorie: "carte",
                 icon: "fa-solid fa-masks-theater",
@@ -79,24 +69,6 @@ const SECTIONS = [
                 categorie: "carte",
                 icon: "fa-solid fa-dungeon",
                 texte: "Les portails et les chemins du Nether reportés sur la carte de la surface, pour voir d'un coup d'œil par où passer.",
-            },
-            {
-                titre: "Carte plus rapide à charger",
-                categorie: "carte",
-                icon: "fa-solid fa-gauge-high",
-                texte: "Une feuille de style préparée à l'avance au lieu d'être construite par le navigateur : la carte s'ouvrira plus vite, surtout sur téléphone.",
-            },
-            {
-                titre: "Fiche de ville plus complète",
-                categorie: "civilisations",
-                icon: "fa-solid fa-city",
-                texte: "La date de fondation toujours affichée (ou signalée inconnue), les habitants célèbres et les postes du gouvernement de la ville réunis sur sa fiche.",
-            },
-            {
-                titre: "Historique des modifications",
-                categorie: "site",
-                icon: "fa-solid fa-clock-rotate-left",
-                texte: "Qui a changé le titre, la devise ou les frontières d'une fiche, et quand : utile aux dirigeants comme aux modérateurs RP.",
             },
             {
                 titre: "Page « Mon royaume »",
@@ -241,8 +213,213 @@ const SECTIONS = [
     {
         etat: "nouveau",
         titre: "Nouvelles fonctionnalités",
-        dek: "Les fonctionnalités ajoutées récemment.",
+        version: "2.2",
+        dek: "Les dernières nouveautés, celles de la version 2.2.",
         fonctionnalites: [
+            {
+                titre: "Recherche sur la carte",
+                categorie: "carte",
+                icon: "fa-solid fa-magnifying-glass-location",
+                lien: CARTE.href,
+                texte: "Un champ « Aller à… » en haut de la carte retrouve une ville, un quartier, une civilisation, un magasin, une zone commerciale ou une foire, ou des coordonnées : la carte s'y centre et ouvre sa fiche.",
+                details: [
+                    "Les accents ne comptent pas : « ebene » trouve « Ébène ».",
+                    "Une civilisation mène à sa capitale, un commerce à son siège.",
+                    "Les coordonnées se tapent comme on veut : « 120 -340 », « x=120 z=-340 », ou les trois nombres copiés de F3.",
+                ],
+            },
+            {
+                titre: "Règle de mesure",
+                categorie: "carte",
+                icon: "fa-solid fa-ruler",
+                lien: CARTE.href,
+                texte: "Deux clics sur la carte pour connaître la distance en blocs et le temps de trajet, à pied et à cheval, en temps réel comme dans le récit, au rythme d'un jour Minecraft pour un jour RP.",
+                details: [
+                    "Sur la carte du Nether, la distance équivalente à la surface s'affiche aussi.",
+                ],
+            },
+            {
+                titre: "Carte plus rapide à charger",
+                categorie: "carte",
+                icon: "fa-solid fa-gauge-high",
+                texte: "La feuille de style de la carte est préparée à l'avance au lieu d'être construite par le navigateur : environ 85 Ko au lieu de 1,4 Mo, la carte s'ouvre plus vite, surtout sur téléphone.",
+            },
+            {
+                titre: "Les fiches présentées sur la carte",
+                categorie: "carte",
+                icon: "fa-solid fa-message",
+                lien: CARTE.href,
+                texte: "La fenêtre d'une civilisation, d'une ville ou d'un quartier sur la carte reprend l'introduction de sa fiche, avec un lien pour lire la suite sur le site.",
+                details: [
+                    "Dans l'éditeur de la carte, l'introduction d'une civilisation ou d'une ville se modifie directement depuis ses marqueurs et ses frontières : c'est la même que sur sa fiche.",
+                ],
+            },
+            {
+                titre: "Introduction et description des villes",
+                categorie: "civilisations",
+                icon: "fa-solid fa-city",
+                texte: "Comme une civilisation, une ville a désormais une introduction de quelques phrases, affichée sur la carte, et une description complète rédigée directement sur sa fiche avec l'éditeur Markdown.",
+            },
+            {
+                titre: "Fiche de ville plus complète",
+                categorie: "civilisations",
+                icon: "fa-solid fa-city",
+                texte: "La date de fondation toujours affichée dans les informations de la ville (ou signalée inconnue), et ses habitants célèbres à côté des postes de son gouvernement.",
+                details: [
+                    "La date de fondation se lit dans le calendrier du récit : « fondée le 1er septembre de l'an 2 ».",
+                    "Habitants célèbres : les personnages de la ville qui occupent un poste du gouvernement, dirigent une maison noble ou portent un grade. Rien à saisir, la liste suit leurs fiches.",
+                ],
+            },
+            {
+                titre: "Fiche de quartier redessinée",
+                categorie: "civilisations",
+                icon: "fa-solid fa-map-location-dot",
+                texte: "La fiche d'un quartier prend la présentation de celle d'une ville : en-tête aux couleurs de la civilisation avec son blason, sommaire, carte et religions à côté du contenu, et ses habitants célèbres.",
+            },
+            {
+                titre: "Historique des modifications",
+                categorie: "site",
+                icon: "fa-solid fa-clock-rotate-left",
+                texte: "En bas de chaque fiche (civilisation, ville, quartier, religion, commerce, alliance, personnage) : qui a changé quoi et quand, avec la valeur d'avant et celle d'après.",
+                details: [
+                    "Le nom, la description, la date de fondation, la visibilité… mais aussi la devise et l'hymne du gouvernement, et les frontières ou les zones tracées sur la carte.",
+                    "Les retouches faites d'affilée par la même personne sont regroupées en une seule ligne.",
+                    "L'historique d'une fiche privée reste réservé à ses membres et à la modération.",
+                ],
+            },
+        ],
+    },
+    {
+        etat: "version-2-1",
+        titre: "Version 2.1",
+        version: "2.1",
+        dek: "Les nouveautés de la version 2.1.",
+        fonctionnalites: [
+            {
+                titre: "Fiches redessinées",
+                categorie: "site",
+                icon: "fa-solid fa-scroll",
+                texte: "Civilisations, villes, quartiers, commerces, personnages, journaux et livres ont une fiche aux couleurs de leur blason : un en-tête héraldique, le contenu à gauche et les chiffres clés à droite.",
+            },
+            {
+                titre: "Couleur et icône des civilisations",
+                categorie: "civilisations",
+                icon: "fa-solid fa-palette",
+                texte: "Chaque civilisation choisit sa couleur et l'icône de son blason : l'en-tête de sa fiche, ses marqueurs et les frontières de ses villes et de ses quartiers la prennent sur la carte.",
+                details: [
+                    "Les alliances ont aussi leur icône.",
+                ],
+            },
+            {
+                titre: "Demandes d'adhésion",
+                categorie: "civilisations",
+                icon: "fa-solid fa-user-plus",
+                texte: "Un joueur demande à rejoindre une civilisation depuis sa fiche, et ses dirigeants acceptent ou refusent. Seuls ses membres peuvent y établir la résidence de leur personnage.",
+            },
+            {
+                titre: "Civilisations inactives",
+                categorie: "civilisations",
+                icon: "fa-solid fa-moon",
+                lien: "/aides#moderateurs",
+                texte: "La modération RP peut mettre en sommeil une civilisation abandonnée : elle, ses villes et ses quartiers sont retirés de la vue du public, et retrouvent leur visibilité à sa réactivation.",
+                details: [
+                    "La liste des modérateurs RP est publique, dans un onglet de la page des aides.",
+                ],
+            },
+            {
+                titre: "Élections plus complètes",
+                categorie: "civilisations",
+                icon: "fa-solid fa-check-to-slot",
+                texte: "Les scrutins gagnent un programme en Markdown pour chaque candidat, le vote blanc, le désistement pendant le vote, une règle d'égalité au choix et la fin anticipée du vote.",
+                details: [
+                    "Les civilisations dirigées comptent leurs candidats et leurs électeurs.",
+                    "Un joueur aux plusieurs personnages choisit celui qui vote.",
+                    "Le vote blanc compte dans la participation, pas dans les suffrages exprimés.",
+                ],
+            },
+            {
+                titre: "Dates RP des guerres",
+                categorie: "guerres",
+                icon: "fa-solid fa-timeline",
+                texte: "La déclaration et les étapes d'une guerre se datent dans le calendrier RP, et les modérateurs RP peuvent corriger les dates de sa chronologie.",
+            },
+            {
+                titre: "Salons du serveur dans la bibliothèque",
+                categorie: "bibliotheque",
+                icon: "fa-solid fa-comments",
+                texte: "La taverne, les rumeurs et la diplomatie du Discord se lisent dans la bibliothèque, et chaque message peut y être signé du nom d'un personnage.",
+            },
+            {
+                titre: "Le temps RP à l'accueil",
+                categorie: "recit",
+                icon: "fa-solid fa-hourglass-half",
+                texte: "La date du jour dans le récit s'affiche sur l'accueil, et les dates saisies dans les fenêtres du site se relisent en date RP.",
+            },
+            {
+                titre: "Cabine photo",
+                categorie: "recit",
+                icon: "fa-solid fa-camera",
+                lien: "/outils#cabine-photo",
+                texte: "Le portrait 3D d'un skin Minecraft, tête et corps entier, à faire pivoter puis à enregistrer en image, sur fond transparent ou coloré.",
+            },
+            {
+                titre: "Tenir sa boutique en jeu",
+                categorie: "economie",
+                icon: "fa-solid fa-shop",
+                lien: "/aides#guide-boutique",
+                texte: "Un guide pour installer en jeu un marchand qui vend à votre place, même quand vous n'êtes pas connecté, avec les boutiques du datapack Minted Coins.",
+            },
+            {
+                titre: "Aide à la candidature",
+                categorie: "site",
+                icon: "fa-solid fa-file-signature",
+                lien: "/outils#candidature",
+                texte: "Préparer à tête reposée les réponses du formulaire « Postuler pour rejoindre » du Discord, présentation de sa civilisation comprise, puis les copier une à une.",
+                details: [
+                    "Le brouillon est gardé dans ce navigateur.",
+                ],
+            },
+            {
+                titre: "Mods et datapacks du serveur",
+                categorie: "site",
+                icon: "fa-solid fa-cubes",
+                lien: "/aides",
+                texte: "Un onglet « Le serveur » de la page des aides présente chaque mod et datapack installé, et ce qu'il change en jeu.",
+            },
+            {
+                titre: "Connexion depuis la barre",
+                categorie: "site",
+                icon: "fa-solid fa-right-to-bracket",
+                texte: "Le panneau Connexion de la barre du site propose directement la connexion avec Discord ou Microsoft.",
+            },
+            {
+                titre: "Annonces Discord en encadré",
+                categorie: "site",
+                icon: "fa-brands fa-discord",
+                texte: "Les annonces que le site publie sur Discord prennent la forme d'encadrés, plus lisibles qu'un simple message.",
+            },
+            {
+                titre: "Textes de la carte",
+                categorie: "carte",
+                icon: "fa-solid fa-font",
+                texte: "Les noms posés sur la carte (mers, montagnes, régions) se règlent dans l'éditeur : taille, avec ou sans fond, à l'échelle du zoom ou figés.",
+            },
+            {
+                titre: "Carte mise à jour à la demande",
+                categorie: "carte",
+                icon: "fa-solid fa-arrows-rotate",
+                texte: "Les administrateurs relancent la mise à jour de la carte depuis la page des statistiques du monde, sans attendre la génération de chaque semaine.",
+                details: [
+                    "Les statistiques du monde gagnent une courbe d'historique, la population totale et des tableaux triables.",
+                ],
+            },
+            {
+                titre: "Monde à télécharger",
+                categorie: "carte",
+                icon: "fa-solid fa-download",
+                lien: "/outils#monde",
+                texte: "Le monde qui a servi à la dernière mise à jour de la carte, à télécharger et à ouvrir en solo : pour visiter, repérer un terrain ou préparer un tournage.",
+            },
             {
                 titre: "Pactes secrets",
                 categorie: "guerres",
@@ -482,7 +659,7 @@ const SECTIONS = [
                 categorie: "carte",
                 icon: "fa-solid fa-layer-group",
                 lien: CARTE.href,
-                texte: "Civilisations, commerces et guerres ensemble sur une même carte, avec une légende : chaque thème s'affiche ou se masque, et l'adresse garde la vue choisie pour la partager.",
+                texte: "Civilisations et commerces ensemble sur une même carte, avec une légende : chaque thème s'affiche ou se masque, et l'adresse garde la vue choisie pour la partager. Les guerres gardent leur propre vue.",
             },
             {
                 titre: "Notifications sur le site",
@@ -595,13 +772,6 @@ const SECTIONS = [
                 texte: "Le mod Flan protège en jeu les terrains revendiqués à la houe en or : rien n'y est détruit sans l'accord de leur propriétaire, qui donne ses droits à qui il veut.",
             },
             {
-                titre: "Monde à télécharger",
-                categorie: "carte",
-                icon: "fa-solid fa-download",
-                lien: "/outils#monde",
-                texte: "Le monde qui a servi à la dernière mise à jour de la carte, à télécharger et à ouvrir en solo : pour visiter, repérer un terrain ou préparer un tournage.",
-            },
-            {
                 titre: "Comptes Discord et Minecraft",
                 categorie: "site",
                 icon: "fa-brands fa-discord",
@@ -645,7 +815,7 @@ const ecrireRepliees = (repliees) => {
     }
 };
 
-function Fonctionnalite({ fonctionnalite, etat }) {
+function Fonctionnalite({ fonctionnalite, etat, version = null }) {
     const { titre, icon, texte, lien, details, question } = fonctionnalite;
     const ancre = slug(titre);
     return (
@@ -655,6 +825,7 @@ function Fonctionnalite({ fonctionnalite, etat }) {
                 <h4 className="font-bold text-lg flex-1">
                     {lien ? <a href={lien} className="link link-hover">{titre}</a> : titre}
                 </h4>
+                {version ? <span className={`badge badge-sm ${etat.badge}`} title={`Fonctionnalité de la version ${version}`}>v{version}</span> : null}
                 <a href={`#${ancre}`} className="opacity-0 group-hover:opacity-60 focus:opacity-60 text-sm" aria-label={`Lien vers « ${titre} »`}>
                     <FontAwesomeIcon icon="fa-solid fa-link" />
                 </a>
@@ -861,7 +1032,7 @@ export default function RoadmapPage() {
                                             </h3>
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 {liste.map((fonctionnalite) => (
-                                                    <Fonctionnalite key={fonctionnalite.titre} fonctionnalite={fonctionnalite} etat={etat} />
+                                                    <Fonctionnalite key={fonctionnalite.titre} fonctionnalite={fonctionnalite} etat={etat} version={section.version} />
                                                 ))}
                                             </div>
                                         </div>

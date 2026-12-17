@@ -7,7 +7,7 @@ export default function FieldWrapper({ champ, showOptional = true, children }) {
       {children}
 
       {champ.description && (
-        <p className="label">{champ.description}</p>
+        <p className="label whitespace-normal">{champ.description}</p>
       )}
       {showOptional && !champ.required && <span className="label">Optional</span>}
     </fieldset>

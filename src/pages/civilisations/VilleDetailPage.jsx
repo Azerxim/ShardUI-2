@@ -29,8 +29,10 @@ import {
     getCivilisationById,
     getCommerces,
     getDimensions,
-    getQuartiersByVille
+    getQuartiersByVille,
+    updateVilleChamps
 } from "@/services/api"
+import { alerteErreur } from "@/utils/alerteErreur";
 import { openMapEditor } from "@/services/mapEditor";
 import { metalSur } from "@/utils/couleurFiche";
 import { useCouleurCivilisation } from "@/utils/useCouleurCivilisation";
@@ -39,10 +41,14 @@ import DestructiblesSection from '@/components/civilisations/DestructiblesSectio
 import ZonesCommercialesSection from '@/components/civilisations/ZonesCommercialesSection';
 import PopulationSection from '@/components/civilisations/PopulationSection';
 import PostesGouvernement from '@/components/elections/PostesGouvernement';
+import PersonnalitesSection from '@/components/civilisations/PersonnalitesSection';
+import HistoriqueSection from '@/components/ui/HistoriqueSection';
+import { dateRp } from '@/config/chroniques';
 
 const RELIGION_ADD_MODAL_ID = "ville-religion-add-modal";
 
-const formatDate = (date) => date ? new Date(date).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }) : null;
+// Dates de fondation RP (« 0002-09-01 ») : « 1er septembre de l'an 2 », lues telles quelles (années RP)
+const formatDate = (date) => date ? dateRp(String(date).slice(0, 10)) : null;
 const formatPopulation = (value) => Number(value) > 0 ? Number(value).toLocaleString('fr-FR') : "—";
 const villeIcon = (ville) => `fa-solid fa-${ville?.is_capital ? 'archway' : 'city'}`;
 
@@ -191,6 +197,16 @@ export default function VilleDetailPage() {
         setVilles((prev) => prev.map((item) => item.id === updated.id ? { ...item, ...updated } : item));
     };
 
+    // Description (Markdown) modifiée sur place par les dirigeants ; promesse rejetée : l'éditeur reste ouvert avec le brouillon
+    const enregistrerDescription = async (texte) => {
+        try {
+            updateVille(await updateVilleChamps(ville, { description: texte }));
+        } catch (error) {
+            alerteErreur("Description non enregistrée", error);
+            throw error;
+        }
+    };
+
     const addReligion = (data) => {
         if (data?.religion) setReligions((prev) => [...prev, data.religion]);
     };
@@ -243,7 +259,7 @@ export default function VilleDetailPage() {
             <EnTeteFiche
                 couleur={couleur}
                 embleme={<Blason champ={metalSur(couleur)} meuble={couleur} icon={villeIcon(ville)} iconFallback="fa-solid fa-city" titre={`Armes de ${ville.title}`} />}
-                surtitre={["Ville", ville.is_public === false ? "privée" : null, founded ? `fondée le ${founded}` : null].filter(Boolean).join(" · ")}
+                surtitre={["Ville", ville.is_public === false ? "privée" : null].filter(Boolean).join(" · ")}
                 titre={ville.title}
                 infos={
                     <>
@@ -253,6 +269,9 @@ export default function VilleDetailPage() {
                         </InfoLine>
                         <InfoLine icon="fa-solid fa-location-dot">
                             <span className="tabular-nums">{dimension ? `${dimension.title} · ` : ""}X {ville.x ?? 0} · Z {ville.z ?? 0}</span>
+                        </InfoLine>
+                        <InfoLine icon="fa-solid fa-calendar">
+                            {founded ? `Fondée le ${founded}` : "Date de fondation inconnue"}
                         </InfoLine>
                     </>
                 }
@@ -265,10 +284,23 @@ export default function VilleDetailPage() {
                 courtes à droite. Sur téléphone, la colonne de droite passe au-dessus du contenu. */}
             <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
                 <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
-                    <TitleH2 text="Description" icon="fas fa-pen-nib" />
-                    <MarkdownTextEditor value={ville.description || 'Aucune description'} />
+                    {/* Comme sur la fiche d'une civilisation : l'introduction (celle de la carte, saisie dans la fenêtre
+                        « Modifier »), puis la description en Markdown, modifiée sur place */}
+                    <TitleH2 text="Introduction" icon="fas fa-pen-nib" />
+                    <MarkdownTextEditor value={ville.introduction || 'Aucune introduction'} />
+
+                    <TitleH2 text="Description" icon="fas fa-book" />
+                    <MarkdownTextEditor
+                        value={ville.description || ''}
+                        onChange={enregistrerDescription}
+                        authorisation={auth}
+                        placeholder={auth ? "Écrire la description : histoire, quartiers, coutumes, monuments…" : "Aucune description"}
+                        defaultMode="cote"
+                    />
 
                     <PopulationSection ville={ville} auth={auth} onCharge={setPopulationOfficielle} />
+
+                    <PersonnalitesSection type="ville" id={ville.id} />
 
                     <ResidentsSection type="ville" id={ville.id} />
 
@@ -304,6 +336,8 @@ export default function VilleDetailPage() {
                     )}
 
                     <ZonesCommercialesSection ville={ville} dimension={dimension} auth={auth} magasins={visibleMagasins} />
+
+                    <HistoriqueSection type="ville" id={ville.id} cle={ville} />
                 </div>
                 <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">

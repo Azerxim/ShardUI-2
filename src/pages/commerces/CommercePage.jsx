@@ -30,6 +30,7 @@ import Swal from "sweetalert2";
 import { alerteErreur } from "@/utils/alerteErreur";
 import { couleurFiche, metalSur } from "@/utils/couleurFiche";
 import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
+import HistoriqueSection from "@/components/ui/HistoriqueSection";
 
 const ROLE_ORDER = { Fondateur: 0, Admin: 1 };
 const TRANSFER_MODAL_ID = "commerce-transfer-founder-modal";
@@ -319,6 +320,7 @@ export default function CommercePage() {
 
                     <LivresLiesSection type="commerce" id={commerce.id} />
                     <LivresLiesSection type="commerce" id={commerce.id} support="journal" />
+                    <HistoriqueSection type="commerce" id={commerce.id} cle={commerce} />
                 </div>
                 <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">

@@ -1,9 +1,11 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import { formatInfluence, religionColor } from '@/utils/religionColor';
+import { dateRp } from '@/config/chroniques';
 
 const influenceOf = (religion) => Math.max(0, Number(religion.influence) || 0);
-const formatDate = (date) => date ? new Date(date).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }) : null;
+// Date de fondation RP (« 0042-03-15 ») : « 15 mars de l'an 42 », comme sur la fiche de la ville
+const formatDate = (date) => date ? dateRp(String(date).slice(0, 10)) : null;
 
 // Ligne d'une ville dans la liste d'une civilisation (charte « Chancellerie ») : nom, capitale, date de fondation RP,
 // population et religion majoritaire. La carte et la description restent sur la fiche de la ville.

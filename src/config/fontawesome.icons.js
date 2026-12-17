@@ -23,6 +23,7 @@ import { definition as fasArrowRightFromBracket } from "@fortawesome/free-solid-
 import { definition as fasArrowUp } from "@fortawesome/free-solid-svg-icons/faArrowUp";
 import { definition as fasArrowUpRightFromSquare } from "@fortawesome/free-solid-svg-icons/faArrowUpRightFromSquare";
 import { definition as fasArrowsLeftRight } from "@fortawesome/free-solid-svg-icons/faArrowsLeftRight";
+import { definition as fasArrowsRotate } from "@fortawesome/free-solid-svg-icons/faArrowsRotate";
 import { definition as fasArrowsUpDown } from "@fortawesome/free-solid-svg-icons/faArrowsUpDown";
 import { definition as fasAward } from "@fortawesome/free-solid-svg-icons/faAward";
 import { definition as fasBan } from "@fortawesome/free-solid-svg-icons/faBan";
@@ -172,6 +173,7 @@ import { definition as fasMap } from "@fortawesome/free-solid-svg-icons/faMap";
 import { definition as fasMapLocationDot } from "@fortawesome/free-solid-svg-icons/faMapLocationDot";
 import { definition as fasMasksTheater } from "@fortawesome/free-solid-svg-icons/faMasksTheater";
 import { definition as fasMedal } from "@fortawesome/free-solid-svg-icons/faMedal";
+import { definition as fasMessage } from "@fortawesome/free-solid-svg-icons/faMessage";
 import { definition as fasMicrophone } from "@fortawesome/free-solid-svg-icons/faMicrophone";
 import { definition as fasMinus } from "@fortawesome/free-solid-svg-icons/faMinus";
 import { definition as fasMobileScreen } from "@fortawesome/free-solid-svg-icons/faMobileScreen";
@@ -242,6 +244,7 @@ import { definition as fasSun } from "@fortawesome/free-solid-svg-icons/faSun";
 import { definition as fasTable } from "@fortawesome/free-solid-svg-icons/faTable";
 import { definition as fasTableCellsLarge } from "@fortawesome/free-solid-svg-icons/faTableCellsLarge";
 import { definition as fasTableColumns } from "@fortawesome/free-solid-svg-icons/faTableColumns";
+import { definition as fasTag } from "@fortawesome/free-solid-svg-icons/faTag";
 import { definition as fasTags } from "@fortawesome/free-solid-svg-icons/faTags";
 import { definition as fasTents } from "@fortawesome/free-solid-svg-icons/faTents";
 import { definition as fasTerminal } from "@fortawesome/free-solid-svg-icons/faTerminal";
@@ -295,6 +298,7 @@ export default [
     fasArrowUp,
     fasArrowUpRightFromSquare,
     fasArrowsLeftRight,
+    fasArrowsRotate,
     fasArrowsUpDown,
     fasAward,
     fasBan,
@@ -444,6 +448,7 @@ export default [
     fasMapLocationDot,
     fasMasksTheater,
     fasMedal,
+    fasMessage,
     fasMicrophone,
     fasMinus,
     fasMobileScreen,
@@ -514,6 +519,7 @@ export default [
     fasTable,
     fasTableCellsLarge,
     fasTableColumns,
+    fasTag,
     fasTags,
     fasTents,
     fasTerminal,

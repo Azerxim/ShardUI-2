@@ -33,12 +33,14 @@ export const villeModal = {
       display: true,
       param: false,
     },
+    // Introduction : affichée dans les popups de la carte. La description (Markdown) se modifie sur la fiche de la ville.
     {
-      name: "description",
-      label: "Description",
-      description: null,
-      placeholder: "Description de la ville",
+      name: "introduction",
+      label: "Introduction",
+      description: "Quelques phrases affichées sur la carte. La description complète se modifie directement sur la fiche de la ville.",
+      placeholder: "Présentez la ville en quelques phrases",
       type: "textarea",
+      maxLength: 500,
       defaultValue: "",
       render: null,
       option: [],

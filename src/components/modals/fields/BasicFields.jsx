@@ -112,6 +112,7 @@ export function TextareaField({ champ, value, onChange }) {
         placeholder={champ.placeholder}
         className="textarea textarea-ghost bg-base-100 brightness-98 w-full"
         required={champ.required}
+        maxLength={champ.maxLength ?? undefined}
         value={value}
         onChange={(e) => onChange(champ.name, e.target.value)}
       ></textarea>

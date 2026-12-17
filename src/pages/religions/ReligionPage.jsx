@@ -35,6 +35,7 @@ import Swal from "sweetalert2";
 import { alerteErreur } from "@/utils/alerteErreur";
 import { metalSur } from "@/utils/couleurFiche";
 import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
+import HistoriqueSection from "@/components/ui/HistoriqueSection";
 import ElectionsSection from "@/components/elections/ElectionsSection";
 
 const ROLE_ORDER = { Fondateur: 0, Admin: 1 };
@@ -267,6 +268,7 @@ export default function ReligionPage() {
 
                     {religion ? <LivresLiesSection type="religion" id={religion.id} /> : null}
                     {religion ? <LivresLiesSection type="religion" id={religion.id} support="journal" /> : null}
+                    {religion ? <HistoriqueSection type="religion" id={religion.id} cle={religion} /> : null}
                 </div>
                 <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">
