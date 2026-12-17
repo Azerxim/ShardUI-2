@@ -17,17 +17,84 @@
   position: relative;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
-.book-container:nth-child(odd) .book-spine {
+.book-container:nth-child(odd) .book-spine-horizontal,
+.book-container:nth-child(odd) .livre-3d {
   transform: rotate(-0.6deg);
 }
-.book-container:nth-child(even) .book-spine {
+.book-container:nth-child(even) .book-spine-horizontal,
+.book-container:nth-child(even) .livre-3d {
   transform: rotate(0.6deg);
 }
-.book-container:nth-child(3n) .book-spine {
+.book-container:nth-child(3n) .book-spine-horizontal,
+.book-container:nth-child(3n) .livre-3d {
   transform: rotate(0deg);
 }
-.book-container:hover .book-spine {
+.book-container:hover .book-spine-horizontal {
   transform: translateY(-0.3rem) scale(1.05) rotate(0deg);
+}
+
+/* ===== Livre debout en 3D =====
+   Le livre est un volume : le dos (épaisseur × hauteur) face au lecteur, la couverture (largeur × hauteur) à angle
+   droit, partant du bord droit du dos vers le fond de l'étagère. Au survol, le livre sort de l'étagère et tourne d'un
+   quart de tour autour de ce bord : la couverture se présente de face, centrée sur la place du livre, le dos passe sur
+   le côté gauche. La place sur l'étagère ne change pas (pas de livres qui sautent à la ligne) : la couverture passe
+   par-dessus ses voisins. */
+.livre-3d-scene {
+  width: var(--epaisseur);
+  height: var(--hauteur);
+  perspective: 70rem;
+}
+.livre-3d-scene:hover,
+.livre-3d-scene:focus-within {
+  z-index: 10;
+}
+.livre-3d {
+  position: relative;
+  display: block;
+  width: var(--epaisseur);
+  height: var(--hauteur);
+  transform-style: preserve-3d;
+  transform-origin: right center;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.livre-3d:focus-visible {
+  outline: none;
+}
+.livre-3d-scene:hover .livre-3d,
+.livre-3d-scene:focus-within .livre-3d {
+  /* Lu de droite à gauche : quart de tour, puis la couverture centrée sur le dos, un peu levée et avancée */
+  transform: translateZ(3rem) translateY(-0.4rem) translateX(calc((var(--epaisseur) + var(--couverture)) / -2)) rotateY(-90deg);
+}
+.livre-face {
+  position: absolute;
+  top: 0;
+  height: var(--hauteur);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.livre-dos {
+  left: 0;
+  width: var(--epaisseur);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.25), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+}
+.livre-couverture {
+  left: var(--epaisseur);
+  width: var(--couverture);
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  overflow: hidden;
+  /* Ombre de la charnière, reflet de la reliure */
+  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.35) 0%, rgba(255, 255, 255, 0.15) 6%, rgba(255, 255, 255, 0) 14%);
+  box-shadow: 0 18px 30px -8px rgba(0, 0, 0, 0.45);
+}
+.livre-3d-scene:focus-within .livre-couverture {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .livre-3d {
+    transition: none;
+  }
 }
 
 /* Dos de livre vertical : dégradé simulant l'arrondi de la reliure + bandes embossées */

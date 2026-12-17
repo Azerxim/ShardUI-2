@@ -16,6 +16,8 @@ import { definition as fasAnglesLeft } from "@fortawesome/free-solid-svg-icons/f
 import { definition as fasAnglesRight } from "@fortawesome/free-solid-svg-icons/faAnglesRight";
 import { definition as fasAnglesUp } from "@fortawesome/free-solid-svg-icons/faAnglesUp";
 import { definition as fasArchway } from "@fortawesome/free-solid-svg-icons/faArchway";
+import { definition as fasArrowDown } from "@fortawesome/free-solid-svg-icons/faArrowDown";
+import { definition as fasArrowDownShortWide } from "@fortawesome/free-solid-svg-icons/faArrowDownShortWide";
 import { definition as fasArrowLeft } from "@fortawesome/free-solid-svg-icons/faArrowLeft";
 import { definition as fasArrowRight } from "@fortawesome/free-solid-svg-icons/faArrowRight";
 import { definition as fasArrowRightArrowLeft } from "@fortawesome/free-solid-svg-icons/faArrowRightArrowLeft";
@@ -127,6 +129,7 @@ import { definition as fasGavel } from "@fortawesome/free-solid-svg-icons/faGave
 import { definition as fasGears } from "@fortawesome/free-solid-svg-icons/faGears";
 import { definition as fasGem } from "@fortawesome/free-solid-svg-icons/faGem";
 import { definition as fasGlobe } from "@fortawesome/free-solid-svg-icons/faGlobe";
+import { definition as fasGripVertical } from "@fortawesome/free-solid-svg-icons/faGripVertical";
 import { definition as fasHammer } from "@fortawesome/free-solid-svg-icons/faHammer";
 import { definition as fasHand } from "@fortawesome/free-solid-svg-icons/faHand";
 import { definition as fasHandHoldingHeart } from "@fortawesome/free-solid-svg-icons/faHandHoldingHeart";
@@ -291,6 +294,8 @@ export default [
     fasAnglesRight,
     fasAnglesUp,
     fasArchway,
+    fasArrowDown,
+    fasArrowDownShortWide,
     fasArrowLeft,
     fasArrowRight,
     fasArrowRightArrowLeft,
@@ -402,6 +407,7 @@ export default [
     fasGears,
     fasGem,
     fasGlobe,
+    fasGripVertical,
     fasHammer,
     fasHand,
     fasHandHoldingHeart,

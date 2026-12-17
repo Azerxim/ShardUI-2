@@ -102,13 +102,13 @@ test.describe("Feuille de route", () => {
     await expect(bibliotheque.getByRole("heading", { name: "Le fil du monde" })).toBeVisible();
     await expect(avenir.getByRole("group", { name: /Carte & monde/ }).getByRole("heading", { name: "Réseau du Nether" })).toBeVisible();
 
-    // Filtre : seule la bibliothèque reste, dans chaque section (À venir, Nouveau, Fonctionnalités)
+    // Filtre : seule la bibliothèque reste, dans chaque section qui en a (À venir, Nouveau, Version 2.1, Fonctionnalités)
     const categories = page.getByRole("group", { name: "Catégories de la feuille de route" });
     await categories.getByRole("button", { name: /Bibliothèque/ }).click();
     await expect(categories.getByRole("button", { name: /Bibliothèque/ })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("main article h4", { hasText: "Réseau du Nether" })).toHaveCount(0);
     await expect(page.locator("section#disponible").getByRole("heading", { name: "Codex" })).toBeVisible();
-    await expect(page.locator("main section h3")).toHaveText(["Bibliothèque", "Bibliothèque", "Bibliothèque"].map((label) => new RegExp(label)));
+    await expect(page.locator("main section h3")).toHaveText(["Bibliothèque", "Bibliothèque", "Bibliothèque", "Bibliothèque"].map((label) => new RegExp(label)));
 
     // Un second clic revient à toutes les catégories
     await categories.getByRole("button", { name: /Bibliothèque/ }).click();

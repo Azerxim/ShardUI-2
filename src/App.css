@@ -190,3 +190,9 @@
 .modal-box .fieldset {
   min-width: 0;
 }
+
+/* Mots cherchés dans le texte d'un livre (utils/surlignage.js, CSS Custom Highlight API) */
+::highlight(recherche-livre) {
+  background-color: color-mix(in oklab, var(--color-warning) 55%, transparent);
+  color: inherit;
+}

@@ -16,6 +16,7 @@ const TYPES = {
     mercenaires: { icon: 'fa-solid fa-coins', classe: 'text-warning' },
     guerre: { icon: 'fa-solid fa-shield-halved', classe: 'text-error' },
     election: { icon: 'fa-solid fa-check-to-slot', classe: 'text-info' },
+    coauteur: { icon: 'fa-solid fa-feather-pointed', classe: 'text-secondary' },
 };
 const TYPE_PAR_DEFAUT = { icon: 'fa-solid fa-bell', classe: 'text-primary' };
 

@@ -12,6 +12,7 @@ import GrimoireHero from '@/components/layout/GrimoireHero';
 import DynamicNavbar from "@/components/layout/DynamicNavbar";
 
 import JournalList from '@/components/bibliotheque/JournalList';
+import PassagesLivres from '@/components/bibliotheque/PassagesLivres';
 import BarreFiltres from '@/components/ui/BarreFiltres';
 
 import { showModal } from '@/utils/showModal';
@@ -26,7 +27,9 @@ import {
     getJournaux,
     getLivres,
     getTousLesLiens,
-    getSalons
+    getTousLesCoauteurs,
+    getSalons,
+    rechercherDansLesLivres
 } from "@/services/api"
 import EtatVide from '@/components/ui/EtatVide';
 
@@ -67,17 +70,19 @@ const indexerLiens = (liens, user) => {
   return index;
 };
 
-// Un écrit privé n'est visible que par son auteur et les administrateurs ; puis recherche (titre, auteur, description et
-// noms de ce qui y est lié), « mes écrits », visibilité et tri
-const filtrerEcrits = (ecrits, support, filtres, user, liens) => {
+// Un écrit privé n'est visible que par son auteur, ses co-auteurs et les administrateurs ; puis recherche (titre,
+// auteur, description, noms de ce qui y est lié et, pour les livres, texte des chapitres : parTexte), « mes écrits »
+// (dont ceux dont on est co-auteur : coecrits, clés "livre-12"), visibilité et tri
+const filtrerEcrits = (ecrits, support, filtres, user, liens, { coecrits = new Set(), parTexte = new Set() } = {}) => {
   const categorie = CATEGORIE_SUPPORT[support];
   const query = normalize(filtres.recherche.trim());
+  const mien = (ecrit) => ecrit.user_id === user?.id || coecrits.has(`${support}-${ecrit.id}`);
   return (ecrits || [])
-    .filter((ecrit) => ecrit.is_public !== false || user?.is_admin || ecrit.user_id === user?.id)
-    .filter((ecrit) => !filtres.mesEcrits || ecrit.user_id === user?.id)
+    .filter((ecrit) => ecrit.is_public !== false || user?.is_admin || mien(ecrit))
+    .filter((ecrit) => !filtres.mesEcrits || mien(ecrit))
     .filter((ecrit) => filtres.visibilite === 'tous' || (filtres.visibilite === 'prives') === (ecrit.is_public === false))
     .filter((ecrit) => filtres[categorie.filtre] === 'toutes' || (ecrit.categorie || categorie.defaut) === filtres[categorie.filtre])
-    .filter((ecrit) => correspond(query, [ecrit.title, ecrit.author, ecrit.description, liens.get(`${support}-${ecrit.id}`)]))
+    .filter((ecrit) => parTexte.has(ecrit.id) || correspond(query, [ecrit.title, ecrit.author, ecrit.description, liens.get(`${support}-${ecrit.id}`)]))
     .sort(TRIS[filtres.tri].compare)
     // Journaux « Monde » et livres « Textes officiels » toujours en tête, quel que soit le tri (dans l'ordre de ce tri)
     .sort((a, b) => Number(b.categorie === categorie.enTete) - Number(a.categorie === categorie.enTete));
@@ -121,6 +126,43 @@ export default function BibliothequePage() {
             .catch((error) => console.error('Error fetching liens:', error));
         return () => { annule = true; };
     }, []);
+
+    // Écrits dont l'utilisateur est co-auteur ("livre-12", "journal-3") : « Mes écrits » et écrits privés
+    const [coecrits, setCoecrits] = useState(() => new Set());
+    useEffect(() => {
+        const moi = getSessionUser();
+        if (!moi) return undefined;
+        let annule = false;
+        getTousLesCoauteurs()
+            .then((data) => {
+                if (annule) return;
+                setCoecrits(new Set((Array.isArray(data) ? data : []).filter((c) => c.user_id === moi.id).map((c) => `${c.support}-${c.ecrit_id}`)));
+            })
+            .catch((error) => console.error('Error fetching coauteurs:', error));
+        return () => { annule = true; };
+    }, []);
+
+    // Recherche dans le texte des livres (Shard-API services/recherche_livres.py), dès 3 lettres, après une courte pause
+    const rechercheTexte = filtres.recherche.trim();
+    const chercherTexte = normalize(rechercheTexte).replace(/\s/g, '').length >= 3 && ['tous', 'livres'].includes(filtres.afficher);
+    const [texte, setTexte] = useState({ q: '', livres: [], total: 0, chargement: false });
+    useEffect(() => {
+        if (!chercherTexte) return undefined;
+        const controleur = new AbortController();
+        const minuteur = setTimeout(() => {
+            setTexte((precedent) => ({ ...precedent, chargement: true }));
+            rechercherDansLesLivres(rechercheTexte, { signal: controleur.signal })
+                .then((data) => setTexte({ q: rechercheTexte, livres: Array.isArray(data?.livres) ? data.livres : [], total: data?.total ?? 0, chargement: false }))
+                .catch((error) => {
+                    if (error.name === 'AbortError') return;
+                    console.error('Error searching livres:', error);
+                    setTexte({ q: rechercheTexte, livres: [], total: 0, chargement: false });
+                });
+        }, 350);
+        return () => { clearTimeout(minuteur); controleur.abort(); };
+    }, [rechercheTexte, chercherTexte]);
+    // Résultats de la recherche en cours seulement (une réponse plus ancienne n'est pas montrée)
+    const passages = chercherTexte && texte.q === rechercheTexte ? texte.livres : [];
 
     // Salons du serveur (taverne, rumeurs, diplomatie) : ceux qui ne sont pas encore reliés, pour les administrateurs seulement
     const [salons, setSalons] = useState([]);
@@ -221,8 +263,11 @@ export default function BibliothequePage() {
     // Pendant le chargement : la dernière liste gardée dans le navigateur
     const sourceJournaux = loadingJournaux ? storageJournaux : journaux;
     const sourceLivres = loadingLivres ? storageLivres : livres;
-    const journauxFiltres = filtrerEcrits(sourceJournaux, 'journal', filtres, user, liens);
-    const livresFiltres = filtrerEcrits(sourceLivres, 'livre', filtres, user, liens);
+    const journauxFiltres = filtrerEcrits(sourceJournaux, 'journal', filtres, user, liens, { coecrits });
+    const livresFiltres = filtrerEcrits(sourceLivres, 'livre', filtres, user, liens, { coecrits, parTexte: new Set(passages.map((resultat) => resultat.livre.id)) });
+    // Passages des livres affichés par les autres filtres (catégorie, « mes écrits », visibilité)
+    const idsLivresFiltres = new Set(livresFiltres.map((livre) => livre.id));
+    const passagesFiltres = passages.filter((resultat) => idsLivresFiltres.has(resultat.livre.id));
     // Les salons ne sont pas des écrits : ni auteur, ni visibilité, ni catégorie ; seule la recherche les filtre
     const salonsFiltres = salons
         .filter((salon) => salon.disponible || user?.is_admin)
@@ -266,7 +311,7 @@ export default function BibliothequePage() {
                         filtres={filtres}
                         defauts={FILTRES_DEFAUT}
                         onChange={changerFiltres}
-                        recherche={{ placeholder: "Titre, auteur, civilisation, religion, guerre, personnage…", label: "Rechercher dans la bibliothèque" }}
+                        recherche={{ placeholder: "Titre, auteur, lieu, personnage, texte des livres…", label: "Rechercher dans la bibliothèque" }}
                         selects={[
                             { name: 'afficher', label: 'Afficher', options: AFFICHER },
                             // Journaux et livres affichés ensemble : un filtre de catégorie pour chacun
@@ -348,6 +393,9 @@ export default function BibliothequePage() {
                                     ))}
                                 </div>
                             )}
+                            {chercherTexte && (passagesFiltres.length > 0 || (texte.chargement && passages.length === 0)) ? (
+                                <PassagesLivres resultats={passagesFiltres} recherche={rechercheTexte} chargement={texte.chargement} />
+                            ) : null}
                         </>
                     ) : null}
 

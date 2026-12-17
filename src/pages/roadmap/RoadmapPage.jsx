@@ -83,30 +83,6 @@ const SECTIONS = [
                 texte: "Suivre une civilisation, une guerre ou une maison sans en être membre, et choisir quelles notifications recevoir, sur le site ou sur Discord.",
             },
             {
-                titre: "Recherche dans le texte des livres",
-                categorie: "bibliotheque",
-                icon: "fa-solid fa-magnifying-glass",
-                texte: "Retrouver un passage, pas seulement un titre : la recherche de la bibliothèque parcourt aussi les chapitres et mène au bon endroit.",
-            },
-            {
-                titre: "Chapitres à réordonner",
-                categorie: "bibliotheque",
-                icon: "fa-solid fa-list-ol",
-                texte: "Changer l'ordre des chapitres d'un livre en les faisant glisser.",
-            },
-            {
-                titre: "Marque-page",
-                categorie: "bibliotheque",
-                icon: "fa-solid fa-bookmark",
-                texte: "Reprendre un livre là où on s'était arrêté, sans même avoir besoin d'un compte.",
-            },
-            {
-                titre: "Co-auteurs",
-                categorie: "bibliotheque",
-                icon: "fa-solid fa-user-group",
-                texte: "Écrire un livre à plusieurs, ou tenir un journal à plusieurs plumes.",
-            },
-            {
                 titre: "Publication à une date RP",
                 categorie: "bibliotheque",
                 icon: "fa-solid fa-hourglass-half",
@@ -176,7 +152,7 @@ const SECTIONS = [
                 titre: "L'atelier de l'auteur",
                 categorie: "bibliotheque",
                 icon: "fa-solid fa-pen-nib",
-                texte: "Le tableau de bord de vos écrits : publics ou privés, journaux sans salon, liens à compléter, et plus tard les brouillons et les co-auteurs.",
+                texte: "Le tableau de bord de vos écrits : publics ou privés, journaux sans salon, liens à compléter, co-auteurs, et plus tard les brouillons.",
             },
             {
                 titre: "Archives d'une civilisation",
@@ -285,6 +261,43 @@ const SECTIONS = [
                     "Le nom, la description, la date de fondation, la visibilité… mais aussi la devise et l'hymne du gouvernement, et les frontières ou les zones tracées sur la carte.",
                     "Les retouches faites d'affilée par la même personne sont regroupées en une seule ligne.",
                     "L'historique d'une fiche privée reste réservé à ses membres et à la modération.",
+                ],
+            },
+            {
+                titre: "Recherche dans le texte des livres",
+                categorie: "bibliotheque",
+                icon: "fa-solid fa-magnifying-glass",
+                texte: "Retrouver un passage, pas seulement un titre : la recherche de la bibliothèque parcourt aussi les chapitres et mène au bon endroit.",
+                details: [
+                    "Sans se soucier des accents ni des majuscules : « eglise » trouve « Église ».",
+                    "Chaque passage trouvé s'affiche avec un extrait ; un clic ouvre le livre au bon chapitre, les mots cherchés surlignés.",
+                    "Plusieurs mots : seuls les chapitres qui les contiennent tous sont retenus.",
+                ],
+            },
+            {
+                titre: "Chapitres à réordonner",
+                categorie: "bibliotheque",
+                icon: "fa-solid fa-list-ol",
+                texte: "Bouton « Réordonner » de la fiche d'un livre : faites glisser les chapitres, ou déplacez-les avec les flèches sur téléphone, puis enregistrez.",
+            },
+            {
+                titre: "Marque-page",
+                categorie: "bibliotheque",
+                icon: "fa-solid fa-bookmark",
+                texte: "Reprendre un livre là où on s'était arrêté, sans même avoir besoin d'un compte : « Reprendre au chapitre IV ».",
+                details: [
+                    "Le marque-page est gardé dans votre navigateur ; il suit le chapitre que vous lisez et se retire d'un clic.",
+                ],
+            },
+            {
+                titre: "Co-auteurs",
+                categorie: "bibliotheque",
+                icon: "fa-solid fa-user-group",
+                texte: "Écrire un livre à plusieurs, ou tenir un journal à plusieurs plumes : l'auteur ajoute ses co-auteurs depuis la fiche de l'écrit.",
+                details: [
+                    "Un co-auteur modifie l'écrit, ses chapitres et ses liens comme l'auteur ; seul l'auteur le supprime et choisit les co-auteurs.",
+                    "Le co-auteur est prévenu par une notification et peut se retirer quand il veut.",
+                    "Un écrit privé est visible de ses co-auteurs, et figure dans leurs « Mes écrits ».",
                 ],
             },
         ],

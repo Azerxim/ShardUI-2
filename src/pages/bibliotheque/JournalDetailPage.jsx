@@ -15,18 +15,20 @@ import InfoLine from '@/components/ui/InfoLine';
 import MarkdownTextEditor from '@/components/ui/MarkdownTextEditor';
 import DynamicModal from '@/components/modals/DynamicModal';
 import LivreLiensSection from '@/components/bibliotheque/LivreLiensSection';
+import CoauteursSection from '@/components/bibliotheque/CoauteursSection';
 import { MessageGroup, Pagination } from '@/components/bibliotheque/MessagesDiscord';
 import { InvitationDiscord, SignatureModal } from '@/components/bibliotheque/SignaturePersonnage';
 import { useSignatures } from '@/utils/signaturesPersonnages';
 import { PER_PAGE_OPTIONS, PER_PAGE_STORAGE_KEY, dayKey, formatDate, formatDateCourte, formatDay, formatTime, groupMessages, readPerPage } from '@/utils/messagesDiscord';
 
-import { checkUserID } from "@/services/authorisation";
+import { getSessionUser } from '@/services/session';
 import { showModal } from '@/utils/showModal';
 import { couleurFiche, metalSur } from '@/utils/couleurFiche';
 import { journalModal } from '@/config/modals/journal';
 import { categorieJournal } from '@/config/journaux';
 import { dateRp } from '@/config/chroniques';
 import {
+  getCoauteurs,
   getJournalById,
   getJournalContentById,
   getPersonnagesOfJournal
@@ -67,7 +69,13 @@ export default function JournalDetailPage() {
   const navigate = useNavigate();
   const [journal, setJournal] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [auth, setAuth] = useState(false);
+  // Droits : auteur ou administrateur (tout), co-auteur (modifier et lier, pas supprimer ni choisir les co-auteurs) ;
+  // mêmes règles que l'API (crud._check_journal_rights, services/coauteurs.py)
+  const [coauteur, setCoauteur] = useState(false);
+  const user = getSessionUser();
+  const estAuteur = Boolean(journal && user && (user.is_admin || (journal.user_id != null && journal.user_id === user.id)));
+  const auth = estAuteur || coauteur;
+  const modaleJournal = useMemo(() => ({ ...journalModal, is_activate: { ...journalModal.is_activate, delete: estAuteur } }), [estAuteur]);
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(readPerPage);
 
@@ -136,7 +144,6 @@ export default function JournalDetailPage() {
       .then((data) => {
         if (cancelled) return;
         setJournal(data.journal ?? null);
-        checkUserID(data.journal?.user_id, setAuth);
       })
       .catch((error) => {
         console.error('Error fetching journal:', error);
@@ -145,6 +152,14 @@ export default function JournalDetailPage() {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+
+    // Un co-auteur voit aussi le journal privé (la section des co-auteurs n'est pas affichée tant qu'il est masqué)
+    getCoauteurs('journal', id)
+      .then((liste) => {
+        const moi = getSessionUser();
+        if (!cancelled) setCoauteur(Boolean(moi && Array.isArray(liste) && liste.some((c) => c.user_id === moi.id)));
+      })
+      .catch(() => { if (!cancelled) setCoauteur(false); });
 
     getJournalContentById(id)
       .then((data) => {
@@ -221,7 +236,7 @@ export default function JournalDetailPage() {
   const btnReturn = { text: 'Retour à la bibliothèque', icon: "fas fa-arrow-left", class: "btn-ghost bg-base-200 hover:bg-base-300", link: '/bibliotheque' };
 
   const FctModify = [
-    { id: 0, title: 'Modifier', icon: "fas fa-pen", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: auth, function: () => showModal(journalModal, "edit") }
+    { id: 0, title: 'Modifier', icon: "fas fa-pen", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: auth, function: () => showModal(modaleJournal, "edit") }
   ];
 
   const FctMessages = [
@@ -349,6 +364,7 @@ export default function JournalDetailPage() {
             {published ? <InfoLine icon="fa-solid fa-calendar">Publié le {published}</InfoLine> : null}
             <InfoLine icon={categorieJournal(journal.categorie).icon}>Catégorie : <strong>{categorieJournal(journal.categorie).label}</strong></InfoLine>
             {journal.uid ? <InfoLine icon="fa-brands fa-discord">{journal.salon_cree === false ? "Alimenté par un salon Discord existant, lié au site" : "Alimenté par un salon Discord"}</InfoLine> : null}
+            <CoauteursSection ecrit={journal} support="journal" gestion={estAuteur} onCoauteurs={(liste) => setCoauteur(Boolean(user && liste.some((c) => c.user_id === user.id)))} />
             <LivreLiensSection ecrit={journal} support="journal" auth={auth} />
           </div>
         </aside>
@@ -370,7 +386,7 @@ export default function JournalDetailPage() {
             </>
           ) : BodyHTML}
 
-          <DynamicModal config={journalModal} mode="edit" onSubmit={(data) => { if (data.journal) setJournal(data.journal); }} onDelete={() => navigate('/bibliotheque')} />
+          <DynamicModal config={modaleJournal} mode="edit" onSubmit={(data) => { if (data.journal) setJournal(data.journal); }} onDelete={() => navigate('/bibliotheque')} />
 
           <SignatureModal signatures={signatures} lieu="ce journal" />
         </div>

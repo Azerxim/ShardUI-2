@@ -879,6 +879,35 @@ export const lierJournal = (journalId, type, id) => apiRequest("POST", "/bibliot
 export const delierJournal = (lienId) => apiRequest("DELETE", `/bibliotheque/journaux/liens/${lienId}`);
 
 
+//_______________________________TEXTE DES LIVRES________________________________
+
+// Recherche sans accents ni casse dans les chapitres (livres privés : auteur, co-auteurs et administrateurs) :
+// { q, mots, total, livres: [{ livre, occurrences, nombre_passages, passages: [{ contenu_id, numero, chapitre, extrait, surlignes }] }] }
+export async function rechercherDansLesLivres(q, { signal } = {}) {
+  const response = await fetch(`${apiURL}/bibliotheque/livres/recherche?q=${encodeURIComponent(q)}`, { headers: userHeaders(), signal });
+  if (!response.ok) throw Object.assign(new Error(`Erreur ${response.status}`), { status: response.status });
+  return response.json();
+}
+
+// ids : tous les chapitres du livre dans le nouvel ordre ; { contents } = chapitres réordonnés
+export const reordonnerChapitres = (livreId, ids) => apiRequest("PUT", `/bibliotheque/livres/${livreId}/chapitres/ordre`, { ids });
+
+
+//_______________________________CO-AUTEURS_____________________________________
+
+// support : "livre" ou "journal" ; [{ id, user_id, username, full_name, image_url }]
+export const getCoauteurs = (support, ecritId) => publicGet(`/bibliotheque/coauteurs/${support}/${ecritId}`);
+
+// [{ support, ecrit_id, user_id }] (bibliothèque : « Mes écrits », écrits privés)
+export const getTousLesCoauteurs = () => publicGet("/bibliotheque/coauteurs/list");
+
+// L'auteur de l'écrit ou un administrateur ; username : nom d'utilisateur du site
+export const ajouterCoauteur = (support, ecritId, username) => apiRequest("POST", "/bibliotheque/coauteurs", { support, ecrit_id: ecritId, username });
+
+// L'auteur, un administrateur ou le co-auteur lui-même
+export const retirerCoauteur = (coauteurId) => apiRequest("DELETE", `/bibliotheque/coauteurs/${coauteurId}`);
+
+
 //_______________________________MARCHÉS ET FOIRES______________________________
 
 // Villes publiques : { jours: [{ cartographie_id, jours (0 = lundi), horaires }], foires: [foire à venir ou en cours] }
