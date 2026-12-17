@@ -14,7 +14,7 @@ import BarreFiltres from "@/components/ui/BarreFiltres";
 import { correspond, normalize, parDate, parTitre, useFiltresMemorises } from "@/utils/filtres";
 
 import { showModalID } from "@/utils/showModal";
-import { libellePersonnage, personnagesChoisissables } from "@/utils/personnages";
+import { optionsPersonnages, personnagesChoisissables } from "@/utils/personnages";
 import { requireLogin } from "@/utils/requireLogin";
 import { isModerateur, managedEntities } from "@/utils/conflits";
 import { alerteErreur } from "@/utils/alerteErreur";
@@ -113,7 +113,7 @@ export default function ActionsSecretesPage() {
         ]).then(([personnages, civilisations, religions, listeGuerres, listeParties]) => {
             setAuteurs({
                 // Ses personnages ; tous ceux du site pour un administrateur
-                personnages: (Array.isArray(personnages) ? personnages : []).map((fiche) => ({ id: fiche.personnage.id, name: libellePersonnage(fiche, user) })),
+                personnages: Array.isArray(personnages) ? personnages : [],
                 civilisations: managedEntities(civilisations, "civilisation"),
                 religions: managedEntities(religions, "religion"),
             });
@@ -142,9 +142,11 @@ export default function ActionsSecretesPage() {
     const affichees = filtrerActions(autres, filtres, guerreFiltre);
 
     const optionsAuteur = [
-        ...auteurs.personnages.map((p) => ({ value: `personnage:${p.id}`, label: `Personnage · ${p.name}` })),
-        ...auteurs.civilisations.map((c) => ({ value: `civilisation:${c.id}`, label: `Civilisation · ${c.title}` })),
-        ...auteurs.religions.map((r) => ({ value: `religion:${r.id}`, label: `Religion · ${r.title}` })),
+        // Un groupe par civilisation pour les personnages (les siens en tête), puis les civilisations et religions dirigées
+        ...optionsPersonnages(auteurs.personnages, user, (fiche) => `personnage:${fiche.personnage.id}`)
+            .map((option) => ({ ...option, groupe: option.groupe.startsWith("Mes personnages") ? option.groupe : `Personnages · ${option.groupe}` })),
+        ...auteurs.civilisations.map((c) => ({ value: `civilisation:${c.id}`, label: c.title, groupe: "Civilisations dirigées" })),
+        ...auteurs.religions.map((r) => ({ value: `religion:${r.id}`, label: r.title, groupe: "Religions dirigées" })),
     ];
 
     const fields = [

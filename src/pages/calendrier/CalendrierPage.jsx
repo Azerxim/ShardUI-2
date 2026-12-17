@@ -14,7 +14,7 @@ import { showModalID } from "@/utils/showModal";
 import { requireLogin } from "@/utils/requireLogin";
 import { isModerateur, managedEntities, runAction } from "@/utils/conflits";
 import { getSessionUser } from "@/services/session";
-import { libellePersonnage, personnagesChoisissables } from "@/utils/personnages";
+import { inputOptionsPersonnages, personnagesChoisissables } from "@/utils/personnages";
 import {
     FOIRE, JOURS_COURTS, ORGANISATEURS, TYPES_EVENEMENTS, debutDuMois, horaireEvenement, isoJour, isoMois, joursCouverts,
     moisVoisin, semainesDuMois, titreMois, typeEvenement, valeurDateHeure,
@@ -333,8 +333,9 @@ export default function CalendrierPage() {
                 title: `S'inscrire à « ${evenement.title} »`,
                 text: "Sous quels traits y participez-vous ?",
                 input: "select",
-                // Map : un objet rangerait les identifiants numériques avant « Moi-même »
-                inputOptions: new Map([["", `Moi-même (${nom(user)})`], ...personnages.map((fiche) => [String(fiche.personnage.id), libellePersonnage(fiche, user)])]),
+                // Map : un objet rangerait les identifiants numériques avant « Moi-même » ; personnages rangés par
+                // civilisation, les siens en tête
+                inputOptions: inputOptionsPersonnages(personnages, user, [["", `Moi-même (${nom(user)})`]]),
                 inputValue: String(evenement.inscrits.find((inscrit) => inscrit.user?.id === user.id)?.personnage?.id ?? ""),
                 showCancelButton: true,
                 confirmButtonText: "M'inscrire",

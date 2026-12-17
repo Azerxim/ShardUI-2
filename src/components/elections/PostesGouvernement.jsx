@@ -8,7 +8,7 @@ import { showModalID } from '@/utils/showModal';
 import { runAction } from '@/utils/conflits';
 import { createPoste, deletePoste, getPostes, getTitulairesPossibles, updatePoste } from '@/services/api';
 import { getSessionUser } from '@/services/session';
-import { libellePersonnage, personnagesChoisissables } from '@/utils/personnages';
+import { optionsPersonnages, personnagesChoisissables } from '@/utils/personnages';
 
 // ===== Postes du gouvernement =====
 // D'une civilisation ou de l'une de ses villes (Shard-API crud_elections) : « Roi », « Bourgmestre »…, chacun occupé
@@ -22,7 +22,8 @@ const posteFields = (residents, entityType, user) => [
     { name: 'title', label: 'Poste', type: 'text', required: true, placeholder: entityType === 'ville' ? 'Bourgmestre, prévôt, gouverneur…' : 'Roi, chancelier, grand trésorier…' },
     {
         name: 'personnage_id', label: 'Titulaire', type: 'select', placeholder: 'Vacant',
-        options: residents.map((fiche) => ({ value: fiche.personnage.id, label: libellePersonnage(fiche, user) })),
+        // Par civilisation de résidence, ses propres personnages en tête
+        options: optionsPersonnages(residents, user),
         empty: 'Aucun personnage ne réside dans la civilisation ni dans celles qu\'elle dirige : le poste restera vacant.',
         help: user?.is_admin ? 'Administrateur : tous les personnages du site vous sont proposés.' : 'Un personnage qui réside dans la civilisation ou dans une civilisation qu\'elle dirige.',
     },

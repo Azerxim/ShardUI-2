@@ -3,10 +3,12 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 // Boutons d'action d'un titre. Sur mobile, le libellé est masqué : aria-label et title gardent le bouton compréhensible.
 export default function TitleButtons({ classes = 'flex flex-row gap-2 items-center', style = { fontSize: '0.9rem' }, fonctions = [] }) {
     const User = JSON.parse(localStorage.getItem('user'));
+    // Un bouton s'affiche à un compte connecté qui en a le droit, ou à tous s'il ne demande pas d'être connecté
+    const visible = (func) => (User && func.authorisation) || !func.connected;
     return (
-        <div className={`${fonctions.length === 0 || (User && fonctions.some(func => func.authorisation)) ? 'flex' : 'hidden'} ${classes}`} style={{ ...style }}>
+        <div className={`${fonctions.length === 0 || fonctions.some(visible) ? 'flex' : 'hidden'} ${classes}`} style={{ ...style }}>
             {fonctions.map((func) => {
-                if (!((User && func.authorisation) || !func.connected)) return null;
+                if (!visible(func)) return null;
 
                 const label = func.title || func.tooltip?.text || undefined;
                 const props = {

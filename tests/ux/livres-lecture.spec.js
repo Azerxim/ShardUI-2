@@ -197,3 +197,20 @@ test("co-auteur d'un journal : il le modifie, seul l'auteur le supprime", async 
   expect((await requete("DELETE", `/bibliotheque/journaux/delete/${journalId}?supprimer_salon=false`, auteur.token)).status).toBe(200);
   expect((await apiGet("/bibliotheque/coauteurs/list")).some((c) => c.support === "journal" && c.ecrit_id === journalId)).toBe(false);
 });
+
+test("étagère : un livre tourné de face s'ouvre d'un clic sur sa couverture", async ({ page }) => {
+  await blockExternalRequests(page);
+  await page.goto("/bibliotheque");
+  const lien = page.locator(`a.livre-3d-lien[aria-label^="Annales ${suffixe}"]`);
+  await lien.scrollIntoViewIfNeeded();
+  const dos = await lien.boundingBox();
+  await page.mouse.move(dos.x + dos.width / 2, dos.y + dos.height / 2);
+  // Couverture tournée, gardée dans l'écran (premier livre de sa rangée) : clic sur son bord gauche, hors du dos
+  const couverture = lien.locator("xpath=..").locator(".livre-couverture");
+  await expect.poll(async () => (await couverture.boundingBox())?.width ?? 0).toBeGreaterThan(dos.width * 2);
+  await page.waitForTimeout(700);
+  const zone = await couverture.boundingBox();
+  expect(zone.x).toBeGreaterThanOrEqual(0);
+  await page.mouse.click(zone.x + zone.width * 0.15, zone.y + zone.height / 2);
+  await expect(page).toHaveURL(new RegExp(`/bibliotheque/livre/${livreId}$`));
+});

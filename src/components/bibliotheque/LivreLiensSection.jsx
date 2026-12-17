@@ -8,6 +8,7 @@ import { delierJournal, delierLivre, getAlliances, getCivilisations, getCommerce
 import { getSessionUser } from '@/services/session';
 import { isModerateur, managedEntities, runAction, toOptions } from '@/utils/conflits';
 import { showModalID } from '@/utils/showModal';
+import { optionsPersonnages } from '@/utils/personnages';
 
 // ===== Liens d'un livre ou d'un journal =====
 // Civilisations, religions, commerces, alliances et personnages liés à l'écrit (Shard-API crud_livres).
@@ -50,10 +51,8 @@ async function chargerChoix(user) {
         commerce: toOptions(user.is_admin ? tous(commerces, 'commerce') : managedEntities(commerces, 'commerce')),
         alliance: toOptions(alliancesGerees),
         guerre: toOptions(guerresGerees),
-        // Personnages d'autres joueurs (administrateur) : le nom du joueur les distingue
-        personnage: (Array.isArray(personnages) ? personnages : [])
-            .map(({ personnage, joueur }) => ({ value: personnage.id, label: user.is_admin && joueur && joueur.id !== user.id ? `${personnage.name} (${joueur.full_name || joueur.username})` : personnage.name }))
-            .sort((a, b) => a.label.localeCompare(b.label)),
+        // Par civilisation, ses propres personnages en tête ; pour un administrateur, le joueur des autres est nommé
+        personnage: optionsPersonnages(personnages, user),
     };
 }
 

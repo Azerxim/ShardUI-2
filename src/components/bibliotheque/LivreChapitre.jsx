@@ -8,10 +8,12 @@ import { livreContentLocalModal } from '@/config/modals/livre-content-local';
 import { getApiURL } from "@/services/api";
 import { describeApiError } from "@/utils/apiError";
 import { alerteErreur } from "@/utils/alerteErreur";
+import { BoutonCiter, MentionsChroniques } from '@/components/chroniques/Citations';
 
 // Chapitre d'un livre : titre numéroté et contenu Markdown, modifiable directement par les ayants droit.
+// citations : faits des chroniques qui citent ce chapitre ; onCiter (modérateurs RP) : citer ce chapitre.
 // updateLivreContent reçoit { content: chapitre } (même format que la réponse de l'API), deleteLivreContent le chapitre.
-export default function LivreChapitre({ content, index = 0, authorisation = false, updateLivreContent = () => { }, deleteLivreContent = () => { } }) {
+export default function LivreChapitre({ content, index = 0, authorisation = false, citations = [], onCiter = null, updateLivreContent = () => { }, deleteLivreContent = () => { } }) {
     const saveContent = async (chapitre) => {
         const config = livreContentLocalModal;
         const api = config.api.update;
@@ -58,6 +60,13 @@ export default function LivreChapitre({ content, index = 0, authorisation = fals
             </div>
 
             <MarkdownTextEditor value={content.content} authorisation={authorisation} onChange={updateContent} />
+
+            {citations.length || onCiter ? (
+                <div className="flex flex-wrap items-center gap-2 justify-between">
+                    <MentionsChroniques citations={citations} />
+                    {onCiter ? <BoutonCiter onClick={(e) => onCiter(content, e.currentTarget.closest('section'))} /> : null}
+                </div>
+            ) : null}
 
             {authorisation ? (
                 <DynamicModal

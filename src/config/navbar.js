@@ -15,6 +15,7 @@ export const DECOUVRIR = [
 
 // Bibliothèque : une seule page, dont l'ancre choisit ce qu'elle affiche (pages/bibliotheque/BibliothequePage.jsx)
 export const BIBLIOTHEQUE = [
+  { id: "fil", href: "/bibliotheque/fil", icon: "fa-solid fa-scroll", text: "Le fil du monde" },
   { id: "journaux", href: "/bibliotheque#journaux", icon: "fa-solid fa-newspaper", text: "Journaux" },
   { id: "livres", href: "/bibliotheque#livres", icon: "fa-solid fa-book-open", text: "Livres" },
   { id: "salons", href: "/bibliotheque#salons", icon: "fa-brands fa-discord", text: "Salons du serveur" },

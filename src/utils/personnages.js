@@ -53,6 +53,52 @@ export const libellePersonnage = (fiche, user) => {
     return joueur ? `${fiche.personnage.name} (${joueur})` : fiche.personnage.name;
 };
 
+// ===== Choix d'un personnage rangé par civilisation =====
+// Les personnages qu'on contrôle d'abord, puis ceux des autres joueurs (proposés à un administrateur) ; dans chaque
+// partie, un groupe par civilisation de résidence (ordre alphabétique, « Sans civilisation » à la fin), personnages par
+// nom. Les groupes des siens ne portent « Mes personnages » que si d'autres joueurs sont aussi proposés.
+const SANS_CIVILISATION = "Sans civilisation";
+const comparer = (a, b) => a.localeCompare(b, "fr", { sensitivity: "base" });
+
+export const controlePersonnage = (fiche, user) => Boolean(user && fiche?.personnage?.user_id === user.id);
+
+// [{ cle, label, fiches }]
+export function groupesPersonnages(fiches, user) {
+    const liste = asList(fiches).filter((fiche) => fiche?.personnage);
+    const melange = liste.some((fiche) => !controlePersonnage(fiche, user)) && liste.some((fiche) => controlePersonnage(fiche, user));
+    const groupes = [];
+    for (const miens of [true, false]) {
+        const partie = liste.filter((fiche) => controlePersonnage(fiche, user) === miens);
+        const parCivilisation = new Map();
+        for (const fiche of partie) {
+            const civilisation = fiche.civilisation?.title || null;
+            if (!parCivilisation.has(civilisation)) parCivilisation.set(civilisation, []);
+            parCivilisation.get(civilisation).push(fiche);
+        }
+        const civilisations = [...parCivilisation.keys()].sort((a, b) => (a === null) - (b === null) || comparer(a ?? "", b ?? ""));
+        for (const civilisation of civilisations) {
+            const nom = civilisation ?? SANS_CIVILISATION;
+            groupes.push({
+                cle: `${miens ? "miens" : "autres"}-${nom}`,
+                label: miens && melange ? `Mes personnages · ${nom}` : nom,
+                fiches: parCivilisation.get(civilisation).sort((a, b) => comparer(a.personnage.name ?? "", b.personnage.name ?? "")),
+            });
+        }
+    }
+    return groupes;
+}
+
+// Options d'un select de FormModal, rangées par groupe : [{ value, label, groupe }]
+export const optionsPersonnages = (fiches, user, valeur = (fiche) => fiche.personnage.id) => groupesPersonnages(fiches, user)
+    .flatMap((groupe) => groupe.fiches.map((fiche) => ({ value: valeur(fiche), label: libellePersonnage(fiche, user), groupe: groupe.label })));
+
+// inputOptions d'une alerte SweetAlert2, un <optgroup> par groupe (Map imbriquées : l'ordre des identifiants est gardé) ;
+// avant : choix placés en tête, hors groupe ([[valeur, libellé]])
+export const inputOptionsPersonnages = (fiches, user, avant = []) => new Map([
+    ...avant,
+    ...groupesPersonnages(fiches, user).map((groupe) => [groupe.label, new Map(groupe.fiches.map((fiche) => [String(fiche.personnage.id), libellePersonnage(fiche, user)]))]),
+]);
+
 // Civilisations, villes et quartiers proposés dans le formulaire, et religions pour la foi
 export const loadLieux = () => Promise.all([
     getCivilisations().catch(() => []),

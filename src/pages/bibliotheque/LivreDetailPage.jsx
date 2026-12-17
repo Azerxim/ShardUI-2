@@ -19,7 +19,7 @@ import DynamicModal from '@/components/modals/DynamicModal';
 
 import { checkMemberAuth } from "@/services/authorisation";
 import { getSessionUser } from '@/services/session';
-import { showModal } from '@/utils/showModal';
+import { showModal, showModalID } from '@/utils/showModal';
 import { getContrastTextColor } from '@/utils/contrastColor';
 import { couleurValide } from '@/utils/couleurFiche';
 import { livreModal } from '@/config/modals/livre';
@@ -37,11 +37,16 @@ import { lireMarquePage, poserMarquePage, retirerMarquePage } from '@/utils/marq
 import { effacerSurlignage, surligner } from '@/utils/surlignage';
 import { romain } from '@/utils/romain';
 import EtatVide from '@/components/ui/EtatVide';
+import { dateRp } from '@/config/chroniques';
+import { MODES_LECTURE, choisirModeLecture, modeLecture, visibiliteEcrit } from '@/config/ecrits';
+import { isModerateur } from '@/utils/conflits';
+import { CitationModal } from '@/components/chroniques/Citations';
+import LivreEnJeu, { LIVRE_EN_JEU_ID } from '@/components/bibliotheque/LivreEnJeu';
+import { selectionDans, useCitations } from '@/utils/citations';
 
 const DEFAULT_COVER_COLOR = "#cd9f5a";
 const WORDS_PER_MINUTE = 230;
 
-const formatDate = (date) => date ? new Date(date).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }) : null;
 const countWords = (text) => (text || "").split(/\s+/).filter(Boolean).length;
 
 // Couverture dessinée aux couleurs du livre
@@ -69,7 +74,8 @@ const allerAuChapitre = (chapitreId, behavior = 'smooth') => {
 
 // Table des chapitres (charte « Chancellerie ») : une ligne par chapitre, qui mène à son texte dans la lecture ;
 // marquePage : id du chapitre marqué (icône)
-function TableChapitres({ chapitres, marquePage = null }) {
+// lienChapitre(index) : adresse de la page du chapitre (lecture chapitre par chapitre), sinon son ancre dans la lecture
+function TableChapitres({ chapitres, marquePage = null, lienChapitre = null }) {
     return (
         <ol className="flex flex-col w-full">
             {chapitres.map((chapitre, index) => {
@@ -78,11 +84,12 @@ function TableChapitres({ chapitres, marquePage = null }) {
                 return (
                     <li key={chapitre.id ?? index}>
                         <a
-                            href={`#${ancre}`}
+                            href={lienChapitre ? lienChapitre(index) : `#${ancre}`}
                             className="grid grid-cols-[3rem_minmax(0,1fr)_auto] sm:grid-cols-[3rem_minmax(0,1fr)_7rem_5rem] items-center gap-x-4 ligne-fiche"
                             onClick={(e) => {
                                 e.preventDefault();
-                                allerAuChapitre(chapitre.id ?? index);
+                                if (lienChapitre) lienChapitre(index, true);
+                                else allerAuChapitre(chapitre.id ?? index);
                             }}
                         >
                             <span className="font-display text-xl opacity-70 text-center">{romain(index + 1)}</span>
@@ -145,8 +152,44 @@ function OrdreChapitres({ chapitres, onChange }) {
     );
 }
 
+// Lecture chapitre par chapitre : précédent, choix du chapitre, suivant (les flèches du clavier font de même)
+function NavigationChapitres({ chapitres, index, ouvrir, bas = false }) {
+    const precedent = index > 0 ? chapitres[index - 1] : null;
+    const suivant = index < chapitres.length - 1 ? chapitres[index + 1] : null;
+    return (
+        <nav aria-label={bas ? 'Chapitres (bas de page)' : 'Chapitres'} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 w-full">
+            <span>
+                {precedent ? (
+                    <button type="button" className="btn btn-sm btn-ghost bg-base-200 max-w-full" onClick={() => ouvrir(index - 1)} title={precedent.chapitre}>
+                        <FontAwesomeIcon icon="fa-solid fa-arrow-left" />
+                        <span className="truncate">Précédent{bas ? ` · ${precedent.chapitre}` : ''}</span>
+                    </button>
+                ) : null}
+            </span>
+            {bas ? <span className="text-sm opacity-70 tabular-nums">{index + 1} / {chapitres.length}</span> : (
+                <select
+                    className="select select-sm select-bordered max-w-[14rem] sm:max-w-xs"
+                    aria-label="Aller au chapitre"
+                    value={index}
+                    onChange={(e) => ouvrir(Number(e.target.value))}
+                >
+                    {chapitres.map((chapitre, i) => <option key={chapitre.id} value={i}>{romain(i + 1)} · {chapitre.chapitre}</option>)}
+                </select>
+            )}
+            <span className="justify-self-end">
+                {suivant ? (
+                    <button type="button" className="btn btn-sm btn-primary max-w-full" onClick={() => ouvrir(index + 1)} title={suivant.chapitre}>
+                        <span className="truncate">Suivant{bas ? ` · ${suivant.chapitre}` : ''}</span>
+                        <FontAwesomeIcon icon="fa-solid fa-arrow-right" />
+                    </button>
+                ) : bas ? <span className="text-sm opacity-70">Fin du livre</span> : null}
+            </span>
+        </nav>
+    );
+}
+
 export default function LivreDetailPage() {
-    const { id } = useParams();
+    const { id, numero } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
     const [livre, setLivre] = useState(null);
@@ -173,6 +216,15 @@ export default function LivreDetailPage() {
     // Arrivée depuis la recherche de la bibliothèque : ?q=mots#chapitre-12
     const recherche = new URLSearchParams(location.search).get('q') || '';
     const [occurrences, setOccurrences] = useState(null);
+    // Lecture : tout le livre à la suite, ou chapitre par chapitre (/chapitre/:numero). Par défaut celle du livre
+    // (paramètres du livre), sinon le choix du lecteur dans ce navigateur (config/ecrits.js)
+    const [versionMode, setVersionMode] = useState(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const mode = useMemo(() => modeLecture(livre), [livre, versionMode]);
+    // Citations des chroniques (modérateurs RP : citer un chapitre)
+    const moderateur = isModerateur(user);
+    const { parCle: citationsParChapitre, recharger: rechargerCitations } = useCitations('livre', livre ? id : null);
+    const [citation, setCitation] = useState(null);
 
     usePageTitle(livre?.title);
 
@@ -212,6 +264,57 @@ export default function LivreDetailPage() {
 
     const livreCharge = Boolean(livre);
 
+    // Page d'un chapitre : son numéro dans l'ordre du livre (1 = premier)
+    const numeroChapitre = numero !== undefined ? Number(numero) : null;
+    const indexOuvert = numeroChapitre && Number.isInteger(numeroChapitre) && numeroChapitre >= 1 && numeroChapitre <= chapitres.length ? numeroChapitre - 1 : null;
+    const parChapitre = numero !== undefined;
+    const adresseChapitre = (index) => `/bibliotheque/livre/${id}/chapitre/${index + 1}${recherche ? `?q=${encodeURIComponent(recherche)}` : ''}`;
+    const ouvrirChapitre = (index) => navigate(adresseChapitre(index));
+    const lienChapitre = mode === 'chapitres' ? (index, aller = false) => (aller ? ouvrirChapitre(index) : adresseChapitre(index)) : null;
+
+    // Lecture chapitre par chapitre : une ancre de chapitre (#chapitre-12, depuis la recherche ou une citation) mène
+    // à la page de ce chapitre
+    useEffect(() => {
+        if (parChapitre || mode !== 'chapitres' || loadingChapitres) return;
+        const ancre = /^#chapitre-(\d+)$/.exec(location.hash);
+        const index = ancre ? chapitres.findIndex((chapitre) => String(chapitre.id) === ancre[1]) : -1;
+        if (index >= 0) navigate(`/bibliotheque/livre/${id}/chapitre/${index + 1}${location.search}`, { replace: true });
+    }, [parChapitre, mode, loadingChapitres, chapitres, location.hash, location.search, id, navigate]);
+
+    // Page d'un chapitre : marque-page posé à l'ouverture (on l'a choisi), haut de page
+    const chapitreOuvert = indexOuvert !== null ? chapitres[indexOuvert] : null;
+    useEffect(() => {
+        if (!chapitreOuvert) return;
+        poserMarquePage(id, chapitreOuvert);
+        if (!location.hash) lectureRef.current?.scrollIntoView({ block: 'start' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [id, chapitreOuvert?.id]);
+
+    // Page d'un chapitre : flèches gauche et droite du clavier pour le précédent et le suivant (hors saisie)
+    useEffect(() => {
+        if (indexOuvert === null) return undefined;
+        const touche = (e) => {
+            if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input, textarea, select, [contenteditable="true"], dialog')) return;
+            if (e.key === 'ArrowLeft' && indexOuvert > 0) ouvrirChapitre(indexOuvert - 1);
+            if (e.key === 'ArrowRight' && indexOuvert < chapitres.length - 1) ouvrirChapitre(indexOuvert + 1);
+        };
+        window.addEventListener('keydown', touche);
+        return () => window.removeEventListener('keydown', touche);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [indexOuvert, chapitres.length]);
+
+    const changerMode = (nouveau) => {
+        choisirModeLecture(livre, nouveau);
+        setVersionMode((n) => n + 1);
+        if (nouveau === 'continu' && parChapitre) navigate(`/bibliotheque/livre/${id}${chapitreOuvert ? `#chapitre-${chapitreOuvert.id}` : ''}`);
+    };
+
+    const citer = (chapitre, section) => setCitation((prev) => ({
+        support: 'livre', ecrit: livre, contenu_id: chapitre.id,
+        titre: `chapitre ${romain(chapitres.findIndex((c) => c.id === chapitre.id) + 1)}${chapitre.chapitre ? ` · ${chapitre.chapitre}` : ''}`,
+        extrait: selectionDans(section), n: (prev?.n ?? 0) + 1,
+    }));
+
     // Arrivée sur un chapitre (#chapitre-12, depuis la recherche ou une adresse partagée) et surlignage des mots cherchés
     useEffect(() => {
         if (!livreCharge || loadingChapitres || !chapitres.length) return undefined;
@@ -238,7 +341,7 @@ export default function LivreDetailPage() {
     // du lecteur (molette, toucher, clavier, clic) : la position que le navigateur restaure au rechargement, pendant
     // que la page se construit, n'est pas une lecture et écraserait le marque-page.
     useEffect(() => {
-        if (!livreCharge || loadingChapitres || ordre || !chapitres.length || typeof IntersectionObserver === 'undefined') return undefined;
+        if (!livreCharge || loadingChapitres || ordre || parChapitre || !chapitres.length || typeof IntersectionObserver === 'undefined') return undefined;
         const parId = new Map(chapitres.map((chapitre) => [`chapitre-${chapitre.id}`, chapitre]));
         let lecteurActif = false;
         const evenements = ['wheel', 'touchmove', 'keydown', 'pointerdown'];
@@ -277,7 +380,7 @@ export default function LivreDetailPage() {
             window.removeEventListener('scroll', finDePage);
             evenements.forEach((nom) => window.removeEventListener(nom, activer));
         };
-    }, [id, livreCharge, chapitres, loadingChapitres, ordre]);
+    }, [id, livreCharge, chapitres, loadingChapitres, ordre, parChapitre]);
 
     const enregistrerOrdre = async () => {
         setEnregistrement(true);
@@ -313,8 +416,11 @@ export default function LivreDetailPage() {
     const couleurCouverture = couleurValide(livre?.cover_color) ?? DEFAULT_COVER_COLOR;
     const btnReturn = { text: 'Retour à la bibliothèque', icon: "fas fa-arrow-left", class: "btn-ghost bg-base-200 hover:bg-base-300", link: '/bibliotheque' };
 
+    // Livre en jeu (commande Minecraft, import d'un livre écrit en jeu) et impression ou PDF : pour tous les lecteurs
     const FctModify = [
-        { id: 0, title: 'Modifier', icon: "fas fa-pen", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: auth, function: () => showModal(modaleLivre, "edit") }
+        { id: 0, title: 'Modifier', icon: "fas fa-pen", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: auth, function: () => showModal(modaleLivre, "edit") },
+        { id: 1, title: 'En jeu', icon: "fas fa-cube", class: "bg-base-200 hover:bg-base-300", connected: false, authorisation: true, tooltip: { text: "Donner ce livre dans Minecraft", position: "bottom" }, function: () => showModalID(LIVRE_EN_JEU_ID) },
+        { id: 2, title: 'Imprimer', icon: "fas fa-print", class: "bg-base-200 hover:bg-base-300", connected: false, authorisation: true, tooltip: { text: "Imprimer le livre ou l'enregistrer en PDF", position: "bottom" }, function: () => navigate(`/bibliotheque/livre/${id}/impression`) },
     ];
 
     const FctChapitres = ordre ? [] : [
@@ -328,7 +434,9 @@ export default function LivreDetailPage() {
 
     const words = chapitres.reduce((total, chapitre) => total + countWords(chapitre.content), 0);
     const readingMinutes = words > 0 ? Math.max(1, Math.round(words / WORDS_PER_MINUTE)) : 0;
-    const published = formatDate(livre?.published_date);
+    const published = dateRp(livre?.published_date);
+    const acces = livre?.acces ?? {};
+    const visibilite = visibiliteEcrit(livre);
 
     const BodyHTML = livre ? (
         <>
@@ -342,6 +450,30 @@ export default function LivreDetailPage() {
                 ariane={[{ label: "Bibliothèque", href: "/bibliotheque" }, { label: livre.title }]}
             />
             <SommaireFiche />
+
+            {acces.a_paraitre ? (
+                <div role="status" className="alert alert-warning w-full" data-testid="livre-a-paraitre">
+                    <FontAwesomeIcon icon="fa-solid fa-hourglass-half" />
+                    <span>
+                        <strong>Paraîtra le {published}.</strong> D'ici là, seuls ceux qui gèrent le livre le voient : il rejoindra
+                        la bibliothèque et les chroniques à cette date du monde.
+                    </span>
+                </div>
+            ) : null}
+            {visibilite !== 'public' ? (
+                <div role="status" className="alert w-full" data-testid="livre-visibilite">
+                    <FontAwesomeIcon icon={visibilite === 'reserve' ? 'fa-solid fa-key' : 'fa-solid fa-lock'} />
+                    <span>
+                        {visibilite === 'reserve' ? (
+                            acces.reserve_a?.length ? (
+                                <>Réservé aux membres de : {acces.reserve_a.map((entite, i) => (
+                                    <span key={`${entite.type}-${entite.id}`}>{i ? ', ' : ''}<a className="link font-semibold" href={`/${entite.type}/${entite.id}`}>{entite.title}</a></span>
+                                ))}.</>
+                            ) : "Réservé : liez le livre à une civilisation ou à une religion pour que ses membres le lisent."
+                        ) : "Privé : seuls ceux qui gèrent le livre le lisent."}
+                    </span>
+                </div>
+            ) : null}
 
             {/* Corps en deux colonnes, comme la maquette : présentation et table des chapitres à gauche ; chiffres clés et
                 « À propos » à droite (au-dessus sur téléphone). La lecture suit, sur toute la largeur. */}
@@ -379,7 +511,7 @@ export default function LivreDetailPage() {
                             {chapitreMarque ? (
                                 <div className="flex flex-wrap items-center gap-2 w-full bg-base-200 rounded-3xl px-4 py-2" data-testid="marque-page">
                                     <FontAwesomeIcon icon="fa-solid fa-bookmark" className="text-secondary" />
-                                    <button type="button" className="link link-hover font-semibold text-left" onClick={() => allerAuChapitre(chapitreMarque.id)}>
+                                    <button type="button" className="link link-hover font-semibold text-left" onClick={() => (mode === 'chapitres' ? ouvrirChapitre(indexMarque) : allerAuChapitre(chapitreMarque.id))}>
                                         Reprendre au chapitre {romain(indexMarque + 1)}{chapitreMarque.chapitre ? ` · ${chapitreMarque.chapitre}` : ''}
                                     </button>
                                     <button
@@ -393,7 +525,13 @@ export default function LivreDetailPage() {
                                     </button>
                                 </div>
                             ) : null}
-                            <TableChapitres chapitres={chapitres} marquePage={chapitreMarque?.id ?? null} />
+                            {mode === 'chapitres' && !chapitreMarque && !parChapitre ? (
+                                <button type="button" className="btn btn-primary self-start" onClick={() => ouvrirChapitre(0)}>
+                                    <FontAwesomeIcon icon="fa-solid fa-book-open-reader" />
+                                    Commencer la lecture
+                                </button>
+                            ) : null}
+                            <TableChapitres chapitres={chapitres} marquePage={chapitreMarque?.id ?? null} lienChapitre={lienChapitre} />
                         </>
                     )}
                 </div>
@@ -411,7 +549,8 @@ export default function LivreDetailPage() {
                             {livre.author ? <>Écrit par <strong>{livre.author}</strong></> : "Auteur inconnu"}
                         </InfoLine>
                         <InfoLine icon={categorieLivre(livre.categorie).icon}>Catégorie : <strong>{categorieLivre(livre.categorie).label}</strong></InfoLine>
-                        <InfoLine icon="fa-solid fa-calendar">{published ? `Publié le ${published}` : "Date de publication inconnue"}</InfoLine>
+                        <InfoLine icon="fa-solid fa-calendar">{published ? `${acces.a_paraitre ? 'Paraîtra' : 'Paru'} le ${published}` : "Date de parution inconnue"}</InfoLine>
+                        <InfoLine icon={MODES_LECTURE[livre.mode_lecture]?.icon ?? MODES_LECTURE.continu.icon}>Lecture proposée : <strong>{(MODES_LECTURE[livre.mode_lecture] ?? MODES_LECTURE.continu).label.toLowerCase()}</strong></InfoLine>
                         {livre.language ? <InfoLine icon="fa-solid fa-language">{livre.language}</InfoLine> : null}
                         <CoauteursSection ecrit={livre} support="livre" gestion={estAuteur} onCoauteurs={droitsParCoauteurs} />
                         <LivreLiensSection ecrit={livre} auth={auth} onLiens={droitsParLiens} />
@@ -420,9 +559,24 @@ export default function LivreDetailPage() {
             </div>
 
             {/* Lecture : le texte des chapitres, sur toute la largeur */}
-            {!loadingChapitres && chapitres.length > 0 ? (
-                <div className="fiche flex flex-col gap-4 w-full" ref={lectureRef}>
+            {!loadingChapitres && chapitres.length > 0 && (mode === 'continu' || parChapitre) ? (
+                <div className="fiche flex flex-col gap-4 w-full scroll-mt-24" ref={lectureRef}>
                     <TitleH2 text="Lecture" icon="fas fa-book-open-reader" />
+                    <div role="group" aria-label="Mode de lecture" className="join self-start">
+                        {Object.entries(MODES_LECTURE).map(([cle, config]) => (
+                            <button
+                                key={cle}
+                                type="button"
+                                aria-pressed={mode === cle}
+                                title={config.aide}
+                                className={`btn btn-sm join-item gap-2 ${mode === cle ? 'btn-secondary' : 'btn-ghost bg-base-200'}`}
+                                onClick={() => (cle === 'chapitres' && !parChapitre ? (changerMode(cle), ouvrirChapitre(chapitreMarque ? indexMarque : 0)) : changerMode(cle))}
+                            >
+                                <FontAwesomeIcon icon={config.icon} />
+                                {config.label}
+                            </button>
+                        ))}
+                    </div>
                     {recherche ? (
                         <div className="flex flex-wrap items-center gap-2 w-full bg-base-200 rounded-3xl px-4 py-2 text-sm" data-testid="recherche-livre">
                             <FontAwesomeIcon icon="fa-solid fa-magnifying-glass" className="opacity-70" />
@@ -436,12 +590,37 @@ export default function LivreDetailPage() {
                             </button>
                         </div>
                     ) : null}
-                    {chapitres.map((chapitre, index) => (
+                    {parChapitre ? (
+                        chapitreOuvert ? (
+                            <>
+                                <NavigationChapitres chapitres={chapitres} index={indexOuvert} ouvrir={ouvrirChapitre} />
+                                <LivreChapitre
+                                    key={chapitreOuvert.id}
+                                    index={indexOuvert}
+                                    content={chapitreOuvert}
+                                    authorisation={auth}
+                                    citations={citationsParChapitre.get(String(chapitreOuvert.id)) ?? []}
+                                    onCiter={moderateur ? citer : null}
+                                    updateLivreContent={updateChapitre}
+                                    deleteLivreContent={(chapitre) => { deleteChapitre(chapitre); navigate(`/bibliotheque/livre/${id}`); }}
+                                />
+                                <NavigationChapitres chapitres={chapitres} index={indexOuvert} ouvrir={ouvrirChapitre} bas />
+                            </>
+                        ) : (
+                            <EtatVide
+                                icon="fa-solid fa-bookmark"
+                                texte={`Ce livre n'a pas de chapitre ${numero}.`}
+                                action={{ label: 'Lire le premier chapitre', icon: 'fa-solid fa-book-open', onClick: () => ouvrirChapitre(0) }}
+                            />
+                        )
+                    ) : chapitres.map((chapitre, index) => (
                         <LivreChapitre
                             key={chapitre.id ?? index}
                             index={index}
                             content={chapitre}
                             authorisation={auth}
+                            citations={citationsParChapitre.get(String(chapitre.id)) ?? []}
+                            onCiter={moderateur ? citer : null}
                             updateLivreContent={updateChapitre}
                             deleteLivreContent={deleteChapitre}
                         />
@@ -467,6 +646,8 @@ export default function LivreDetailPage() {
 
                     <DynamicModal config={modaleLivre} mode="edit" onSubmit={updateLivre} onDelete={() => navigate('/bibliotheque')} />
                     <DynamicModal config={livreContentModal} mode="add" onSubmit={addChapitre} />
+                    {moderateur ? <CitationModal cible={citation} onCite={rechargerCitations} /> : null}
+                    {livre ? <LivreEnJeu livre={livre} chapitres={chapitres} gestion={auth} onChapitre={addChapitre} /> : null}
                 </div>
             </main>
         </>

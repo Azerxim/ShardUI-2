@@ -1,3 +1,4 @@
+import { VISIBILITES_ECRITS } from "@/config/ecrits";
 import Swal from "sweetalert2";
 
 import { getSessionUser } from "@/services/session";
@@ -189,17 +190,14 @@ export const journalModal = {
       param: false,
     },
     {
-      name: "is_public",
-      label: "Le journal est-il public ?",
-      description: "Un journal privé n'est visible que par son auteur et les administrateurs.",
-      placeholder: "",
-      type: "radio",
-      defaultValue: true,
+      name: "visibilite",
+      label: "Visibilité",
+      description: "Réservé : lisible par les membres des civilisations et des religions liées au journal. Privé : par son auteur, ses co-auteurs et les administrateurs.",
+      placeholder: "Choisir la visibilité",
+      type: "select",
+      defaultValue: "public",
       render: null,
-      option: [
-        { label: "Public", value: "true" },
-        { label: "Privé", value: "false" },
-      ],
+      option: Object.entries(VISIBILITES_ECRITS).map(([value, { label }]) => ({ label, value })),
       required: true,
       display: true,
       param: false,

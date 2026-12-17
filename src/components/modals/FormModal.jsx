@@ -11,6 +11,7 @@ const resolve = (option, values) => (typeof option === "function" ? option(value
 
 // Modale de formulaire décrite par la page (alliances, guerres…).
 // fields : [{ name, label, type, options, required, placeholder, help, empty, resets }]
+//   options : [{ value, label, groupe? }] ; avec groupe, un select range ses choix en <optgroup>
 //   type : "text" | "textarea" | "select" | "radio" | "checkboxes" | "file" | "date" | "number" | "color" | "icon" (toutes les icônes) | "icons" (choix parmi options)
 //   date : date RP (vide par défaut, calendrier ouvert sur la date du jour RP, components/temps/InputDateRp.jsx),
 //   sauf avec reel: true (date du calendrier réel, ex. jours d'une foire)
@@ -75,7 +76,14 @@ export default function FormModal({ id, title, intro = null, fields = [], initia
                     <select name={field.name} value={options.some((opt) => String(opt.value) === String(value)) ? String(value) : ""} required={field.required} onChange={(e) => setValue(field, e.target.value)} className="select select-ghost bg-base-100 brightness-98 w-full">
                         {/* Choix facultatif : le libellé vide (« Aucune ») reste sélectionnable */}
                         <option value="" disabled={field.required}>{field.placeholder || "Choisir…"}</option>
-                        {options.map((opt) => <option key={opt.value} value={String(opt.value)}>{opt.label}</option>)}
+                        {options.some((opt) => opt.groupe)
+                            // Options rangées par groupe (opt.groupe) : un <optgroup> par groupe, dans l'ordre d'apparition
+                            ? [...new Set(options.map((opt) => opt.groupe ?? ""))].map((groupe) => (
+                                <optgroup key={groupe || "-"} label={groupe || "Autres"}>
+                                    {options.filter((opt) => (opt.groupe ?? "") === groupe).map((opt) => <option key={opt.value} value={String(opt.value)}>{opt.label}</option>)}
+                                </optgroup>
+                            ))
+                            : options.map((opt) => <option key={opt.value} value={String(opt.value)}>{opt.label}</option>)}
                     </select>
                 );
             case "radio":

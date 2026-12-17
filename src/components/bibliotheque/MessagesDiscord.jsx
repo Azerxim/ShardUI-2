@@ -2,6 +2,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import DiscordMarkdown from '@/components/bibliotheque/DiscordMarkdown';
 import PersonnageAvatar from '@/components/personnages/PersonnageAvatar';
+import { BoutonCiter, MentionsChroniques } from '@/components/chroniques/Citations';
 import { IMAGE_EXTENSIONS, authorColor, formatSize, formatTime } from '@/utils/messagesDiscord';
 
 // ===== Messages Discord affichés sur le site =====
@@ -28,10 +29,11 @@ function Attachment({ attachment }) {
 }
 
 // canLink : l'utilisateur connecté est l'auteur Discord du message (compte Discord lié)
-function Message({ message, link, canLink, onLink, onUnlink }) {
+// citations : faits des chroniques qui citent le message ; onCiter (modérateurs RP) : le citer, monde : journal « Monde »
+function Message({ message, link, canLink, onLink, onUnlink, citations = [], onCiter = null, monde = false }) {
   const reactions = Object.entries(message.reactions || {});
   return (
-    <div className="flex flex-col gap-2">
+    <div id={`message-${message.id}`} className="flex flex-col gap-2 scroll-mt-24 rounded-xl">
       {message.content ? (
         <div>
           <DiscordMarkdown texte={message.content} />
@@ -51,13 +53,17 @@ function Message({ message, link, canLink, onLink, onUnlink }) {
           ))}
         </div>
       ) : null}
-      {canLink ? (
+      <MentionsChroniques citations={citations} />
+      {canLink || onCiter ? (
         <div className="flex flex-row flex-wrap gap-1">
-          <button type="button" className="btn btn-xs btn-ghost bg-base-200 gap-1" onClick={() => onLink(message, link)}>
-            <FontAwesomeIcon icon="fa-solid fa-masks-theater" />
-            {link ? "Changer de personnage" : "Associer à un personnage"}
-          </button>
-          {link ? (
+          {onCiter ? <BoutonCiter monde={monde} onClick={(e) => onCiter(message, e.currentTarget.closest('[id^="message-"]'))} /> : null}
+          {canLink ? (
+            <button type="button" className="btn btn-xs btn-ghost bg-base-200 gap-1" onClick={() => onLink(message, link)}>
+              <FontAwesomeIcon icon="fa-solid fa-masks-theater" />
+              {link ? "Changer de personnage" : "Associer à un personnage"}
+            </button>
+          ) : null}
+          {canLink && link ? (
             <button type="button" className="btn btn-xs btn-ghost bg-base-200 text-error" onClick={() => onUnlink(link)}>Dissocier</button>
           ) : null}
         </div>
@@ -66,7 +72,7 @@ function Message({ message, link, canLink, onLink, onUnlink }) {
   );
 }
 
-export function MessageGroup({ group, links, myDiscordUid, onLink, onUnlink }) {
+export function MessageGroup({ group, links, myDiscordUid, onLink, onUnlink, citations = null, onCiter = null, monde = false }) {
   const author = group[0].author || {};
   const personnage = links.get(String(group[0].id))?.personnage;
   const color = authorColor(author.id);
@@ -96,7 +102,7 @@ export function MessageGroup({ group, links, myDiscordUid, onLink, onUnlink }) {
           <span className="text-sm opacity-70">{formatTime(group[0].timestamp)}</span>
         </div>
         {group.map((message) => (
-          <Message key={message.id} message={message} link={links.get(String(message.id))} canLink={canLink} onLink={onLink} onUnlink={onUnlink} />
+          <Message key={message.id} message={message} link={links.get(String(message.id))} canLink={canLink} onLink={onLink} onUnlink={onUnlink} citations={citations?.get(String(message.id)) ?? []} onCiter={onCiter} monde={monde} />
         ))}
       </div>
     </div>

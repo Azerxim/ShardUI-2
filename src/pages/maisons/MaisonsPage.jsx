@@ -14,7 +14,7 @@ import { plural } from "@/utils/plural";
 import { getSessionUser } from "@/services/session";
 import { dateRp } from "@/config/lignees";
 import { createMaison, getCivilisations, getMaisons } from "@/services/api";
-import { libellePersonnage, personnagesChoisissables } from "@/utils/personnages";
+import { optionsPersonnages, personnagesChoisissables } from "@/utils/personnages";
 import { maisonChamps, maisonCorps, maisonValeurs } from "@/pages/maisons/maisonForm";
 
 // ===== Maisons nobles =====
@@ -52,7 +52,8 @@ export default function MaisonsPage() {
         if (!user) return;
         // Chef : un de ses personnages ; n'importe lequel pour un administrateur
         Promise.all([personnagesChoisissables(user).catch(() => []), getCivilisations().catch(() => [])]).then(([personnages, civilisations]) => setOptions({
-            chefs: personnages.map((fiche) => ({ value: fiche.personnage.id, label: libellePersonnage(fiche, user) })),
+            // Rangés par civilisation, ses propres personnages en tête
+            chefs: optionsPersonnages(personnages, user),
             civilisations: (Array.isArray(civilisations) ? civilisations : []).map((item) => item.civilisation).filter((civ) => civ.is_public !== false)
                 .map((civ) => ({ value: civ.id, label: civ.title })).sort((a, b) => a.label.localeCompare(b.label)),
         }));

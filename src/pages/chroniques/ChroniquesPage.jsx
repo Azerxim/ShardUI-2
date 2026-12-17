@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Swal from "sweetalert2";
 
@@ -13,7 +13,8 @@ import { showModalID } from "@/utils/showModal";
 import { isModerateur, runAction } from "@/utils/conflits";
 import { getSessionUser } from "@/services/session";
 import { CATEGORIES_CHRONIQUES, anneeRp, categorieChronique, dateRp } from "@/config/chroniques";
-import { createFaitChronique, deleteFaitChronique, getChroniques, updateFaitChronique } from "@/services/api";
+import { createFaitChronique, deleteFaitChronique, getChroniques, retirerCitation, updateFaitChronique } from "@/services/api";
+import { CitationsFait } from "@/components/chroniques/Citations";
 
 // ===== Chroniques de Tetrago =====
 // La frise de l'histoire du monde, remplie toute seule par l'API (Shard-API crud_chroniques) : fondations, alliances,
@@ -45,7 +46,7 @@ function parAnnee(entrees) {
     return groupes;
 }
 
-function Entree({ entree, actions }) {
+function Entree({ entree, actions, onRetirerCitation }) {
     const categorie = categorieChronique(entree.categorie);
     const rp = dateRp(entree.date_rp);
     return (
@@ -59,6 +60,7 @@ function Entree({ entree, actions }) {
             </span>
             {entree.lien ? <a href={entree.lien} className="font-semibold link link-hover break-words">{entree.title}</a> : <strong className="break-words">{entree.title}</strong>}
             {entree.description && <p className="text-sm opacity-80 break-words whitespace-pre-line">{entree.description}</p>}
+            <CitationsFait citations={entree.citations} onRetirer={onRetirerCitation} />
             {actions && <span className="flex flex-row gap-1 mt-1">{actions}</span>}
         </li>
     );
@@ -80,6 +82,18 @@ export default function ChroniquesPage() {
 
     useEffect(() => { if (edition) showModalID(MODAL_ID); }, [edition]);
 
+    // Lien vers un fait (#chronique-fait-12, depuis un écrit qui le cite) : la frise arrive après la page
+    const ancreVue = useRef(false);
+    useEffect(() => {
+        if (!entrees || ancreVue.current || !window.location.hash) return;
+        const cible = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+        if (cible) {
+            ancreVue.current = true;
+            cible.scrollIntoView({ block: "start" });
+            cible.classList.add("bg-warning/10", "rounded-xl");
+        }
+    }, [entrees]);
+
     const reload = () => setReloadKey((key) => key + 1);
     const ouvrir = (fait = null) => setEdition((prev) => ({ fait, count: (prev?.count ?? 0) + 1 }));
 
@@ -100,6 +114,13 @@ export default function ChroniquesPage() {
     const retirer = async (fait) => {
         const result = await runAction(() => deleteFaitChronique(fait.fait_id), {
             confirm: { title: `Retirer « ${fait.title} » des chroniques ?`, button: "Retirer" },
+        });
+        if (result) reload();
+    };
+
+    const retirerLaCitation = async (citation) => {
+        const result = await runAction(() => retirerCitation(citation.id), {
+            confirm: { title: `Ne plus citer « ${citation.ecrit.title} » ?`, text: "L'écrit reste dans la bibliothèque ; seul le lien avec ce fait disparaît.", button: "Retirer" },
         });
         if (result) reload();
     };
@@ -175,7 +196,7 @@ export default function ChroniquesPage() {
                                         {groupe.cle === anneeEnCours ? <span className="badge badge-secondary badge-sm">Année en cours</span> : null}
                                     </h2>
                                     <ol className="flex flex-col gap-4 border-l-2 border-base-300 ml-5 pl-6">
-                                        {groupe.entrees.map((entree) => <Entree key={entree.id} entree={entree} actions={actionsFait(entree)} />)}
+                                        {groupe.entrees.map((entree) => <Entree key={entree.id} entree={entree} actions={actionsFait(entree)} onRetirerCitation={moderateur ? retirerLaCitation : null} />)}
                                     </ol>
                                 </section>
                             ))}

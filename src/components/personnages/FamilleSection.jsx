@@ -10,6 +10,7 @@ import BlasonMaison from "@/components/personnages/BlasonMaison";
 import { showModalID } from "@/utils/showModal";
 import { isModerateur, runAction } from "@/utils/conflits";
 import { getSessionUser } from "@/services/session";
+import { controlePersonnage, optionsPersonnages } from "@/utils/personnages";
 import { RELATIONS, corpsLien, dateRp, texteDemande, vieRp } from "@/config/lignees";
 import {
     createLienParente, deleteLienParente, getDemandesParente, getFamille, getMaisons, getPersonnages, rejoindreMaison,
@@ -102,9 +103,17 @@ export default function FamilleSection({ personnage, canManage }) {
     useEffect(() => {
         if (!canManage && !moderateur) return;
         getPersonnages()
-            .then((liste) => setAutres((Array.isArray(liste) ? liste : [])
-                .filter(({ personnage: p }) => p.id !== personnage.id)
-                .map(({ personnage: p, joueur }) => ({ value: p.id, label: `${p.name}${joueur ? ` (joué par ${joueur.full_name || joueur.username})` : ""}` }))))
+            .then((liste) => {
+                // Par civilisation, ses propres personnages en tête ; le joueur des autres est toujours nommé
+                const fiches = (Array.isArray(liste) ? liste : []).filter(({ personnage: p }) => p.id !== personnage.id);
+                const moi = getSessionUser();
+                const parId = new Map(fiches.map((fiche) => [fiche.personnage.id, fiche]));
+                setAutres(optionsPersonnages(fiches, moi).map((option) => {
+                    const { personnage: p, joueur } = parId.get(option.value);
+                    const autreJoueur = joueur && !controlePersonnage(parId.get(option.value), moi);
+                    return { ...option, label: `${p.name}${autreJoueur ? ` (joué par ${joueur.full_name || joueur.username})` : ""}` };
+                }));
+            })
             .catch(() => { });
     }, [canManage, moderateur, personnage.id]);
 

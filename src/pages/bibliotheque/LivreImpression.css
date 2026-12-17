@@ -1,0 +1,155 @@
+/* ===== Impression d'un livre, mis en page comme un grimoire (LivreImpressionPage.jsx) =====
+   À l'écran : des feuilles de parchemin les unes sous les autres, avec la barre d'outils.
+   À l'impression (ou « Enregistrer en PDF ») : format A5, une couverture, la table des chapitres, chaque chapitre sur
+   une nouvelle page, numéros de page en bas. */
+.grimoire {
+  --encre: #2b2118;
+  --parchemin: #f6edd9;
+  --rubrique: #7a1f1f;
+  color: var(--encre);
+  font-family: "Iowan Old Style", Georgia, "Times New Roman", serif;
+  font-size: 11pt;
+  line-height: 1.55;
+}
+.grimoire-feuille {
+  background: var(--parchemin);
+  background-image: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.35) 0%, rgba(0, 0, 0, 0.06) 100%);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.45);
+  border-radius: 4px;
+  width: min(148mm, 100%);
+  min-height: 210mm;
+  margin: 0 auto 1.5rem;
+  padding: 18mm 16mm;
+  position: relative;
+}
+.grimoire-feuille::before {
+  /* Filet d'encadrement */
+  content: "";
+  position: absolute;
+  inset: 7mm;
+  border: 1px solid rgba(122, 31, 31, 0.35);
+  outline: 3px double rgba(122, 31, 31, 0.25);
+  outline-offset: 2mm;
+  pointer-events: none;
+}
+.grimoire h1,
+.grimoire h2,
+.grimoire .grimoire-titre {
+  font-family: var(--font-display, "Almendra", Georgia, serif);
+  color: var(--rubrique);
+  line-height: 1.15;
+}
+.grimoire-couverture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 1rem;
+}
+.grimoire-couverture .grimoire-titre {
+  font-size: 26pt;
+}
+.grimoire-ornement {
+  color: var(--rubrique);
+  font-size: 16pt;
+  letter-spacing: 0.6em;
+  text-align: center;
+  opacity: 0.8;
+}
+.grimoire-sommaire ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.grimoire-sommaire li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px dotted rgba(43, 33, 24, 0.35);
+}
+.grimoire-chapitre h2 {
+  font-size: 18pt;
+  text-align: center;
+  margin: 0 0 0.25rem;
+}
+.grimoire-numero {
+  display: block;
+  text-align: center;
+  font-family: var(--font-display, "Almendra", Georgia, serif);
+  letter-spacing: 0.2em;
+  opacity: 0.75;
+}
+.grimoire-texte p {
+  margin: 0 0 0.6em;
+  text-align: justify;
+  hyphens: auto;
+}
+/* Lettrine du premier paragraphe */
+.grimoire-texte > div > p:first-of-type::first-letter {
+  float: left;
+  font-family: var(--font-display, "Almendra", Georgia, serif);
+  color: var(--rubrique);
+  font-size: 3.2em;
+  line-height: 0.85;
+  padding: 0.05em 0.1em 0 0;
+}
+.grimoire-texte img {
+  max-width: 100%;
+  break-inside: avoid;
+}
+.grimoire-texte h1,
+.grimoire-texte h2,
+.grimoire-texte h3 {
+  break-after: avoid;
+}
+
+@page {
+  size: A5;
+  margin: 16mm 14mm 18mm;
+  @bottom-center {
+    content: counter(page);
+    font-family: Georgia, serif;
+    font-size: 9pt;
+    color: #5a4a3a;
+  }
+}
+@page :first {
+  @bottom-center {
+    content: none;
+  }
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .grimoire-outils {
+    display: none !important;
+  }
+  .grimoire-page {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  .grimoire-feuille {
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    break-after: page;
+  }
+  .grimoire-feuille::before {
+    display: none;
+  }
+  .grimoire-feuille:last-child {
+    break-after: auto;
+  }
+  .grimoire-couverture {
+    min-height: 170mm;
+  }
+}

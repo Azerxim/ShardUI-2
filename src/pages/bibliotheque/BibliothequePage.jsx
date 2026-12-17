@@ -22,6 +22,7 @@ import { correspond, normalize, parDate, parTitre, useFiltresMemorises } from '@
 import { journalModal } from '@/config/modals/journal';
 import { CATEGORIES_JOURNAUX, CATEGORIE_JOURNAL_DEFAUT } from '@/config/journaux';
 import { CATEGORIES_LIVRES, CATEGORIE_LIVRE_DEFAUT } from '@/config/livres';
+import { visibiliteEcrit } from '@/config/ecrits';
 import { livreModal } from '@/config/modals/livre';
 import {
     getJournaux,
@@ -37,7 +38,8 @@ import EtatVide from '@/components/ui/EtatVide';
 const FILTRES_DEFAUT = { recherche: '', afficher: 'tous', tri: 'publication-desc', mesEcrits: false, visibilite: 'tous', categorie: 'toutes', categorieLivre: 'toutes' };
 
 const AFFICHER = { tous: 'Journaux, livres et salons', journaux: 'Journaux seulement', livres: 'Livres seulement', salons: 'Salons du serveur seulement' };
-const VISIBILITES = { tous: 'Publics et privés', publics: 'Publics seulement', prives: 'Privés seulement' };
+const VISIBILITES = { tous: 'Toutes les visibilités', publics: 'Publics seulement', reserves: 'Réservés seulement', prives: 'Privés seulement' };
+const VISIBILITE_FILTRE = { publics: 'public', reserves: 'reserve', prives: 'prive' };
 // Catégories des journaux (config/journaux.js), « Monde » en tête ; un journal sans catégorie est « Divers »
 const CATEGORIES = { toutes: 'Toutes les catégories de journal', ...Object.fromEntries(Object.entries(CATEGORIES_JOURNAUX).map(([cle, { label }]) => [cle, label])) };
 // Catégories des livres (config/livres.js), « Textes officiels » en tête ; un livre sans catégorie est « Divers »
@@ -70,7 +72,8 @@ const indexerLiens = (liens, user) => {
   return index;
 };
 
-// Un écrit privé n'est visible que par son auteur, ses co-auteurs et les administrateurs ; puis recherche (titre,
+// L'API ne sert que les écrits que l'utilisateur peut lire (privés, réservés, livres à paraître : Shard-API
+// services/acces_ecrits.py) ; le filtre local reste pour la liste gardée dans le navigateur. Puis recherche (titre,
 // auteur, description, noms de ce qui y est lié et, pour les livres, texte des chapitres : parTexte), « mes écrits »
 // (dont ceux dont on est co-auteur : coecrits, clés "livre-12"), visibilité et tri
 const filtrerEcrits = (ecrits, support, filtres, user, liens, { coecrits = new Set(), parTexte = new Set() } = {}) => {
@@ -80,7 +83,7 @@ const filtrerEcrits = (ecrits, support, filtres, user, liens, { coecrits = new S
   return (ecrits || [])
     .filter((ecrit) => ecrit.is_public !== false || user?.is_admin || mien(ecrit))
     .filter((ecrit) => !filtres.mesEcrits || mien(ecrit))
-    .filter((ecrit) => filtres.visibilite === 'tous' || (filtres.visibilite === 'prives') === (ecrit.is_public === false))
+    .filter((ecrit) => filtres.visibilite === 'tous' || visibiliteEcrit(ecrit) === VISIBILITE_FILTRE[filtres.visibilite])
     .filter((ecrit) => filtres[categorie.filtre] === 'toutes' || (ecrit.categorie || categorie.defaut) === filtres[categorie.filtre])
     .filter((ecrit) => parTexte.has(ecrit.id) || correspond(query, [ecrit.title, ecrit.author, ecrit.description, liens.get(`${support}-${ecrit.id}`)]))
     .sort(TRIS[filtres.tri].compare)

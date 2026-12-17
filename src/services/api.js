@@ -255,6 +255,15 @@ export async function getJournalContentById(journalId, { skip = 0, limit = JOURN
 // [{ cle, label, description, forum, disponible }]
 export const getSalons = () => publicGet("/bibliotheque/salons/list");
 
+// Le fil du monde : messages de tous les journaux lisibles (Shard-API services/fil_du_monde.py) ; filtres facultatifs
+export const getFilDuMonde = ({ profondeur = 25, categorie = "", civilisation = "", personnage = "" } = {}) => {
+  const params = new URLSearchParams({ profondeur: String(profondeur) });
+  if (categorie) params.set("categorie", categorie);
+  if (civilisation) params.set("civilisation", civilisation);
+  if (personnage) params.set("personnage", personnage);
+  return publicGet(`/bibliotheque/fil?${params}`);
+};
+
 const parametresLecture = ({ skip = 0, limit = JOURNAL_MESSAGES_PAR_PAGE, rafraichir = false } = {}) => {
   const params = new URLSearchParams({ skip: String(skip), limit: String(limit) });
   if (rafraichir) params.set("rafraichir", "true");
@@ -604,8 +613,10 @@ export async function apiRequest(method, path, body = undefined) {
   return data;
 }
 
+// Lecture publique ; le jeton, s'il y en a un, est joint : certaines réponses dépendent du demandeur (écrits réservés à
+// des membres, livres à paraître, écrits privés visibles de leurs auteurs)
 async function publicGet(path) {
-  const response = await fetch(`${apiURL}${path}`, { headers: { "Content-Type": "application/json" } });
+  const response = await fetch(`${apiURL}${path}`, { headers: userHeaders() });
   if (!response.ok) {
     const error = new Error(`Erreur ${response.status}: ${response.statusText}`);
     error.status = response.status;
@@ -903,6 +914,17 @@ export const getTousLesCoauteurs = () => publicGet("/bibliotheque/coauteurs/list
 
 // L'auteur de l'écrit ou un administrateur ; username : nom d'utilisateur du site
 export const ajouterCoauteur = (support, ecritId, username) => apiRequest("POST", "/bibliotheque/coauteurs", { support, ecrit_id: ecritId, username });
+
+//_______________________________CITATIONS DES CHRONIQUES________________________
+
+// Faits des chroniques qui citent un écrit (support : "livre" ou "journal") :
+// [{ id, extrait, message_id, ecrit, chapitre: { id, titre, numero }?, fait: { id, title, date_rp } }]
+export const getCitations = (support, ecritId) => publicGet(`/bibliotheque/citations/${support}/${ecritId}`);
+
+// Modérateurs RP : { support, ecrit_id, contenu_id? | message_id?, extrait?, fait_id? | fait: { title, description, date_rp } }
+export const citerDansLesChroniques = (citation) => apiRequest("POST", "/bibliotheque/citations", citation);
+
+export const retirerCitation = (citationId) => apiRequest("DELETE", `/bibliotheque/citations/${citationId}`);
 
 // L'auteur, un administrateur ou le co-auteur lui-même
 export const retirerCoauteur = (coauteurId) => apiRequest("DELETE", `/bibliotheque/coauteurs/${coauteurId}`);

@@ -57,13 +57,41 @@
   transform-origin: right center;
   transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.livre-3d:focus-visible {
+.livre-3d {
+  pointer-events: none;
+}
+/* Zone de clic du livre, sans 3D : sur le dos au repos, sur la couverture tournée au survol (même place qu'elle) */
+.livre-3d-lien {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: var(--epaisseur);
+  height: var(--hauteur);
+}
+.livre-3d-scene:hover .livre-3d-lien,
+.livre-3d-scene:focus-within .livre-3d-lien {
+  top: -0.4rem;
+  left: var(--decalage, calc((var(--epaisseur) - var(--couverture)) / 2));
+  width: var(--couverture);
+}
+/* Infobulle de la description : au-dessus de la couverture tournée (pas du dos), alignée sur son bord gauche, déjà
+   gardé dans l'écran */
+.livre-3d-scene .livre-infobulle {
+  left: var(--decalage, calc((var(--epaisseur) - var(--couverture)) / 2));
+  translate: 0 0;
+  text-align: left;
+  margin-bottom: 1.25rem;
+}
+.livre-3d-lien:focus-visible {
   outline: none;
 }
 .livre-3d-scene:hover .livre-3d,
 .livre-3d-scene:focus-within .livre-3d {
-  /* Lu de droite à gauche : quart de tour, puis la couverture centrée sur le dos, un peu levée et avancée */
-  transform: translateZ(3rem) translateY(-0.4rem) translateX(calc((var(--epaisseur) + var(--couverture)) / -2)) rotateY(-90deg);
+  /* Lu de droite à gauche : quart de tour (la couverture s'étend alors de --epaisseur à --epaisseur + --couverture),
+     puis la couverture amenée à --decalage (centrée sur le dos par défaut, ramenée dans l'écran par EtagereLivres.jsx),
+     un peu levée et avancée */
+  transform: translateZ(3rem) translateY(-0.4rem) translateX(calc(var(--decalage, calc((var(--epaisseur) - var(--couverture)) / 2)) - var(--epaisseur))) rotateY(-90deg);
 }
 .livre-face {
   position: absolute;

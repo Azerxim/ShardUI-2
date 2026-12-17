@@ -53,11 +53,19 @@ test("sur la page du journal, « Charger plus » ajoute les messages plus ancien
   await blockExternalRequests(page);
   await page.goto(`/bibliotheque/journal/${journalId}`);
   await expect(page.getByText(/Mis à jour le/)).toBeVisible();
-  await expect(page.getByText("Les 100 messages les plus récents sont affichés.")).toBeVisible();
   await expect(page.getByText("100+", { exact: true })).toBeVisible();
+  // Du plus récent au plus ancien : le dernier message en tête de la première page
+  const textes = page.locator("main").getByText(/^Message \d+ du crieur$/);
+  await expect(textes.first()).toHaveText("Message 130 du crieur");
+  // Les plus anciens chargés sont sur la dernière page, avec « Charger plus »
+  await page.getByTitle("Dernière page").first().click();
+  await expect(page.getByText("Les 100 messages les plus récents sont affichés.")).toBeVisible();
   await expect(page.getByText("Message 31 du crieur", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Charger plus" }).click();
+  // Les messages antérieurs s'ajoutent à la fin : le tout premier est sur la dernière page
+  await expect(page.getByText("Les 100 messages les plus récents sont affichés.")).toHaveCount(0);
+  await page.getByTitle("Dernière page").first().click();
   await expect(page.getByText("Message 1 du crieur", { exact: true })).toBeVisible();
   await expect(page.getByText("Les 100 messages les plus récents sont affichés.")).toHaveCount(0);
   await expect(page.getByText("130", { exact: true })).toBeVisible();

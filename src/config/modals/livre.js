@@ -1,3 +1,4 @@
+import { VISIBILITES_ECRITS, MODES_LECTURE, MODE_LECTURE_DEFAUT } from "@/config/ecrits";
 import { CATEGORIES_LIVRES, CATEGORIE_LIVRE_DEFAUT } from "@/config/livres";
 
 export const livreModal = {
@@ -117,13 +118,39 @@ export const livreModal = {
     {
       name: "published_date",
       label: "Date de publication dans le RP",
-      description: null,
+      description: "Une date à venir programme la parution : d'ici là, seuls ceux qui gèrent le livre le voient.",
       placeholder: "",
       type: "date",
       defaultValue: null,
       render: null,
       option: [],
       required: false,
+      display: true,
+      param: false,
+    },
+    {
+      name: "visibilite",
+      label: "Visibilité",
+      description: "Réservé : lisible par les membres des civilisations et des religions liées au livre.",
+      placeholder: "Choisir la visibilité",
+      type: "select",
+      defaultValue: "public",
+      render: null,
+      option: Object.entries(VISIBILITES_ECRITS).map(([value, { label, aide }]) => ({ label: `${label} : ${aide}`, value })),
+      required: true,
+      display: true,
+      param: false,
+    },
+    {
+      name: "mode_lecture",
+      label: "Lecture proposée",
+      description: "Comment le livre s'ouvre pour ses lecteurs ; chacun peut ensuite passer à l'autre lecture.",
+      placeholder: "Choisir la lecture",
+      type: "select",
+      defaultValue: MODE_LECTURE_DEFAUT,
+      render: null,
+      option: Object.entries(MODES_LECTURE).map(([value, { label }]) => ({ label, value })),
+      required: true,
       display: true,
       param: false,
     },

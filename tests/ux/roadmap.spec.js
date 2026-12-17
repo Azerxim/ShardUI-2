@@ -99,7 +99,7 @@ test.describe("Feuille de route", () => {
     const avenir = page.locator("section#avenir");
     // Chaque section regroupe ses fonctionnalités sous le titre de leur catégorie
     const bibliotheque = avenir.getByRole("group", { name: /Bibliothèque/ });
-    await expect(bibliotheque.getByRole("heading", { name: "Le fil du monde" })).toBeVisible();
+    await expect(bibliotheque.getByRole("heading", { name: "Rayons de la bibliothèque" })).toBeVisible();
     await expect(avenir.getByRole("group", { name: /Carte & monde/ }).getByRole("heading", { name: "Réseau du Nether" })).toBeVisible();
 
     // Filtre : seule la bibliothèque reste, dans chaque section qui en a (À venir, Nouveau, Version 2.1, Fonctionnalités de base)

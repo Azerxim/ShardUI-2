@@ -12,12 +12,14 @@ import { definition as farImage } from "@fortawesome/free-regular-svg-icons/faIm
 import { definition as fasAddressCard } from "@fortawesome/free-solid-svg-icons/faAddressCard";
 import { definition as fasAngleLeft } from "@fortawesome/free-solid-svg-icons/faAngleLeft";
 import { definition as fasAngleRight } from "@fortawesome/free-solid-svg-icons/faAngleRight";
+import { definition as fasAnglesDown } from "@fortawesome/free-solid-svg-icons/faAnglesDown";
 import { definition as fasAnglesLeft } from "@fortawesome/free-solid-svg-icons/faAnglesLeft";
 import { definition as fasAnglesRight } from "@fortawesome/free-solid-svg-icons/faAnglesRight";
 import { definition as fasAnglesUp } from "@fortawesome/free-solid-svg-icons/faAnglesUp";
 import { definition as fasArchway } from "@fortawesome/free-solid-svg-icons/faArchway";
 import { definition as fasArrowDown } from "@fortawesome/free-solid-svg-icons/faArrowDown";
 import { definition as fasArrowDownShortWide } from "@fortawesome/free-solid-svg-icons/faArrowDownShortWide";
+import { definition as fasArrowDownWideShort } from "@fortawesome/free-solid-svg-icons/faArrowDownWideShort";
 import { definition as fasArrowLeft } from "@fortawesome/free-solid-svg-icons/faArrowLeft";
 import { definition as fasArrowRight } from "@fortawesome/free-solid-svg-icons/faArrowRight";
 import { definition as fasArrowRightArrowLeft } from "@fortawesome/free-solid-svg-icons/faArrowRightArrowLeft";
@@ -208,6 +210,7 @@ import { definition as fasPlaceOfWorship } from "@fortawesome/free-solid-svg-ico
 import { definition as fasPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 import { definition as fasPlugCircleXmark } from "@fortawesome/free-solid-svg-icons/faPlugCircleXmark";
 import { definition as fasPlus } from "@fortawesome/free-solid-svg-icons/faPlus";
+import { definition as fasPrint } from "@fortawesome/free-solid-svg-icons/faPrint";
 import { definition as fasPuzzlePiece } from "@fortawesome/free-solid-svg-icons/faPuzzlePiece";
 import { definition as fasQuoteLeft } from "@fortawesome/free-solid-svg-icons/faQuoteLeft";
 import { definition as fasRankingStar } from "@fortawesome/free-solid-svg-icons/faRankingStar";
@@ -269,6 +272,7 @@ import { definition as fasUserShield } from "@fortawesome/free-solid-svg-icons/f
 import { definition as fasUserSlash } from "@fortawesome/free-solid-svg-icons/faUserSlash";
 import { definition as fasUserTie } from "@fortawesome/free-solid-svg-icons/faUserTie";
 import { definition as fasUsers } from "@fortawesome/free-solid-svg-icons/faUsers";
+import { definition as fasUsersViewfinder } from "@fortawesome/free-solid-svg-icons/faUsersViewfinder";
 import { definition as fasWandMagicSparkles } from "@fortawesome/free-solid-svg-icons/faWandMagicSparkles";
 import { definition as fasWandSparkles } from "@fortawesome/free-solid-svg-icons/faWandSparkles";
 import { definition as fasWater } from "@fortawesome/free-solid-svg-icons/faWater";
@@ -290,12 +294,14 @@ export default [
     fasAddressCard,
     fasAngleLeft,
     fasAngleRight,
+    fasAnglesDown,
     fasAnglesLeft,
     fasAnglesRight,
     fasAnglesUp,
     fasArchway,
     fasArrowDown,
     fasArrowDownShortWide,
+    fasArrowDownWideShort,
     fasArrowLeft,
     fasArrowRight,
     fasArrowRightArrowLeft,
@@ -486,6 +492,7 @@ export default [
     fasPlay,
     fasPlugCircleXmark,
     fasPlus,
+    fasPrint,
     fasPuzzlePiece,
     fasQuoteLeft,
     fasRankingStar,
@@ -547,6 +554,7 @@ export default [
     fasUserSlash,
     fasUserTie,
     fasUsers,
+    fasUsersViewfinder,
     fasWandMagicSparkles,
     fasWandSparkles,
     fasWater,

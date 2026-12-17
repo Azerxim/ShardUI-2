@@ -23,7 +23,7 @@ import { getSessionUser } from "@/services/session";
 import { dateRp, vieRp, MAISON_COULEUR_DEFAUT, MAISON_ICON_DEFAUT } from "@/config/lignees";
 import { couleurValide, encreSur, metalSur } from "@/utils/couleurFiche";
 import { deleteMaison, getCivilisations, getMaison, rejoindreMaison, retirerMembreMaison, updateMaison } from "@/services/api";
-import { PERSONNAGE_STATUTS, libellePersonnage, personnagesChoisissables } from "@/utils/personnages";
+import { PERSONNAGE_STATUTS, inputOptionsPersonnages, personnagesChoisissables } from "@/utils/personnages";
 import { maisonChamps, maisonCorps, maisonValeurs } from "@/pages/maisons/maisonForm";
 
 // ===== Fiche d'une maison noble =====
@@ -78,7 +78,8 @@ export default function MaisonPage() {
             title: `Entrer dans la maison ${maison.title}`,
             text: "Un personnage déjà membre d'une autre maison la quitte.",
             input: "select",
-            inputOptions: new Map(aFaireEntrer.map((fiche) => [String(fiche.personnage.id), libellePersonnage(fiche, user)])),
+            // Rangés par civilisation, ses propres personnages en tête
+            inputOptions: inputOptionsPersonnages(aFaireEntrer, user),
             showCancelButton: true,
             confirmButtonText: "Entrer",
             cancelButtonText: "Annuler",

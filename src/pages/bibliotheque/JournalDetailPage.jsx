@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -27,6 +27,10 @@ import { couleurFiche, metalSur } from '@/utils/couleurFiche';
 import { journalModal } from '@/config/modals/journal';
 import { categorieJournal } from '@/config/journaux';
 import { dateRp } from '@/config/chroniques';
+import { VISIBILITES_ECRITS, visibiliteEcrit } from '@/config/ecrits';
+import { isModerateur } from '@/utils/conflits';
+import { CitationModal } from '@/components/chroniques/Citations';
+import { selectionDans, useCitations } from '@/utils/citations';
 import {
   getCoauteurs,
   getJournalById,
@@ -212,7 +216,9 @@ export default function JournalDetailPage() {
   };
 
   const messages = useMemo(() => content?.messages || [], [content]);
-  const groups = useMemo(() => groupMessages(messages, linksByMessage), [messages, linksByMessage]);
+  // Du plus récent au plus ancien : groupes les plus récents en première page (chaque groupe, une suite de messages
+  // d'un même auteur, garde l'ordre où ils ont été écrits) ; « Charger plus » complète la fin de la liste
+  const groups = useMemo(() => groupMessages(messages, linksByMessage).reverse(), [messages, linksByMessage]);
   const totalPages = Math.max(1, Math.ceil(groups.length / perPage));
   const page = Math.min(currentPage, totalPages);
   const pageGroups = groups.slice((page - 1) * perPage, page * perPage);
@@ -222,10 +228,38 @@ export default function JournalDetailPage() {
     document.getElementById('journal-messages')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  // Citations des chroniques : mentions sous les messages cités ; les modérateurs RP citent un message (un journal
+  // « Monde » propose d'en faire un nouveau fait marquant)
+  const moderateur = isModerateur(user);
+  const monde = journal?.categorie === 'monde';
+  const { parCle: citationsParMessage, recharger: rechargerCitations } = useCitations('journal', journal ? id : null);
+  const [citation, setCitation] = useState(null);
+  const citer = (message, element) => setCitation((prev) => ({
+    support: 'journal', ecrit: journal, message_id: String(message.id), titre: `message de ${message.author?.name || 'auteur inconnu'}`,
+    extrait: selectionDans(element) || (message.content || '').slice(0, 1500), nouveau: monde, n: (prev?.n ?? 0) + 1,
+  }));
+
+  // Lien vers un message (#message-123, depuis une citation des chroniques) : ouvrir la page qui le contient, une fois
+  const ancreMessage = useRef(null);
+  useEffect(() => {
+    const ancre = /^#message-(\d+)$/.exec(window.location.hash);
+    if (!ancre || ancreMessage.current === ancre[1] || !groups.length) return;
+    const index = groups.findIndex((group) => group.some((message) => String(message.id) === ancre[1]));
+    if (index < 0) return;
+    ancreMessage.current = ancre[1];
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCurrentPage(Math.floor(index / perPage) + 1);
+    requestAnimationFrame(() => {
+      const cible = document.getElementById(`message-${ancre[1]}`);
+      cible?.scrollIntoView({ block: 'center' });
+      cible?.classList.add('bg-warning/10');
+    });
+  }, [groups, perPage]);
+
   const authorsCount = new Set(messages.map((message) => message.author?.id)).size;
   const messageIds = new Set(messages.map((message) => String(message.id)));
   const personnagesCount = new Set(links.filter((link) => messageIds.has(String(link.message_id))).map((link) => link.personnage.id)).size;
-  const lastGroup = groups[groups.length - 1];
+  const lastGroup = groups[0];
   const lastMessageDate = lastGroup ? formatDateCourte(lastGroup[lastGroup.length - 1].timestamp) : null;
   // Date de publication dans le RP : « 12 mars de l'an 3 »
   const published = journal?.published_date ? dateRp(String(journal.published_date).slice(0, 10)) : null;
@@ -253,7 +287,7 @@ export default function JournalDetailPage() {
       <EnTeteFiche
         couleur={couleur}
         embleme={<Medaillon forme="carre" fond={metalSur(couleur)} encre={couleur} icon={journal.cover_icon || "fa-solid fa-newspaper"} iconFallback="fa-solid fa-newspaper" titre={`Emblème de ${journal.title}`} />}
-        surtitre={[categorieJournal(journal.categorie).label, journal.is_public === false ? "Journal privé" : "Journal public", published ? `publié le ${published}` : null].filter(Boolean).join(" · ")}
+        surtitre={[categorieJournal(journal.categorie).label, `Journal ${VISIBILITES_ECRITS[visibiliteEcrit(journal)].label.toLowerCase()}`, published ? `publié le ${published}` : null].filter(Boolean).join(" · ")}
         titre={journal.title}
         infos={
           <>
@@ -311,27 +345,27 @@ export default function JournalDetailPage() {
                 </div>
               ) : null}
 
-              {/* Les plus anciens en première page : le bouton les fait précéder des messages antérieurs */}
-              {content.plus_anciens && page === 1 ? (
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-2 w-full bg-base-200 rounded-2xl p-3 text-sm">
-                  <span className="opacity-70">Les {messages.length} messages les plus récents sont affichés.</span>
-                  <button type="button" onClick={loadMore} disabled={loadingMore || fetching} className="btn btn-sm btn-ghost bg-base-100">
-                    {loadingMore ? <span className="loading loading-spinner loading-xs"></span> : <FontAwesomeIcon icon="fa-solid fa-angles-up" />}
-                    Charger plus
-                  </button>
-                </div>
-              ) : null}
-
               <div className="flex flex-col w-full">
                 {pageGroups.map((group, index) => (
                   <Fragment key={group[0].id}>
                     {index === 0 || dayKey(group[0].timestamp) !== dayKey(pageGroups[index - 1][0].timestamp) ? (
                       <div className="divider my-1 text-sm opacity-70 first-letter:uppercase">{formatDay(group[0].timestamp)}</div>
                     ) : null}
-                    <MessageGroup group={group} links={linksByMessage} myDiscordUid={myDiscordUid} onLink={openLink} onUnlink={unlink} />
+                    <MessageGroup group={group} links={linksByMessage} myDiscordUid={myDiscordUid} onLink={openLink} onUnlink={unlink} citations={citationsParMessage} onCiter={moderateur ? citer : null} monde={monde} />
                   </Fragment>
                 ))}
               </div>
+
+              {/* Les plus anciens en dernière page : le bouton ajoute les messages antérieurs à la suite */}
+              {content.plus_anciens && page === totalPages ? (
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-2 w-full bg-base-200 rounded-2xl p-3 text-sm">
+                  <span className="opacity-70">Les {messages.length} messages les plus récents sont affichés.</span>
+                  <button type="button" onClick={loadMore} disabled={loadingMore || fetching} className="btn btn-sm btn-ghost bg-base-100">
+                    {loadingMore ? <span className="loading loading-spinner loading-xs"></span> : <FontAwesomeIcon icon="fa-solid fa-angles-down" />}
+                    Charger plus
+                  </button>
+                </div>
+              ) : null}
 
               <div className="flex flex-row flex-wrap justify-center items-center gap-4 w-full mt-2">
                 <label className="flex flex-row items-center gap-2 whitespace-nowrap">
@@ -362,6 +396,15 @@ export default function JournalDetailPage() {
               {journal.author ? <>Rédigé par <strong>{journal.author}</strong></> : "Auteur inconnu"}
             </InfoLine>
             {published ? <InfoLine icon="fa-solid fa-calendar">Publié le {published}</InfoLine> : null}
+            {visibiliteEcrit(journal) !== 'public' ? (
+              <InfoLine icon={VISIBILITES_ECRITS[visibiliteEcrit(journal)].icon}>
+                {visibiliteEcrit(journal) === 'prive' ? "Privé : seuls ceux qui gèrent le journal le lisent" : journal.acces?.reserve_a?.length ? (
+                  <span>Réservé aux membres de : {journal.acces.reserve_a.map((entite, i) => (
+                    <span key={`${entite.type}-${entite.id}`}>{i ? ', ' : ''}<a className="link font-semibold" href={`/${entite.type}/${entite.id}`}>{entite.title}</a></span>
+                  ))}</span>
+                ) : "Réservé : liez le journal à une civilisation ou à une religion pour que ses membres le lisent"}
+              </InfoLine>
+            ) : null}
             <InfoLine icon={categorieJournal(journal.categorie).icon}>Catégorie : <strong>{categorieJournal(journal.categorie).label}</strong></InfoLine>
             {journal.uid ? <InfoLine icon="fa-brands fa-discord">{journal.salon_cree === false ? "Alimenté par un salon Discord existant, lié au site" : "Alimenté par un salon Discord"}</InfoLine> : null}
             <CoauteursSection ecrit={journal} support="journal" gestion={estAuteur} onCoauteurs={(liste) => setCoauteur(Boolean(user && liste.some((c) => c.user_id === user.id)))} />
@@ -389,6 +432,7 @@ export default function JournalDetailPage() {
           <DynamicModal config={modaleJournal} mode="edit" onSubmit={(data) => { if (data.journal) setJournal(data.journal); }} onDelete={() => navigate('/bibliotheque')} />
 
           <SignatureModal signatures={signatures} lieu="ce journal" />
+          {moderateur ? <CitationModal cible={citation} onCite={rechargerCitations} /> : null}
         </div>
       </main>
     </>

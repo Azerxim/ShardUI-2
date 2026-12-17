@@ -5,7 +5,7 @@ import Outil from '@/components/aides/Outil';
 import CopyButton from '@/components/ui/CopyButton';
 import EtatVide from '@/components/ui/EtatVide';
 import { getSessionUser } from '@/services/session';
-import { libellePersonnage, personnagesChoisissables } from '@/utils/personnages';
+import { groupesPersonnages, libellePersonnage, personnagesChoisissables } from '@/utils/personnages';
 import { ficheDiscord } from '@/utils/aides';
 import { LIMITE_DISCORD } from '@/config/aides';
 
@@ -22,7 +22,9 @@ export default function FicheDiscord() {
         personnagesChoisissables(getSessionUser())
             .then((valides) => {
                 setFiches(valides);
-                if (valides.length) setChoix(String(valides[0].personnage.id));
+                // Le premier de la liste rangée (ses personnages en tête, par civilisation)
+                const premier = groupesPersonnages(valides, getSessionUser())[0]?.fiches[0];
+                if (premier) setChoix(String(premier.personnage.id));
             })
             .catch(() => setFiches([]));
     }, [userId]);
@@ -44,7 +46,11 @@ export default function FicheDiscord() {
                     <label className="flex flex-col gap-1 flex-1 min-w-0">
                         <span className="text-xs font-semibold opacity-70">Personnage</span>
                         <select value={choix} onChange={(e) => setChoix(e.target.value)} className="select select-ghost bg-base-100 w-full">
-                            {fiches.map((item) => <option key={item.personnage.id} value={String(item.personnage.id)}>{libellePersonnage(item, user)}</option>)}
+                            {groupesPersonnages(fiches, user).map((groupe) => (
+                                <optgroup key={groupe.cle} label={groupe.label}>
+                                    {groupe.fiches.map((item) => <option key={item.personnage.id} value={String(item.personnage.id)}>{libellePersonnage(item, user)}</option>)}
+                                </optgroup>
+                            ))}
                         </select>
                     </label>
                     <CopyButton

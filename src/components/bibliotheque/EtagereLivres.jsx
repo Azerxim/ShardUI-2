@@ -1,8 +1,32 @@
 import DynamicIcon from '@/components/ui/DynamicIcon';
 import '@/components/bibliotheque/EtagereLivres.css';
 import { getContrastTextColor } from '@/utils/contrastColor';
+import { VISIBILITES_ECRITS, visibiliteEcrit } from '@/config/ecrits';
+import { dateRp } from '@/config/chroniques';
+
+// Mention sur la couverture : à paraître (date RP à venir, vu par ceux qui gèrent le livre), réservé ou privé
+const mention = (book) => {
+    if (book.acces?.a_paraitre) return { icon: 'fa-solid fa-hourglass-half', texte: book.acces.parution_rp ? `Paraîtra le ${dateRp(String(book.acces.parution_rp).slice(0, 10))}` : 'À paraître' };
+    const visibilite = visibiliteEcrit(book);
+    return visibilite === 'public' ? null : { icon: VISIBILITES_ECRITS[visibilite].icon, texte: VISIBILITES_ECRITS[visibilite].label };
+};
 
 const COULEUR_DEFAUT = '#cd9f5a';
+// Marge gardée entre la couverture tournée et les bords de l'écran (px)
+const MARGE_ECRAN = 8;
+
+// Au survol ou au focus : la couverture se présente centrée sur la place du livre, mais reste dans l'écran (premier
+// ou dernier livre d'une rangée). --decalage : bord gauche de la couverture, par rapport au dos (EtagereLivres.css)
+const cadrer = (event) => {
+    const scene = event.currentTarget;
+    const rect = scene.getBoundingClientRect();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const couverture = parseFloat(scene.style.getPropertyValue('--couverture')) * rem;
+    const voulu = rect.left + (rect.width - couverture) / 2;
+    const largeur = document.documentElement.clientWidth;
+    const gauche = Math.min(Math.max(voulu, MARGE_ECRAN), Math.max(MARGE_ECRAN, largeur - couverture - MARGE_ECRAN));
+    scene.style.setProperty('--decalage', `${gauche - rect.left}px`);
+};
 // Proportions d'une couverture : largeur = 70 % de la hauteur
 const RATIO_COUVERTURE = 0.7;
 
@@ -18,8 +42,9 @@ export default function EtagereLivres({ books, height = 12, width = 4, orientati
                     const couleur = book.cover_color || COULEUR_DEFAUT;
                     const textColor = getContrastTextColor(couleur);
                     const infobulle = (
-                        // Infobulle au survol : absente sur écran tactile, largeur limitée pour ne pas sortir de l'écran
-                        <div className="hidden sm:block absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none w-max max-w-[min(20rem,90vw)] text-center bg-encre text-os px-3 py-1 rounded-2xl text-xs">
+                        // Infobulle au survol : absente sur écran tactile, largeur limitée pour ne pas sortir de l'écran ;
+                        // livre debout : centrée sur la couverture tournée (EtagereLivres.css)
+                        <div className="livre-infobulle hidden sm:block absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none w-max max-w-[min(20rem,90vw)] text-center bg-encre text-os px-3 py-1 rounded-2xl text-xs">
                             {book.description || 'Pas de description disponible.'}
                         </div>
                     );
@@ -49,13 +74,15 @@ export default function EtagereLivres({ books, height = 12, width = 4, orientati
                         <div
                             key={book.id}
                             className="book-container livre-3d-scene relative group"
+                            onMouseEnter={cadrer}
+                            onFocus={cadrer}
                             style={{
                                 '--epaisseur': `${width}rem`,
                                 '--hauteur': `${height}rem`,
                                 '--couverture': `${height * RATIO_COUVERTURE}rem`,
                             }}
                         >
-                            <a href={book.link} className="livre-3d cursor-pointer" aria-label={book.author ? `${book.title}, par ${book.author}` : book.title}>
+                            <span className="livre-3d" aria-hidden="true">
                                 {/* Dos, face visible sur l'étagère */}
                                 <span className="livre-face livre-dos book-spine book-spine-vertical rounded-t-sm rounded-b-md flex flex-col" style={{ backgroundColor: couleur }}>
                                     <span className="book-pages-top" />
@@ -68,11 +95,22 @@ export default function EtagereLivres({ books, height = 12, width = 4, orientati
                                 </span>
                                 {/* Couverture, à angle droit derrière le dos : elle se tourne vers le lecteur au survol */}
                                 <span className="livre-face livre-couverture rounded-r-md rounded-l-sm flex flex-col justify-between p-3" style={{ backgroundColor: couleur, color: textColor }} aria-hidden="true">
-                                    <DynamicIcon icon={book.cover_icon} fallback="fa-solid fa-book" className="text-xl self-end opacity-90" />
+                                    <span className="flex items-start justify-between gap-1">
+                                        {mention(book) ? (
+                                            <span className="flex items-center gap-1 rounded-full bg-black/35 text-white px-1.5 py-0.5 text-[0.6rem] leading-tight">
+                                                <DynamicIcon icon={mention(book).icon} fallback="fa-solid fa-lock" />
+                                                {mention(book).texte}
+                                            </span>
+                                        ) : <span />}
+                                        <DynamicIcon icon={book.cover_icon} fallback="fa-solid fa-book" className="text-xl opacity-90" />
+                                    </span>
                                     <span className="font-serif font-bold text-sm leading-tight line-clamp-5 break-words">{book.title}</span>
                                     <span className="text-xs opacity-80 truncate">{book.author}</span>
                                 </span>
-                            </a>
+                            </span>
+                            {/* Le lien est une zone à plat, posée sur le livre puis sur la couverture tournée : les navigateurs ne
+                                reçoivent pas les clics sur des faces tournées en 3D */}
+                            <a href={book.link} className="livre-3d-lien cursor-pointer" aria-label={book.author ? `${book.title}, par ${book.author}` : book.title} />
                             {infobulle}
                         </div>
                     );

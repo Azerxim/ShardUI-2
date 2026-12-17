@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import FormModal from '@/components/modals/FormModal';
 import { getSessionUser } from '@/services/session';
 import { SIGNATURE_MODAL_ID } from '@/utils/signaturesPersonnages';
-import { libellePersonnage } from '@/utils/personnages';
+import { optionsPersonnages } from '@/utils/personnages';
 
 // ===== Signer ses messages du nom d'un personnage (journaux et salons du serveur) =====
 // signatures : résultat de useSignatures (utils/signaturesPersonnages.js) ; lieu : « ce journal », « ce salon »…
@@ -33,7 +33,8 @@ export function SignatureModal({ signatures, lieu }) {
       intro={`Le message apparaîtra au nom du personnage choisi dans ${lieu} et sur sa fiche.`}
       fields={[{
         name: "personnage_id", label: "Personnage", type: "select", required: true,
-        options: myPersonnages.map((fiche) => ({ value: fiche.personnage.id, label: libellePersonnage(fiche, getSessionUser()) })),
+        // Par civilisation, ses propres personnages en tête (un administrateur voit aussi ceux des autres)
+        options: optionsPersonnages(myPersonnages, getSessionUser()),
         empty: "Vous n'avez encore aucun personnage : créez-en un depuis la page Personnages ou votre profil.",
       }]}
       initialValues={{

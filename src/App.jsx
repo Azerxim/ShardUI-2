@@ -11,6 +11,8 @@ import UsersPage from '@/pages/users/UsersPage';
 import OAuthCallbackPage from '@/pages/users/OAuthCallbackPage';
 import BibliothequePage from '@/pages/bibliotheque/BibliothequePage';
 import JournalDetailPage from '@/pages/bibliotheque/JournalDetailPage';
+import FilDuMondePage from '@/pages/bibliotheque/FilDuMondePage';
+import LivreImpressionPage from '@/pages/bibliotheque/LivreImpressionPage';
 import LivreDetailPage from '@/pages/bibliotheque/LivreDetailPage';
 import SalonPage from '@/pages/bibliotheque/SalonPage';
 import CivilisationsPage from '@/pages/civilisations/CivilisationsPage';
@@ -70,9 +72,12 @@ export default function App() {
           <Route path="/users/:user_id" element={<AdminProfilPage />} />
 
           <Route path="/bibliotheque" element={<BibliothequePage />} />
+          <Route path="/bibliotheque/fil" element={<FilDuMondePage />} />
           <Route path="/bibliotheque/journal/:id" element={<JournalDetailPage />} />
           <Route path="/bibliotheque/journal" element={<Navigate to="/bibliotheque" replace />} />
           <Route path="/bibliotheque/livre/:id" element={<LivreDetailPage />} />
+          <Route path="/bibliotheque/livre/:id/chapitre/:numero" element={<LivreDetailPage />} />
+          <Route path="/bibliotheque/livre/:id/impression" element={<LivreImpressionPage />} />
           <Route path="/bibliotheque/livre" element={<Navigate to="/bibliotheque" replace />} />
           <Route path="/bibliotheque/salon/:cle" element={<SalonPage />} />
           <Route path="/bibliotheque/salon/:cle/fil/:filId" element={<SalonPage />} />
