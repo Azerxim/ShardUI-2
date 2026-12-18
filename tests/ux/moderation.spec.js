@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeModerateur, signIn, uniqueSuffix } from "./helpers.js";
 
-// Tableau de bord des modérateurs RP : ce qui attend une décision (guerres, population, fermes, pièges), le suivi et
+// Tableau de bord des modérateurs RP : ce qui attend une décision (guerres, fermes, pièges), le suivi et
 // l'historique ; un piège déclaré au dépôt ne tue qu'une fois validé après sa révélation.
 test.describe.configure({ mode: "serial" });
 

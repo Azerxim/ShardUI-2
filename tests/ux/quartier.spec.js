@@ -69,7 +69,7 @@ test("la fiche du quartier présente sa ville, sa civilisation et ses actions", 
   await expect(main(page).getByRole("link", { name: ville.title, exact: true }).last()).toBeVisible();
   await expect(main(page).getByRole("link", { name: civilisation.title, exact: true }).last()).toBeVisible();
   await expect(main(page).getByText("X 210 · Z 310")).toBeVisible();
-  // La modale de modification (fermée) garde un champ Population masqué : seul l'affichage compte
+  // Plus de champ Population : le nombre d'habitants vient du score RP de la ville
   await expect(main(page).getByText("Population", { exact: true }).filter({ visible: true })).toHaveCount(0);
   for (const name of ["Frontières", "Modifier", "Ajouter"]) {
     await expect(main(page).getByRole("button", { name, exact: true })).toBeVisible();

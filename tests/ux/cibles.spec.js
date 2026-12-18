@@ -22,7 +22,7 @@ test.beforeAll(async () => {
   const dimensionId = dimension?.id ?? 1;
   const camp = async (session, nom, x) => {
     const civilisationId = (await apiPost("/civilisations/create", session.token, { title: `${nom} ${suffixe}`, is_public: true })).civilisation.id;
-    const ville = await apiPost("/civilisations/villes/create", session.token, { title: `Cité de ${nom} ${suffixe}`, civilisation_id: civilisationId, dimension_id: dimensionId, x, z: 0, is_capital: true, is_public: true });
+    const ville = await apiPost("/civilisations/villes/create", session.token, { title: `Cité de ${nom} ${suffixe}`, civilisation_id: civilisationId, dimension_id: dimensionId, x, z: 0, is_capital: false, is_public: true });
     return { civilisationId, ville };
   };
   const nord = await camp(attaquant, "Nord", 0);

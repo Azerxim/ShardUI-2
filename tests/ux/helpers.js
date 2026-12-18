@@ -177,3 +177,31 @@ export async function submitOpenModal(page, title) {
   await dialog.locator('button[type="submit"]').click();
   return readAlert(page);
 }
+
+// Score RP : déclare des bâtiments dans une ville. Habitants = UC (immeuble 10, maison 5) ; soldats = UM (caserne 5,
+// tour 7), au plus 75 % des UC ; un hôtel de ville permet d'en faire la capitale.
+export async function batir(token, villeId, { immeubles = 0, maisons = 0, casernes = 0, tours = 0, hotelDeVille = false } = {}) {
+  const declarer = (type, nom, champs = {}) => apiPost("/score-rp/batiments", token, { ville_id: villeId, type, nom, ...champs });
+  for (let i = 1; i <= immeubles; i += 1) await declarer("logement", `Immeuble ${i}`, { lits: 6 });
+  for (let i = 1; i <= maisons; i += 1) await declarer("logement", `Maison ${i}`, { lits: 2 });
+  for (let i = 1; i <= casernes; i += 1) await declarer("caserne", `Caserne ${i}`);
+  for (let i = 1; i <= tours; i += 1) await declarer("tour", `Tour ${i}`);
+  if (hotelDeVille) await declarer("hotel_de_ville", "Hôtel de ville");
+}
+
+// Ville créée (POST /civilisations/villes/create), ses bâtiments déclarés ; capitale : le statut est refusé à la création
+// sans hôtel de ville, il est donc donné ensuite. Renvoie la ville à jour (population = ses UC).
+export async function creerVille(token, ville, batiments = {}) {
+  const capitale = Boolean(ville.is_capital);
+  const creee = await apiPost("/civilisations/villes/create", token, { ...ville, is_capital: false });
+  await batir(token, creee.id, { ...batiments, hotelDeVille: capitale || batiments.hotelDeVille });
+  if (capitale) {
+    const response = await fetch(`${API_URL}/civilisations/villes/update/${creee.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ ...creee, is_capital: true }),
+    });
+    if (!response.ok) throw new Error(`PUT /civilisations/villes/update : ${response.status}`);
+  }
+  return (await apiGet(`/civilisations/villes/id/${creee.id}`)).ville;
+}

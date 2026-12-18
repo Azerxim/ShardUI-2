@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiGet, apiPost, blockExternalRequests, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { apiGet, apiPost, blockExternalRequests, creerVille, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
 
 // Le fondateur d'une civilisation gère une de ses villes depuis sa fiche : actions visibles, modification, suppression.
 test.describe.configure({ mode: "serial" });
@@ -13,16 +13,16 @@ test.beforeAll(async () => {
   const [dimension] = await apiGet("/cartographie/dimensions/read");
   const created = await apiPost("/civilisations/create", session.token, { title: `Cité ${uniqueSuffix()}`, is_public: true });
   civilisationId = created.civilisation.id;
-  ville = await apiPost("/civilisations/villes/create", session.token, {
+  // Capitale (avec son hôtel de ville) de 30 habitants : trois immeubles déclarés
+  ville = await creerVille(session.token, {
     title: `Bourg ${uniqueSuffix()}`,
     civilisation_id: civilisationId,
     dimension_id: dimension?.id ?? 1,
     x: 120,
     z: -45,
-    population: 250,
     is_capital: true,
     is_public: true,
-  });
+  }, { immeubles: 3 });
 });
 
 test.beforeEach(async ({ page, context }) => {
@@ -37,14 +37,14 @@ test("le fondateur voit les informations et les actions de sa ville", async ({ p
   await expect(main(page).locator("h1")).toContainText(ville.title);
   await expect(main(page).locator(".badge", { hasText: "Capitale" })).toBeVisible();
   await expect(main(page).getByText("X 120 · Z -45")).toBeVisible();
-  // Chiffre clé de l'en-tête (la section Population répète le nombre plus bas)
-  const statPopulation = main(page).locator("div.rounded-2xl", { has: page.getByText("Population officielle", { exact: true }) });
-  await expect(statPopulation.getByText("250", { exact: true })).toBeVisible();
+  // Chiffre clé de l'en-tête : les unités civiles (UC) de ses bâtiments
+  const statPopulation = main(page).locator("div.rounded-2xl", { has: page.getByText("Habitants", { exact: true }) });
+  await expect(statPopulation.getByText("30", { exact: true })).toBeVisible();
   for (const name of ["Frontières", "Modifier"]) {
     await expect(main(page).getByRole("button", { name, exact: true })).toBeVisible();
   }
-  // « Ajouter » : une religion, et un quartier
-  await expect(main(page).getByRole("button", { name: "Ajouter", exact: true })).toHaveCount(2);
+  // « Ajouter » : un quartier (les religions se calculent à partir des bâtiments religieux)
+  await expect(main(page).getByRole("button", { name: "Ajouter", exact: true })).toHaveCount(1);
   await expect(page.locator('button[data-tip="Ajouter un quartier"]')).toBeVisible();
   await expect(main(page).getByText(/aucun commerce n'est encore implanté/i)).toBeVisible();
 });

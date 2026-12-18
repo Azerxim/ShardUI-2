@@ -167,9 +167,9 @@ Les routes sont déclarées dans `src/App.jsx`. Le titre de l'onglet vient de `p
 | `/` | Accueil, adresse du serveur | Public |
 | `/codex` | Règles du serveur (contenu dans `pages/codex/CodexPage.jsx`) | Public |
 | `/civilisation/:civ_id/ville/:id#marches` | Zones commerciales, jours de marché et foires de la ville (`ZonesCommercialesSection`) | Public (gestion : dirigeants de la civilisation) |
-| `/civilisation/:civ_id/ville/:id#population` | Population officielle de la ville : mesure, ajustements, demande et validation (`PopulationSection`) | Public (demande : dirigeants ; validation : modérateurs RP) |
+| `/civilisation/:civ_id/ville/:id#batiments` | Bâtiments et score RP de la ville : déclaration, sources, items ; habitants (UC), armée (UM) et religions (UR) en découlent (`components/scoreRp/BatimentsSection`) | Public (détails : membres ; déclaration : dirigeants et modérateurs RP) |
 | `/actions-secretes` | Actions secrètes : dépôt (action ou piège mortel), registre public, lecture tracée (modérateurs RP), révélation, verdict des pièges | Public (dépôt : connecté) |
-| `/moderation` | Tableau de bord des modérateurs RP : à traiter (guerres, population, fermes, pièges), suivi, historique filtrable | Modérateurs RP et administrateurs (accès décidé par l'API) |
+| `/moderation` | Tableau de bord des modérateurs RP : à traiter (guerres, fermes, pièges), suivi, historique filtrable | Modérateurs RP et administrateurs (accès décidé par l'API) |
 | `/fermes` | Déclaration des fermes (photo comprise) et suivi ; file de validation des modérateurs RP (`#a-examiner`) ; `#ferme-:id` descend jusqu'à une ferme | Connecté (déclarant et modérateurs RP seulement) |
 | `/calendrier` | Calendrier des événements RP : grille du mois (`?mois=AAAA-MM`), programme avec inscriptions (`#evenement-:id`), annonce et gestion ; foires des villes en lecture seule | Public (annoncer, s'inscrire : connecté) |
 | `/chroniques` | Frise de l'histoire du monde, filtrable par catégorie ; faits marquants des modérateurs RP | Public (faits : modérateur RP) |

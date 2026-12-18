@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, creerVille, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
 
 // Compagnies de mercenaires : déclarées par une civilisation sur sa fiche, prises sur l'armée de la ville, engagées par
 // un belligérant depuis la fiche de sa guerre, sans que leur civilisation entre dans un camp.
@@ -29,11 +29,12 @@ test.beforeAll(async () => {
   moderateur = await createSession("juge");
   makeModerateur(moderateur.account.username);
   const [dimension] = await apiGet("/cartographie/dimensions/read");
-  const civ = async (session, nom, population) => {
+  // Armée de la ville : ses casernes (5 soldats chacune), deux immeubles (20 habitants) pour ne pas dépasser 75 %
+  const civ = async (session, nom, soldats) => {
     const civilisationId = (await apiPost("/civilisations/create", session.token, { title: `${nom} ${suffixe}`, is_public: true })).civilisation.id;
-    await apiPost("/civilisations/villes/create", session.token, {
-      title: `Fort de ${nom} ${suffixe}`, civilisation_id: civilisationId, dimension_id: dimension?.id ?? 1, x: 0, z: 0, population, is_capital: true, is_public: true,
-    });
+    await creerVille(session.token, {
+      title: `Fort de ${nom} ${suffixe}`, civilisation_id: civilisationId, dimension_id: dimension?.id ?? 1, x: 0, z: 0, is_capital: false, is_public: true,
+    }, { immeubles: 2, casernes: soldats / 5 });
     return civilisationId;
   };
   const nord = await civ(attaquant, "Nord", 10);

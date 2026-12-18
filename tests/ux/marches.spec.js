@@ -29,7 +29,7 @@ test.beforeAll(async () => {
   const [dimension] = await apiGet("/cartographie/dimensions/read");
   civilisationId = (await apiPost("/civilisations/create", dirigeant.token, { title: `Comté ${suffixe}`, is_public: true })).civilisation.id;
   ville = await apiPost("/civilisations/villes/create", dirigeant.token, {
-    title: `Marchebourg ${suffixe}`, civilisation_id: civilisationId, dimension_id: dimension?.id ?? 1, x: 100, z: 200, is_capital: true, is_public: true,
+    title: `Marchebourg ${suffixe}`, civilisation_id: civilisationId, dimension_id: dimension?.id ?? 1, x: 100, z: 200, is_capital: false, is_public: true,
   });
   const forme = await apiPost("/cartographie/create", dirigeant.token, {
     title: `Halle ${suffixe}`, type: "commerciale", type_id: ville.id, dimension_id: dimension?.id ?? 1, shape_type: "Polygon",

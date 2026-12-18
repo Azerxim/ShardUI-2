@@ -18,11 +18,10 @@ import ResidentsSection from "@/components/civilisations/ResidentsSection";
 import MapEmbed from "@/components/carte/MapEmbed";
 import MarkdownTextEditor from "@/components/ui/MarkdownTextEditor";
 import DynamicModal from '@/components/modals/DynamicModal';
-import VilleReligionAddModal from '@/components/civilisations/VilleReligionAddModal';
 
 import { checkMemberAuth } from "@/services/authorisation";
 import { getSessionUser } from "@/services/session";
-import { showModal, showModalID } from '@/utils/showModal';
+import { showModal } from '@/utils/showModal';
 import { villeModal } from '@/config/modals/ville';
 import { quartierModal } from '@/config/modals/quartier';
 import {
@@ -39,13 +38,11 @@ import { useCouleurCivilisation } from "@/utils/useCouleurCivilisation";
 import EtatVide from '@/components/ui/EtatVide';
 import DestructiblesSection from '@/components/civilisations/DestructiblesSection';
 import ZonesCommercialesSection from '@/components/civilisations/ZonesCommercialesSection';
-import PopulationSection from '@/components/civilisations/PopulationSection';
+import BatimentsSection from '@/components/scoreRp/BatimentsSection';
 import PostesGouvernement from '@/components/elections/PostesGouvernement';
 import PersonnalitesSection from '@/components/civilisations/PersonnalitesSection';
 import HistoriqueSection from '@/components/ui/HistoriqueSection';
 import { dateRp } from '@/config/chroniques';
-
-const RELIGION_ADD_MODAL_ID = "ville-religion-add-modal";
 
 // Dates de fondation RP (« 0002-09-01 ») : « 1er septembre de l'an 2 », lues telles quelles (années RP)
 const formatDate = (date) => date ? dateRp(String(date).slice(0, 10)) : null;
@@ -143,8 +140,8 @@ export default function VilleDetailPage() {
     const [magasins, setMagasins] = useState([]);
     const [dimensions, setDimensions] = useState([]);
     const [loading, setLoading] = useState(true);
-    // Mesure du relevé + ajustements acceptés (PopulationSection)
-    const [populationOfficielle, setPopulationOfficielle] = useState(null);
+    // Rechargée après une modification des bâtiments : population (UC) et religions (UR) en découlent
+    const [rechargement, setRechargement] = useState(0);
     // Couleur des frontières de la civilisation sur la carte : l'en-tête de la fiche prend la même
     const couleur = useCouleurCivilisation(civ_id, civilisation ? civilisation.color ?? null : undefined);
 
@@ -166,7 +163,7 @@ export default function VilleDetailPage() {
                 setVille(null);
             })
             .finally(() => setLoading(false));
-    }, [civ_id, villeId]);
+    }, [civ_id, villeId, rechargement]);
 
     // Données complémentaires : leur échec n'empêche pas l'affichage de la page
     useEffect(() => {
@@ -207,18 +204,6 @@ export default function VilleDetailPage() {
         }
     };
 
-    const addReligion = (data) => {
-        if (data?.religion) setReligions((prev) => [...prev, data.religion]);
-    };
-
-    const updateReligion = (data) => {
-        if (data?.religion) setReligions((prev) => prev.map((religion) => religion.id === data.religion.id ? data.religion : religion));
-    };
-
-    const deleteReligion = (religion) => {
-        setReligions((prev) => prev.filter((item) => item.id !== religion.id));
-    };
-
     const addQuartier = (data) => {
         const created = data?.quartier ?? (data?.id ? data : null);
         if (created) setQuartiers((prev) => [...prev, created]);
@@ -235,10 +220,6 @@ export default function VilleDetailPage() {
     const FctModify = [
         { id: 1, title: "Frontières", icon: "fas fa-draw-polygon", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: auth, function: openFrontieresEditor },
         { id: 2, title: "Modifier", icon: "fas fa-pen", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: auth, function: () => showModal(villeModal, "edit") }
-    ];
-
-    const FctReligions = [
-        { id: 1, title: "Ajouter", icon: "fas fa-plus", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: auth, function: () => showModalID(RELIGION_ADD_MODAL_ID) }
     ];
 
     const FctQuartiers = [
@@ -298,7 +279,7 @@ export default function VilleDetailPage() {
                         defaultMode="cote"
                     />
 
-                    <PopulationSection ville={ville} auth={auth} onCharge={setPopulationOfficielle} />
+                    <BatimentsSection ville={ville} onChange={() => setRechargement((n) => n + 1)} />
 
                     <PersonnalitesSection type="ville" id={ville.id} />
 
@@ -342,8 +323,8 @@ export default function VilleDetailPage() {
                 <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">
                         <div className="grid grid-cols-2 gap-2 bg-base-200 rounded-3xl p-2">
-                            <a href="#population" className="rounded-2xl hover:ring-2 hover:ring-primary">
-                                <Stat icon="fa-solid fa-people-group" label="Population officielle" value={formatPopulation(populationOfficielle ?? ville.population)} />
+                            <a href="#batiments" className="rounded-2xl hover:ring-2 hover:ring-primary" title="Unités civiles (UC) des bâtiments de la ville">
+                                <Stat icon="fa-solid fa-people-group" label="Habitants" value={formatPopulation(ville.population)} />
                             </a>
                             <Stat icon="fa-solid fa-hands-praying" label={religions.length > 1 ? "Religions" : "Religion"} value={religions.length} />
                             <Stat icon="fa-solid fa-map-location-dot" label={visibleQuartiers.length > 1 ? "Quartiers" : "Quartier"} value={visibleQuartiers.length} />
@@ -372,14 +353,13 @@ export default function VilleDetailPage() {
                         <PostesGouvernement entityType="ville" entityId={ville.id} civilisationId={ville.civilisation_id} auth={auth} compact />
                     </div>
 
-                    <TitleH2 text="Religions" icon="fas fa-hands-praying" fonctions={FctReligions} aide="religion" />
-                    <VilleReligions
-                        religions={religions}
-                        ville={ville}
-                        auth={auth}
-                        onModify={updateReligion}
-                        onDelete={deleteReligion}
-                    />
+                    {/* Calculées à partir des bâtiments religieux (UR) : rien à saisir à la main */}
+                    <TitleH2 text="Religions" icon="fas fa-hands-praying" aide="religion" />
+                    <VilleReligions religions={religions} ville={ville} />
+                    <p className="text-sm opacity-70 w-full">
+                        Part de chaque religion dans les unités religieuses (UR) des bâtiments de la ville.{" "}
+                        <a href="#batiments" className="link">Déclarer une chapelle, un temple ou un monastère</a>
+                    </p>
 
                     {autresVilles.length > 0 ? (
                         <>
@@ -417,7 +397,6 @@ export default function VilleDetailPage() {
                     {auth && ville ? (
                         <>
                             <DynamicModal config={villeModal} mode="edit" onSubmit={updateVille} onDelete={() => navigate(`/civilisation/${civ_id}`)} />
-                            <VilleReligionAddModal id={RELIGION_ADD_MODAL_ID} ville_id={id} ville_religion_list={religions} onSubmit={addReligion} />
                             <DynamicModal config={quartierModal} mode="add" onSubmit={addQuartier} />
                         </>
                     ) : null}

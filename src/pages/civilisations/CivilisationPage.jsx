@@ -26,6 +26,7 @@ import DynamicModal from '@/components/modals/DynamicModal';
 import EtagereLivres from "@/components/bibliotheque/EtagereLivres";
 import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
 import HistoriqueSection from "@/components/ui/HistoriqueSection";
+import ScoreCivilisationSection from "@/components/scoreRp/ScoreCivilisationSection";
 import MarkdownTextEditor from "@/components/ui/MarkdownTextEditor";
 import DescriptionLongue from "@/components/ui/DescriptionLongue";
 import Ville from "@/components/civilisations/Ville";
@@ -44,7 +45,7 @@ import {
     getDimensions,
     getLivresBycivilisationId,
     deleteMemberCivilisation,
-    getPopulationCivilisation,
+    getScoreCivilisation,
     apiRequest,
 } from "@/services/api"
 import { openMapEditor } from "@/services/mapEditor";
@@ -89,15 +90,15 @@ export default function CivilisationPage() {
     const [dirigees, setDirigees] = useState([]);
     const [loading, setLoading] = useState(true);
     const [auth, setAuth] = useState(false);
-    // Population officielle (somme des villes : mesure + ajustements acceptés) et armée autorisée par le Codex
-    const [populationOfficielle, setPopulationOfficielle] = useState(null);
+    // Score RP de la civilisation : habitants (UC) et armée (UM retenues), villes privées comprises
+    const [score, setScore] = useState(null);
     // Couleur de la civilisation (sinon de ses frontières sur la carte) : celle de l'en-tête de la fiche
     const couleur = useCouleurCivilisation(id, civilisation ? civilisation.color ?? null : undefined);
 
     usePageTitle(civilisation?.title);
 
     useEffect(() => {
-        getPopulationCivilisation(id).then(setPopulationOfficielle).catch(() => setPopulationOfficielle(null));
+        getScoreCivilisation(id).then(setScore).catch(() => setScore(null));
     }, [id]);
 
     useEffect(() => {
@@ -282,7 +283,8 @@ export default function CivilisationPage() {
 
     const dateFounded = formatDate(civilisation?.date_founded);
     const capitale = villes.find((ville) => ville.is_capital);
-    const population = populationOfficielle?.officielle ?? villes.reduce((total, ville) => total + (Number(ville.population) || 0), 0);
+    const population = Math.floor(score?.total?.UC ?? villes.reduce((total, ville) => total + (Number(ville.population) || 0), 0));
+    const armee = Math.floor(score?.total?.UM ?? 0);
     const sortedMembers = [...members].sort((a, b) => (ROLE_ORDER[a.role] ?? 2) - (ROLE_ORDER[b.role] ?? 2));
 
     const BodyHTML = civilisation ? (
@@ -343,6 +345,8 @@ export default function CivilisationPage() {
                 ) : (
                     <VillesList villes={villes} civilisationId={civilisation.id} dimensions={dimensions} auth={auth} />
                 )}
+
+                <ScoreCivilisationSection civilisationId={civilisation.id} />
 
                 {dirigees.length > 0 ? (
                     <>
@@ -418,11 +422,13 @@ export default function CivilisationPage() {
                     <div className="grid grid-cols-2 gap-2 bg-base-200 rounded-3xl p-2 mt-4 lg:mt-7">
                         <Stat icon="fa-solid fa-users" label={members.length > 1 ? "Membres" : "Membre"} value={members.length} />
                         <Stat icon="fa-solid fa-city" label={villes.length > 1 ? "Villes" : "Ville"} value={villes.length} />
-                        <Stat icon="fa-solid fa-people-group" label="Population officielle" value={population.toLocaleString('fr-FR')} />
-                        {/* Codex, Art. II.5.1 : un soldat par habitant de la population officielle. Infobulle sur grand écran
-                            seulement : sur téléphone, la bulle débordait de l'écran */}
-                        <a href="/codex#guerres-1" className="rounded-2xl hover:ring-2 hover:ring-primary lg:tooltip" data-tip={(populationOfficielle?.habitants_par_soldat ?? 1) > 1 ? `Un soldat pour ${populationOfficielle.habitants_par_soldat} habitants (Codex, Art. II.5.1)` : "Un soldat par habitant (Codex, Art. II.5.1)"}>
-                            <Stat icon="fa-solid fa-chess-knight" label="Armée autorisée" value={`${(populationOfficielle?.armee ?? population).toLocaleString('fr-FR')} soldats`} />
+                        <a href="#score-rp" className="rounded-2xl hover:ring-2 hover:ring-primary" title="Unités civiles (UC) des bâtiments de ses villes">
+                            <Stat icon="fa-solid fa-people-group" label="Habitants" value={population.toLocaleString('fr-FR')} />
+                        </a>
+                        {/* Codex : l'armée est faite des unités militaires (UM) des bâtiments, au plus 75 % des UC. Infobulle sur
+                            grand écran seulement : sur téléphone, la bulle débordait de l'écran */}
+                        <a href="/codex#guerres-1" className="rounded-2xl hover:ring-2 hover:ring-primary lg:tooltip" data-tip="Une unité militaire (UM) de ses bâtiments = un soldat, au plus 75 % des UC des villes reliées">
+                            <Stat icon="fa-solid fa-chess-knight" label="Armée autorisée" value={`${armee.toLocaleString('fr-FR')} soldat${armee > 1 ? 's' : ''}`} />
                         </a>
                         <Stat icon="fa-solid fa-book" label={livres.length > 1 ? "Livres" : "Livre"} value={livres.length} />
                     </div>

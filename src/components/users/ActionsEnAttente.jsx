@@ -7,12 +7,12 @@ import { getSessionUser } from '@/services/session';
 
 // Ce qui attend le joueur connecté, affiché sur l'accueil et le profil :
 // appels aux armes à accepter, votes à donner, déclarations de guerre en attente de validation, et pour les modérateurs RP les
-// décisions du tableau de bord (/moderation : guerres, ajustements de population, fermes, pièges).
+// décisions du tableau de bord (/moderation : guerres, fermes, pièges).
 // Rien n'est affiché sans session ni quand tout est à jour.
 export default function ActionsEnAttente({ className = '' }) {
     const [user] = useState(getSessionUser);
     const [mine, setMine] = useState(null);
-    // Modérateurs : décisions qu'ils peuvent prendre ({ guerres, ajustements, fermes, pieges }), hors leurs propres demandes
+    // Modérateurs : décisions qu'ils peuvent prendre ({ guerres, fermes, pieges }), hors leurs propres demandes
     const [moderation, setModeration] = useState(null);
     // Scrutins où il reste une voix à donner (personnage votant, ou représentant d'une civilisation ou d'une ville)
     const [votes, setVotes] = useState([]);
@@ -31,8 +31,8 @@ export default function ActionsEnAttente({ className = '' }) {
         getTableauModeration()
             .then((data) => {
                 if (annule || !data?.a_traiter) return;
-                const { guerres, ajustements, fermes, pieges } = data.a_traiter;
-                setModeration({ guerres: guerres.length, ajustements: ajustements.length, fermes: fermes.length, pieges: pieges.length });
+                const { guerres, fermes, pieges } = data.a_traiter;
+                setModeration({ guerres: guerres.length, fermes: fermes.length, pieges: pieges.length });
             })
             .catch(() => { });
         return () => { annule = true; };
@@ -41,7 +41,7 @@ export default function ActionsEnAttente({ className = '' }) {
     const appels = mine?.appels?.length || 0;
     const enAttente = mine?.mes_guerres?.length || 0;
     const aValider = mine?.a_valider?.length || 0;
-    const decisions = moderation ? moderation.guerres + moderation.ajustements + moderation.fermes + moderation.pieges : 0;
+    const decisions = moderation ? moderation.guerres + moderation.fermes + moderation.pieges : 0;
     if (!appels && !enAttente && !decisions && !votes.length) return null;
 
     const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -75,7 +75,6 @@ export default function ActionsEnAttente({ className = '' }) {
                         <span className="text-sm opacity-80">
                             {[
                                 moderation.guerres && pluriel(moderation.guerres, 'déclaration') + ' de guerre',
-                                moderation.ajustements && pluriel(moderation.ajustements, 'ajustement') + ' de population',
                                 moderation.fermes && pluriel(moderation.fermes, 'ferme'),
                                 moderation.pieges && pluriel(moderation.pieges, 'piège'),
                             ].filter(Boolean).join(' · ')}

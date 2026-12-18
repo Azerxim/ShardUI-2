@@ -14,10 +14,10 @@ import { plural } from "@/utils/plural";
 import { dateDeclaration, formatDate } from "@/utils/conflits";
 import { dateRp } from "@/config/chroniques";
 import { getSessionUser } from "@/services/session";
-import { apiRequest, deciderAjustement, deciderFerme, deciderPiege, getTableauModeration, photoFermeUrl } from "@/services/api";
+import { apiRequest, deciderFerme, deciderPiege, getTableauModeration, photoFermeUrl } from "@/services/api";
 
 // ===== Tableau de bord des modérateurs RP =====
-// Tout ce qui attend une décision (déclarations de guerre, ajustements de population, fermes, pièges révélés), ce qui
+// Tout ce qui attend une décision (déclarations de guerre, fermes, pièges révélés), ce qui
 // reste à suivre, et l'historique des décisions et lectures tracées (Shard-API crud_moderation). Chaque décision passe
 // par la route de son domaine ; un modérateur tranche aussi ses propres demandes et pièges.
 
@@ -26,7 +26,6 @@ const HISTORIQUE_PAGE = 40;
 
 const CATEGORIES = {
     guerres: { label: "Guerres", icon: "fa-solid fa-shield-halved" },
-    population: { label: "Population", icon: "fa-solid fa-scale-balanced" },
     fermes: { label: "Fermes", icon: "fa-solid fa-wheat-awn" },
     actions: { label: "Actions secrètes", icon: "fa-solid fa-user-secret" },
     chroniques: { label: "Chroniques", icon: "fa-solid fa-timeline" },
@@ -119,14 +118,13 @@ export default function ModerationPage() {
     };
     const note = (requise, placeholder) => ({ name: "note", label: requise ? "Motif" : "Note", type: "textarea", required: requise, placeholder });
 
-    const aTraiter = data?.a_traiter ?? { guerres: [], ajustements: [], fermes: [], pieges: [] };
+    const aTraiter = data?.a_traiter ?? { guerres: [], fermes: [], pieges: [] };
     const suivi = { guerres: [], fermes: [], actions_scellees: [], civilisations_inactives: [], ...(data?.suivi ?? {}) };
     const historique = (data?.historique ?? []).filter((entree) => !categorie || entree.categorie === categorie);
-    const total = aTraiter.guerres.length + aTraiter.ajustements.length + aTraiter.fermes.length + aTraiter.pieges.length;
+    const total = aTraiter.guerres.length + aTraiter.fermes.length + aTraiter.pieges.length;
 
     const compteurs = [
         { id: "guerres", label: "Guerres", icon: "fa-solid fa-shield-halved", n: aTraiter.guerres.length },
-        { id: "population", label: "Population", icon: "fa-solid fa-scale-balanced", n: aTraiter.ajustements.length },
         { id: "fermes", label: "Fermes", icon: "fa-solid fa-wheat-awn", n: aTraiter.fermes.length },
         { id: "pieges", label: "Pièges", icon: "fa-solid fa-skull", n: aTraiter.pieges.length },
     ];
@@ -182,29 +180,6 @@ export default function ModerationPage() {
                                             )}
                                         >
                                             {guerre.casus_belli ? <p className="text-sm whitespace-pre-line line-clamp-4"><strong>Casus belli :</strong> {guerre.casus_belli}</p> : null}
-                                        </Carte>
-                                    ))}
-                                </Groupe>
-
-                                <Groupe id="population" titre="Ajustements de population" icon="fa-solid fa-scale-balanced" elements={aTraiter.ajustements} vide="Aucun ajustement n'attend de décision.">
-                                    {aTraiter.ajustements.map((a) => (
-                                        <Carte
-                                            key={a.id}
-                                            icon="fa-solid fa-city"
-                                            titre={`${a.ville.title} : ${a.ecart > 0 ? "+" : "−"}${Math.abs(a.ecart)} habitants`}
-                                            lien={`/civilisation/${a.ville.civilisation_id}/ville/${a.ville.id}#population`}
-                                            sousTitre={`Demandé le ${formatDate(a.demande_at)} par ${nom(a.demande_par)} · population mesurée : ${a.ville.mesuree}`}
-                                            propre={a.propre}
-                                            actions={(
-                                                <>
-                                                    <button type="button" className="btn btn-sm btn-success" onClick={() => decider(`Accepter l'ajustement de ${a.ville.title}`, [note(false, "Facultatif")],
-                                                        (values) => deciderAjustement(a.id, true, values.note), { submitLabel: "Accepter", submitClass: "btn-success" })}>Accepter</button>
-                                                    <button type="button" className="btn btn-sm btn-ghost bg-base-100" onClick={() => decider(`Refuser l'ajustement de ${a.ville.title}`, [note(false, "Pourquoi l'écart n'est pas retenu")],
-                                                        (values) => deciderAjustement(a.id, false, values.note), { submitLabel: "Refuser", submitClass: "btn-error" })}>Refuser</button>
-                                                </>
-                                            )}
-                                        >
-                                            <p className="text-sm"><strong>Motif :</strong> {a.motif}</p>
                                         </Carte>
                                     ))}
                                 </Groupe>

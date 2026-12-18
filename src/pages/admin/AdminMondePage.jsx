@@ -38,11 +38,9 @@ const normaliser = (texte) => (texte || "").normalize("NFD").replace(/[̀-ͯ]/g,
 
 // Mesures suivies dans la courbe d'évolution
 const COURBES = [
-    { cle: "population", label: "Population", format: (valeur) => nombre(valeur) },
     { cle: "heures_presence", label: "Présence", format: heures, unite: " h" },
     { cle: "joueurs_actifs", label: "Joueurs actifs", format: (valeur) => nombre(valeur) },
     { cle: "heures_jeu", label: "Temps de jeu", format: heures, unite: " h" },
-    { cle: "lits", label: "Lits", format: (valeur) => nombre(valeur) },
     { cle: "villageois", label: "Villageois", format: (valeur) => nombre(valeur) },
 ];
 
@@ -143,12 +141,6 @@ function Alertes({ releve, lieux, zones, sansPseudo }) {
     if (releve.chunks_illisibles) {
         alertes.push({ icon: "fa-solid fa-file-circle-exclamation", texte: `${nombre(releve.chunks_illisibles)} chunk(s) illisible(s) ignoré(s) à la lecture de la sauvegarde.` });
     }
-    if (releve.seuil_heures_lit) {
-        alertes.push({
-            icon: "fa-solid fa-clock-rotate-left",
-            texte: `Relevé ancien : sa population ne comptait que les lits des chunks fréquentés au moins ${nombre(releve.seuil_heures_lit, 1)} h. Les relevés récents comptent tous les lits.`,
-        });
-    }
     if (!alertes.length) return null;
     return (
         <div role="status" className="alert alert-warning alert-soft flex flex-col items-start gap-1">
@@ -166,7 +158,7 @@ function Alertes({ releve, lieux, zones, sansPseudo }) {
 }
 
 function SectionEvolution({ historique, releveId, onSelect }) {
-    const [mesure, setMesure] = useState("population");
+    const [mesure, setMesure] = useState("heures_presence");
     const courbe = COURBES.find((entree) => entree.cle === mesure);
     const points = historique.map((entree) => ({ id: entree.id, date: entree.date, valeur: entree[mesure] }));
     return (
@@ -209,19 +201,10 @@ function SectionLieux({ lieux, lienCarte }) {
         <section className="flex flex-col gap-2">
             <TitleH2 text="Villes et quartiers" icon="fa-solid fa-city" />
             <div className="bg-base-200 rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
-                <div className="flex flex-col items-center gap-1 text-center overflow-x-auto">
-                    <span className="font-mono text-sm sm:text-base whitespace-nowrap">
-                        population = nombre de lits des chunks dont au moins un bloc est dans le lieu
-                    </span>
-                    <span className="font-mono text-xs sm:text-sm opacity-70 whitespace-nowrap">
-                        aucun seuil de présence : un lit compte dès qu'il est posé
-                    </span>
-                </div>
                 <ul className="text-sm opacity-70 flex flex-col gap-1 list-disc list-inside">
                     <li>
-                        <span className="font-semibold">Lits</span> : chacun est repéré par sa tête dans la palette des blocs de la
-                        sauvegarde. Un chunk qui touche le lieu, ne serait-ce que par un bloc, apporte tous ses lits : la mesure
-                        déborde donc un peu des frontières, et un village généré par le jeu à l'intérieur est compté.
+                        La population des villes ne vient plus du relevé : ce sont les unités civiles (UC) des bâtiments
+                        déclarés sur leur fiche (score RP). Le relevé ne compte plus les lits.
                     </li>
                     <li>
                         <span className="font-semibold">Frontières</span> : celles tracées sur la carte. Sans frontières (badge « rayon »),
@@ -231,10 +214,6 @@ function SectionLieux({ lieux, lienCarte }) {
                     <li>
                         <span className="font-semibold">Présence et villageois</span> : chunks dont le centre est dans le lieu ;
                         la présence est le temps que les joueurs y ont passé (<span className="font-mono">InhabitedTime</span>).
-                    </li>
-                    <li>
-                        Chaque relevé remplace la population des villes et des quartiers du site par cette mesure ;
-                        la colonne « Avant » rappelle la valeur qu'ils affichaient auparavant, la flèche l'écart avec le relevé précédent.
                     </li>
                 </ul>
             </div>
@@ -259,9 +238,6 @@ function SectionLieux({ lieux, lienCarte }) {
                     <thead>
                         <tr>
                             <EnTete label="Lieu" cle={(lieu) => lieu.titre_actuel || lieu.title} tri={tri} trier={trier} droite={false} texte />
-                            <EnTete label="Population" cle="population" tri={tri} trier={trier} />
-                            <EnTete label="Avant" cle="population_declaree" tri={tri} trier={trier} title="Population affichée sur le site avant ce relevé" />
-                            <EnTete label="Fréquentés" cle="lits_actifs" tri={tri} trier={trier} title="Lits situés dans un chunk où des joueurs ont passé du temps" />
                             <EnTete label="Superficie" cle="superficie" tri={tri} trier={trier} />
                             <EnTete label="Présence" cle="heures_presence" tri={tri} trier={trier} />
                             <EnTete label="Villageois" cle="villageois" tri={tri} trier={trier} />
@@ -273,8 +249,6 @@ function SectionLieux({ lieux, lienCarte }) {
                         {lignes.map((lieu) => {
                             const fiche = lienFiche(lieu);
                             const carte = lieu.x !== null && lieu.z !== null ? lienCarte(lieu.dimension_id, lieu.x, lieu.z) : null;
-                            const ecart = lieu.population_precedente !== null && lieu.population_precedente !== undefined
-                                ? (lieu.population ?? 0) - lieu.population_precedente : null;
                             return (
                                 <tr key={`${lieu.entity_type}-${lieu.entity_id}`}>
                                     <td>
@@ -305,12 +279,6 @@ function SectionLieux({ lieux, lienCarte }) {
                                             ) : null}
                                         </div>
                                     </td>
-                                    <td className="text-right tabular-nums whitespace-nowrap">
-                                        <span className="font-bold">{nombre(lieu.population)}</span>
-                                        {ecart ? <span className="ml-1"><Evolution valeur={ecart} /></span> : null}
-                                    </td>
-                                    <td className="text-right tabular-nums opacity-70">{nombre(lieu.population_declaree)}</td>
-                                    <td className="text-right tabular-nums">{nombre(lieu.lits_actifs)}</td>
                                     <td className="text-right tabular-nums whitespace-nowrap">{hectares(lieu.superficie)}</td>
                                     <td className="text-right tabular-nums">{heures(lieu.heures_presence)}</td>
                                     <td className="text-right tabular-nums">{nombre(lieu.villageois)}</td>
@@ -348,7 +316,6 @@ function SectionZones({ releve, zones, lienCarte }) {
                             <th>#</th>
                             <th>Coordonnées</th>
                             <th className="text-right">Présence</th>
-                            <th className="text-right">Lits</th>
                             <th className="text-right">Villageois</th>
                             <th className="text-right">Joueurs</th>
                             <th>Lieu le plus proche</th>
@@ -371,7 +338,6 @@ function SectionZones({ releve, zones, lienCarte }) {
                                         )}
                                     </td>
                                     <td className="text-right tabular-nums font-semibold">{heures(zone.heures_presence)}</td>
-                                    <td className="text-right tabular-nums">{nombre(zone.lits)}</td>
                                     <td className="text-right tabular-nums">{nombre(zone.villageois)}</td>
                                     <td className="text-right tabular-nums">{nombre(zone.joueurs)}</td>
                                     <td>
@@ -524,7 +490,6 @@ function SectionDimensions({ mesures }) {
                             <th className="text-right">Chunks</th>
                             <th className="text-right">Visités</th>
                             <th className="text-right">Présence</th>
-                            <th className="text-right">Lits</th>
                             <th className="text-right">Villageois</th>
                             <th className="text-right">Entités</th>
                             <th className="text-right">Régions</th>
@@ -543,7 +508,6 @@ function SectionDimensions({ mesures }) {
                                 <td className="text-right tabular-nums">{nombre(mesure.chunks)}</td>
                                 <td className="text-right tabular-nums">{nombre(mesure.chunks_actifs)}</td>
                                 <td className="text-right tabular-nums">{heures(mesure.heures_presence)}</td>
-                                <td className="text-right tabular-nums">{nombre(mesure.lits)}</td>
                                 <td className="text-right tabular-nums">{nombre(mesure.villageois)}</td>
                                 <td className="text-right tabular-nums">{nombre(mesure.entites)}</td>
                                 <td className="text-right tabular-nums">{nombre(mesure.regions)}</td>
@@ -694,8 +658,6 @@ export default function AdminMondePage() {
         const { releve, evolution, dimensions: mesures, lieux, zones, joueurs, releves } = resume;
         const historique = resume.historique || [];
         const sansPseudo = joueurs.filter((joueur) => !joueur.pseudo);
-        // Population : relevés antérieurs au total enregistré, recalculée à partir des villes
-        const population = releve.population ?? lieux.filter((lieu) => lieu.entity_type === "ville").reduce((somme, lieu) => somme + (lieu.population || 0), 0);
         content = (
             <div className="flex flex-col gap-6">
                 {/* Relevé affiché */}
@@ -730,12 +692,10 @@ export default function AdminMondePage() {
                 <Alertes releve={releve} lieux={lieux} zones={zones} sansPseudo={sansPseudo} />
 
                 {/* Chiffres clés */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                    <Stat icon="fa-solid fa-people-roof" label="Population des villes" value={nombre(population)} />
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
                     <Stat icon="fa-solid fa-hourglass-half" label="Présence des joueurs" value={heures(releve.heures_presence)} />
                     <Stat icon="fa-solid fa-gamepad" label="Temps de jeu cumulé" value={heures(releve.heures_jeu)} />
                     <Stat icon="fa-solid fa-users" label={`Joueurs (${nombre(releve.joueurs_actifs)} actifs)`} value={nombre(releve.joueurs)} />
-                    <Stat icon="fa-solid fa-bed" label={`Lits (${nombre(releve.lits_actifs)} fréquentés)`} value={nombre(releve.lits)} />
                     <Stat icon="fa-solid fa-user-group" label="Villageois" value={nombre(releve.villageois)} />
                     <Stat icon="fa-solid fa-cubes" label={`Chunks (${nombre(releve.chunks_actifs)} visités)`} value={nombre(releve.chunks)} />
                     <Stat icon="fa-solid fa-paw" label="Entités" value={nombre(releve.entites)} />
@@ -743,10 +703,8 @@ export default function AdminMondePage() {
                 {resume.precedent ? (
                     <p className="text-sm opacity-70 px-1 flex flex-row flex-wrap gap-3">
                         <span>Depuis le relevé du {date(resume.precedent.releve_at || resume.precedent.created_at)} :</span>
-                        <span>population <Evolution valeur={evolution.population} /></span>
                         <span>présence <Evolution valeur={evolution.heures_presence} suffixe=" h" /></span>
                         <span>joueurs actifs <Evolution valeur={evolution.joueurs_actifs} /></span>
-                        <span>lits <Evolution valeur={evolution.lits} /></span>
                         <span>chunks <Evolution valeur={evolution.chunks} /></span>
                     </p>
                 ) : null}
@@ -770,8 +728,7 @@ export default function AdminMondePage() {
                 <div className="flex flex-col gap-4 w-full">
                     <TitleH1 text="Statistiques du monde" icon="fas fa-chart-simple" />
                     <p className="text-sm opacity-70 px-1">
-                        Relevés dans la sauvegarde du serveur à chaque génération des cartes : population des villes,
-                        temps passé par les joueurs, zones les plus vécues et activité de chaque joueur.
+                        Relevés dans la sauvegarde du serveur à chaque génération des cartes : temps passé par les joueurs, zones les plus vécues et activité de chaque joueur.
                     </p>
                     <GenerationCarte onTermine={rechargerDernierReleve} />
                     {content}

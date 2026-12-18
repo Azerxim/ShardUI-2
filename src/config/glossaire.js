@@ -38,8 +38,12 @@ export const GLOSSAIRE = {
         definition: "Bâtiment ou zone d'une ville qu'une guerre RP autorise à détruire. Les dirigeants de la civilisation et les modérateurs RP les désignent sur la carte.",
     },
     population: {
-        terme: "Population officielle",
-        definition: "Lits habités comptés dans la ville au dernier relevé du monde, plus les écarts motivés (réfugiés, épidémie…) acceptés par un modérateur RP. La civilisation additionne ses villes, et lève au plus un soldat par habitant.",
+        terme: "Habitants",
+        definition: "Population d'une ville : ses unités civiles (UC) du score RP, tirées des logements et des bâtiments qu'ils renforcent. La civilisation additionne ses villes. Son armée, elle, vient des unités militaires (UM).",
+    },
+    score_rp: {
+        terme: "Score RP",
+        definition: "Ce que pèse une ville, calculé à partir des bâtiments que ses dirigeants déclarent : unités civiles (UC, les habitants, tirées des logements), militaires (UM, les soldats, tirées des casernes, tours et forteresses, jamais plus de 75 % des UC) et religieuses (UR, la puissance de chaque religion, tirée des lieux de culte). Sources et ateliers forment des chaînes qui renforcent ces bâtiments : une mine alimente une forge, qui arme les casernes. Les villes reliées par une route ou un port additionnent leurs points.",
     },
     commerciale: {
         terme: "Zone commerciale",

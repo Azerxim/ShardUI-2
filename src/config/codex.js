@@ -112,6 +112,8 @@ export const LIVRES = [
           { titre: "Fonder un royaume.", texte: "Toute faction ou maison noble se déclare sur la page Civilisations — titre, gouvernement et date de fondation RP à l'appui." },
           { titre: "Les guerres se déclarent, elles ne s'improvisent pas.", texte: "Un conflit entre civilisations se prépare en amont avec un modérateur RP, qui encadre son issue et ses enjeux." },
           { titre: "Le territoire RP n'est pas la protection technique.", texte: "Revendiquer une terre en jeu (lore, bannière) est distinct de la zone protégée par Flan, tracée à la houe en or — les deux se négocient séparément." },
+          { titre: "Une ville pèse ce qu'elle a bâti.", texte: "Les dirigeants déclarent les bâtiments de chaque ville sur sa fiche. Ils lui donnent ses habitants (unités civiles, UC), ses soldats (unités militaires, UM) et la puissance de ses religions (unités religieuses, UR) : il n'y a pas d'autre population. Mines, champs et ateliers forment des chaînes qui renforcent ces bâtiments, et les villes reliées par une route ou un port mettent leurs points en commun. Un bâtiment déclaré doit exister en jeu." },
+          { titre: "Une capitale se gouverne.", texte: "Seule une ville dotée d'un hôtel de ville ou d'une maison du conseil peut devenir la capitale de sa civilisation." },
           { titre: "Les pactes secrets.", texte: "Deux civilisations, alliances ou commerces peuvent s'engager en secret : l'un propose un pacte sur la page des actions secrètes, l'autre le signe tel quel ou le refuse. Qui dirige les deux parties peut signer lui-même le pacte qu'il propose. Un accord secret qui n'a pas été scellé ainsi avant d'être invoqué n'a jamais existé ; une fois signé, chacune des deux parties peut le révéler." },
         ],
       },
@@ -120,7 +122,7 @@ export const LIVRES = [
         titre: "Guerres & batailles",
         icon: "fa-solid fa-chess-knight",
         articles: [
-          { titre: "Une armée à la mesure de son peuple.", texte: "Une civilisation lève au plus un soldat par habitant de sa population officielle, relevée sur la carte. Les troupes fictives au-delà n'existent pas." },
+          { titre: "Une armée à la mesure de ses casernes.", texte: "Chaque unité militaire (UM) du score RP d'une ville, tirée de ses casernes, tours et forteresses, lui donne un soldat. Une ville et celles qui lui sont reliées n'en comptent jamais plus que 75 % de leurs unités civiles (UC). Les troupes fictives au-delà n'existent pas." },
           { titre: "Des troupes réparties et déclarées.", texte: "Chaque civilisation engagée lève ses troupes ville par ville sur la fiche de la guerre, où son camp et le modérateur RP en suivent la répartition. Une troupe est toujours sur un champ de bataille ou en mouvement : une même troupe ne combat jamais en deux lieux à la fois." },
           { titre: "Déplacements publics, déplacements secrets.", texte: "Un déplacement public s'inscrit dans la chronologie de la guerre. Un déplacement secret doit être scellé en action secrète avant d'être joué : celui qu'on révèle sans l'avoir scellé n'a jamais eu lieu." },
           { titre: "Ne tombe que ce qui est désigné.", texte: "Pendant une guerre, seuls les bâtiments et zones destructibles désignés sur la fiche de la ville peuvent être détruits. Tout le reste demeure protégé : le détruire est un grief.", warn: true },

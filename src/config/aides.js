@@ -34,7 +34,7 @@ export const GUIDES = [
         icon: "fa-solid fa-flag",
         etapes: [
             { texte: "Fondez la civilisation, puis rattachez-lui ses villes et leurs quartiers.", lien: "/civilisations", libelle: "Civilisations" },
-            { texte: "Tracez les frontières de vos villes dans l'éditeur de la carte : sans elles, la population n'est mesurée qu'au rayon." },
+            { texte: "Tracez les frontières de vos villes dans l'éditeur de la carte, puis déclarez leurs bâtiments sur leur fiche : logements, casernes et lieux de culte font leurs habitants, leur armée et leurs religions." },
             { texte: "Déclarez vos fermes automatiques, chacune justifiée dans le RP et habillée d'un bâtiment ; les fermes manuelles n'ont pas à l'être.", lien: "/fermes", libelle: "Fermes" },
             { texte: "Protégez vos constructions en jeu avec Flan : les frontières de la carte ne les protègent pas.", lien: "#guide-proteger", libelle: "Protéger ses constructions" },
         ],

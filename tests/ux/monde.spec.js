@@ -24,7 +24,7 @@ async function envoyerReleve(releve, cle = CLE) {
   });
 }
 
-function releve({ heures = 5760, population = 42, actif = true } = {}) {
+function releve({ heures = 5760, actif = true } = {}) {
   return {
     world_name: `Monde ${suffix}`,
     world_version: "1.21.4",
@@ -32,9 +32,9 @@ function releve({ heures = 5760, population = 42, actif = true } = {}) {
     seuil_jours_actif: 30,
     seuil_heures_actif: 1,
     taille_tuile: 256,
-    dimensions: [{ source: "", title: "Tetrago", chunks: 280964, chunks_actifs: 5000, heures_presence: 210747, lits: 3887, lits_actifs: 527, villageois: 2419, entites: 65158 }],
-    lieux: [{ entity_type: "ville", entity_id: ville, title: `Eterstone ${suffix}`, source: "", methode: "rayon", rayon: 128, population, lits: population, lits_actifs: 30, superficie: 51472, heures_presence: heures, villageois: 71, joueurs_presents: 5, joueurs_residents: 2, joueurs_residents_actifs: 1 }],
-    zones: [{ source: "", x: 1024, z: 0, taille: 256, heures_presence: 41932, lits: 11, villageois: 28, joueurs: 3, lieu_type: "ville", lieu_id: ville, lieu_title: `Eterstone ${suffix}`, lieu_distance: 707 }],
+    dimensions: [{ source: "", title: "Tetrago", chunks: 280964, chunks_actifs: 5000, heures_presence: 210747, villageois: 2419, entites: 65158 }],
+    lieux: [{ entity_type: "ville", entity_id: ville, title: `Eterstone ${suffix}`, source: "", methode: "rayon", rayon: 128, superficie: 51472, heures_presence: heures, villageois: 71, joueurs_presents: 5, joueurs_residents: 2, joueurs_residents_actifs: 1 }],
+    zones: [{ source: "", x: 1024, z: 0, taille: 256, heures_presence: 41932, villageois: 28, joueurs: 3, lieu_type: "ville", lieu_id: ville, lieu_title: `Eterstone ${suffix}`, lieu_distance: 707 }],
     joueurs: [
       {
         uuid: uuidMinecraft, heures_jeu: 988.55, morts: 116, monstres_tues: 8663, distance_km: 11901.35,
@@ -62,7 +62,7 @@ test.beforeAll(async () => {
     ?? (await apiPost("/cartographie/dimensions/create", admin.token, { title: `Monde ${suffix}`, link: "tetrago" })).dimension.id;
   const creee = await apiPost("/civilisations/villes/create", admin.token, {
     title: `Eterstone ${suffix}`, civilisation_id: civilisationId, dimension_id: dimensionId,
-    is_public: true, population: 12, x: 410, z: -560,
+    is_public: true, x: 410, z: -560,
   });
   ville = creee.ville?.id ?? creee.id;
 });
@@ -73,17 +73,14 @@ test("le générateur de cartes envoie un relevé, refusé sans la clé", async 
 
   const envoi = await envoyerReleve(releve());
   expect(envoi.ok).toBe(true);
-  const { releve: enregistre, populations } = await envoi.json();
+  const { releve: enregistre } = await envoi.json();
   // Les totaux sont recalculés à partir du détail envoyé
-  expect(enregistre.lits).toBe(3887);
+  expect(enregistre.villageois).toBe(2419);
   expect(enregistre.joueurs).toBe(3);
   expect(enregistre.joueurs_actifs).toBe(2);
-  // Population du monde : somme des villes
-  expect(enregistre.population).toBe(42);
 
-  // La population mesurée remplace celle de la ville (12 à la création)
-  expect(populations).toEqual({ villes: 1, quartiers: 0 });
-  expect((await apiGet(`/civilisations/villes/id/${ville}`)).ville.population).toBe(42);
+  // Le relevé ne touche plus à la population : elle vient du score RP (aucun bâtiment déclaré ici)
+  expect((await apiGet(`/civilisations/villes/id/${ville}`)).ville.population).toBe(0);
 });
 
 test("les statistiques sont réservées aux administrateurs", async ({ browser }) => {
@@ -111,10 +108,9 @@ test("la page d'administration présente le monde, les lieux, les zones et les j
   await expect(main.getByText(`Monde ${suffix}`)).toBeVisible();
   await expect(main.getByText("210 747 h").first()).toBeVisible();
 
-  // Ville : population mesurée, population déclarée et mesure au rayon signalée
+  // Ville : présence mesurée et mesure au rayon signalée
   const ligneVille = main.locator("tr", { hasText: `Eterstone ${suffix}` }).first();
-  await expect(ligneVille).toContainText("42");
-  await expect(ligneVille).toContainText("12");  // population du site avant le relevé
+  await expect(ligneVille).toContainText(/5\s760 h/);
 
   await expect(ligneVille.locator(".badge", { hasText: "rayon" })).toBeVisible();
   await expect(ligneVille).toContainText("5,1 ha");
@@ -152,7 +148,7 @@ test("la page d'administration présente le monde, les lieux, les zones et les j
 });
 
 test("un nouveau relevé s'ajoute à l'historique, avec son évolution", async ({ browser }) => {
-  const envoi = await envoyerReleve(releve({ heures: 6000, population: 45, actif: false }));
+  const envoi = await envoyerReleve(releve({ heures: 6000, actif: false }));
   expect(envoi.ok).toBe(true);
 
   const context = await browser.newContext({ locale: "fr-FR" });
@@ -163,21 +159,19 @@ test("un nouveau relevé s'ajoute à l'historique, avec son évolution", async (
   const main = page.locator("main.container");
 
   await expect(main.getByText("Depuis le relevé du")).toBeVisible();
-  // Population de la ville et écart avec le relevé précédent
+  // Présence de la ville au nouveau relevé
   const ligneVille = main.locator("tr", { hasText: `Eterstone ${suffix}` }).first();
-  await expect(ligneVille).toContainText("45");
-  await expect(ligneVille).toContainText("+3");
+  await expect(ligneVille).toContainText(/6\s000 h/);
   // Courbe d'évolution, relevé après relevé
   await expect(main.getByRole("heading", { name: "Évolution" })).toBeVisible();
   await main.getByRole("tab", { name: "Présence" }).click();
   await expect(main.getByRole("img", { name: /Présence/ })).toBeVisible();
-  expect((await apiGet(`/civilisations/villes/id/${ville}`)).ville.population).toBe(45);
 
   // Le relevé précédent reste consultable (la base de test peut en contenir d'autres, plus anciens)
   const releves = main.locator("select");
   await expect(releves.locator("option").first()).toBeAttached();
   await releves.selectOption({ index: 1 });
-  await expect(main.locator("tr", { hasText: `Eterstone ${suffix}` }).first()).toContainText("42");
+  await expect(main.locator("tr", { hasText: `Eterstone ${suffix}` }).first()).toContainText(/5\s760 h/);
   await context.close();
 });
 

@@ -16,6 +16,7 @@ const ACTIONS = {
     description: { label: "Description", icon: "fa-solid fa-book" },
     gouvernement: { label: "Gouvernement", icon: "fa-solid fa-landmark" },
     frontieres: { label: "Carte", icon: "fa-solid fa-draw-polygon" },
+    batiments: { label: "Bâtiments", icon: "fa-solid fa-chess-rook" },
 };
 
 const quand = (iso) => {

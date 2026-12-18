@@ -770,23 +770,33 @@ export const resoudreMondePseudos = (releveId) =>
 export const deleteMondeReleve = (releveId) => apiRequest("DELETE", `/monde/releves/${releveId}`);
 
 
-//_______________________________POPULATION OFFICIELLE___________________________
+//_______________________________SCORE RP________________________________________
 
-// { mesuree, mesure: { releve_at, methode, rayon }, ajustements (acceptés), en_attente, officielle }
-export const getPopulationVille = (villeId) => publicGet(`/population/ville/${villeId}`);
+// Règles du score RP (Shard-API score_rp/catalogue.py), lues une fois par chargement de page :
+// { categories, batiments, logements, items_bruts, items_finis, especes, connexions, constantes }
+let catalogueScoreRp = null;
+export const getScoreCatalogue = () => {
+  catalogueScoreRp ??= publicGet("/score-rp/catalogue").catch((error) => {
+    catalogueScoreRp = null;
+    throw error;
+  });
+  return catalogueScoreRp;
+};
 
-// { officielle, armee, habitants_par_soldat, villes: [{ id, title, mesuree, officielle }] }
-export const getPopulationCivilisation = (civilisationId) => publicGet(`/population/civilisation/${civilisationId}`);
+// { ville, peut_modifier, details, score: { UC, UM, UM_retenues, UR, UR_total, religions }, groupe, batiments,
+//   autres_batiments et inventaire (membres de la civilisation seulement) }
+export const getScoreVille = (villeId) => publicGet(`/score-rp/ville/${villeId}`);
 
-// Modérateurs RP : demandes d'ajustement à valider, avec leur ville
-export const getAjustementsEnAttente = () => apiRequest("GET", "/population/ajustements/en-attente");
+// { civilisation, peut_modifier, details, total, villes: [{ id, title, UC, UM, UM_retenues, UR_total, batiments }], groupes }
+export const getScoreCivilisation = (civilisationId) => publicGet(`/score-rp/civilisation/${civilisationId}`);
 
-// Dirigeants de la civilisation : { ville_id, ecart, motif }
-export const demanderAjustement = (ajustement) => apiRequest("POST", "/population/ajustements", ajustement);
-
-export const deciderAjustement = (ajustementId, accepte, note = null) => apiRequest("PUT", `/population/ajustements/${ajustementId}/decision`, { accepte, note });
-
-export const retirerAjustement = (ajustementId) => apiRequest("DELETE", `/population/ajustements/${ajustementId}`);
+// Les modifications renvoient le score de la ville recalculé (même format que getScoreVille)
+export const declarerBatiment = (batiment) => apiRequest("POST", "/score-rp/batiments", batiment);
+export const modifierBatiment = (batimentId, champs) => apiRequest("PUT", `/score-rp/batiments/${batimentId}`, champs);
+export const supprimerBatiment = (batimentId) => apiRequest("DELETE", `/score-rp/batiments/${batimentId}`);
+export const definirSources = (bonusId, sources) => apiRequest("PUT", `/score-rp/batiments/${bonusId}/sources`, { sources });
+// receveurs : [{ receveur_id, nombre }]
+export const definirItems = (producteurId, receveurs) => apiRequest("PUT", `/score-rp/batiments/${producteurId}/items`, { receveurs });
 
 
 //_______________________________ACTIONS SECRÈTES________________________________
@@ -820,7 +830,7 @@ export const retirerPacte = (actionId) => apiRequest("POST", `/actions/${actionI
 // Modérateur RP : piège révélé mortel (true) ou simple blessure (false, motif obligatoire)
 export const deciderPiege = (actionId, mortel, note = null) => apiRequest("PUT", `/actions/${actionId}/piege`, { mortel, note });
 
-// Tableau de bord des modérateurs RP : { a_traiter: { guerres, ajustements, fermes, pieges },
+// Tableau de bord des modérateurs RP : { a_traiter: { guerres, fermes, pieges },
 //   suivi: { guerres, fermes, actions_scellees }, historique: [{ categorie, date, titre, decision, note, lien, moderateur }] }
 export const getTableauModeration = () => apiRequest("GET", "/moderation/tableau");
 
@@ -1166,7 +1176,7 @@ export const voter = (scrutinId, votantType, votantId, candidatId) => apiRequest
 
 
 // Modification d'une ville par ses dirigeants (PUT /villes/update attend la ville entière) : changes remplace les champs
-// donnés (description, introduction…) ; la population n'est pas renvoyée (seul un administrateur la corrige). Renvoie la ville.
+// donnés (description, introduction…) ; la population n'est pas renvoyée (elle vient du score RP). Renvoie la ville.
 export function updateVilleChamps(ville, changes) {
   const { id, title, description, introduction, dimension_id, x, z, founded_date, is_public, is_capital, civilisation_id } = ville;
   return apiRequest("PUT", `/civilisations/villes/update/${id}`, {

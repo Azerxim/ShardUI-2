@@ -49,19 +49,6 @@ export const villeModal = {
       param: false,
     },
     {
-      name: "population",
-      label: "Population",
-      description: null,
-      placeholder: "Population de la ville",
-      type: "number",
-      defaultValue: 0,
-      render: null,
-      option: [],
-      required: false,
-      display: false,
-      param: false,
-    },
-    {
       name: "founded_date",
       label: "Date de fondation dans le RP",
       description: "",
@@ -129,10 +116,10 @@ export const villeModal = {
     {
       name: "is_capital",
       label: "La ville est-elle la capitale ?",
-      description: null,
+      description: "Seule une ville qui a un hôtel de ville ou une maison du conseil, déclaré dans ses bâtiments, peut être capitale.",
       placeholder: "",
       type: "radio",
-      defaultValue: true,
+      defaultValue: false,
       render: null,
       option: [
         { label: "Oui", value: "true" },

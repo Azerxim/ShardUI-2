@@ -72,7 +72,7 @@ export default function ListeModerateurs() {
                     Leur rôle
                 </h3>
                 <p className="text-sm opacity-90">
-                    Ils valident les déclarations de guerre et les fermes, jugent les pièges des actions secrètes, acceptent les ajustements de population
+                    Ils valident les déclarations de guerre et les fermes, jugent les pièges des actions secrètes, déclarent les bâtiments du score RP
                     et peuvent rendre une civilisation inactive (ou la réactiver). Pour toute question sur le RP, contactez l'un d'eux sur Discord ou en jeu.
                 </p>
             </div>

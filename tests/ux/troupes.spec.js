@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, creerVille, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
 
-// Troupes d'une guerre : levées ville par ville (un soldat par habitant, toutes guerres en cours confondues),
+// Troupes d'une guerre : levées ville par ville (un soldat par unité militaire du score RP, toutes guerres en cours confondues),
 // toujours sur un champ de bataille (zone de conflit de la guerre) ou en mouvement ; chaque camp ne voit que les siennes.
 test.describe.configure({ mode: "serial" });
 
@@ -33,9 +33,10 @@ test.beforeAll(async () => {
   const dimensionId = dimension?.id ?? 1;
   const camp = async (session, nom, x) => {
     const civilisationId = (await apiPost("/civilisations/create", session.token, { title: `${nom} ${suffixe}`, is_public: true })).civilisation.id;
-    const ville = await apiPost("/civilisations/villes/create", session.token, {
-      title: `Bourg de ${nom} ${suffixe}`, civilisation_id: civilisationId, dimension_id: dimensionId, x, z: 0, population: 12, // 12 soldats is_capital: true, is_public: true,
-    });
+    // 12 soldats : une caserne (5) et une tour (7), deux immeubles (20 habitants) pour ne pas dépasser 75 %
+    const ville = await creerVille(session.token, {
+      title: `Bourg de ${nom} ${suffixe}`, civilisation_id: civilisationId, dimension_id: dimensionId, x, z: 0, is_capital: false, is_public: true,
+    }, { immeubles: 2, casernes: 1, tours: 1 });
     return { civilisationId, ville };
   };
   nord = await camp(attaquant, "Ost", 0);

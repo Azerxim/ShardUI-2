@@ -37,16 +37,14 @@ const SECTIONS = [
         dek: "Les chantiers suivants, dans le désordre : l'ordre se décidera avec vous.",
         fonctionnalites: [
             {
-                titre: "Nouveau score RP : villes, bâtiments et troupes",
+                titre: "Score RP : routes, commerce et occupations",
                 categorie: "civilisations",
                 icon: "fa-solid fa-ranking-star",
-                texte: "Les troupes d'une ville dépendront de son niveau, et son niveau de ses bâtiments. Chaque bâtiment se déclare sur le site avec ses frontières, puis l'équipe Lore ou un modérateur RP le valide.",
+                texte: "La suite du score RP : relier ses villes, échanger avec les autres civilisations, et ce qu'une guerre change aux bâtiments.",
                 details: [
-                    "Cinq niveaux de ville : le niveau civil vient des habitants déclarés (1 point par habitant) et des bonus ; le niveau militaire vient des casernes, tours de garde et forteresses, et ne dépasse jamais le niveau civil.",
-                    "1 soldat pour 2 points militaires, au lieu d'1 soldat par habitant aujourd'hui.",
-                    "Des chaînes de production : une source (champ, mine, rucher…) fait fonctionner un bâtiment à bonus (boulangerie, forge, ciergerie…), qui renforce les logements, les bâtiments militaires ou les bâtiments religieux.",
-                    "Un troisième type de points, les points religieux : chapelles, monastères et temples calculent l'influence des religions dans chaque ville, à la place de la saisie à la main.",
-                    "Des bâtiments spéciaux et des monuments, des routes et des ports qui relient les villes pour additionner leurs points, et la cession des bonus inutilisés entre civilisations.",
+                    "Des routes, des ports, des caravanes et des bateaux qui relient les villes d'une civilisation pour additionner leurs points.",
+                    "La cession des bonus inutilisés à une autre civilisation, et l'entrepôt qui les garde une semaine RP.",
+                    "Les bâtiments et les connexions occupés pendant une guerre, qui ne rapportent plus que la moitié de leurs points.",
                 ],
             },
             {
@@ -74,7 +72,7 @@ const SECTIONS = [
                 titre: "Page « Mon royaume »",
                 categorie: "civilisations",
                 icon: "fa-solid fa-crown",
-                texte: "Pour les dirigeants, un seul écran avec ce qui attend une décision : demandes d'adhésion, écarts de population, troupes levées, élections à organiser, fermes à mettre en conformité.",
+                texte: "Pour les dirigeants, un seul écran avec ce qui attend une décision : demandes d'adhésion, troupes levées, élections à organiser, fermes à mettre en conformité.",
             },
             {
                 titre: "Abonnements aux notifications",
@@ -151,6 +149,20 @@ const SECTIONS = [
         dek: "Les dernières nouveautés, celles de la version 2.2.",
         fonctionnalites: [
             {
+                titre: "Nouveau score RP : bâtiments, habitants et armée",
+                categorie: "civilisations",
+                icon: "fa-solid fa-ranking-star",
+                lien: "/codex#royaumes",
+                texte: "Les dirigeants déclarent les bâtiments de chaque ville sur sa fiche. Ils font ses habitants, son armée et ses religions : la population ne se compte plus aux lits posés.",
+                details: [
+                    "Trois sortes de points : unités civiles (les habitants, tirés des logements), militaires (les soldats, tirés des casernes, tours et forteresses) et religieuses (la part de chaque religion, tirée des lieux de culte).",
+                    "Une unité militaire vaut un soldat, jamais plus de 75 % des unités civiles.",
+                    "Des chaînes de production : un champ, une mine ou un rucher fait tourner une boulangerie, une forge ou une ciergerie, qui renforce les logements, les casernes ou les lieux de culte.",
+                    "L'influence des religions dans une ville se calcule à partir de ses lieux de culte, au lieu d'être saisie à la main.",
+                    "Une capitale doit avoir un hôtel de ville ou une maison du conseil.",
+                ],
+            },
+            {
                 titre: "Recherche sur la carte",
                 categorie: "carte",
                 icon: "fa-solid fa-magnifying-glass-location",
@@ -187,6 +199,47 @@ const SECTIONS = [
                 details: [
                     "Dans l'éditeur de la carte, l'introduction d'une civilisation ou d'une ville se modifie directement depuis ses marqueurs et ses frontières : c'est la même que sur sa fiche.",
                 ],
+            },
+            {
+                titre: "Coordonnées sous la main",
+                categorie: "carte",
+                icon: "fa-solid fa-crosshairs",
+                lien: CARTE.href,
+                texte: "En bas à gauche de la carte, les coordonnées du curseur, ou celles du centre quand le curseur n'est pas sur la carte (et sur écran tactile). Un clic les copie, prêtes à coller.",
+                details: [
+                    "Sur la carte du Nether, l'équivalent à la surface s'affiche à côté.",
+                ],
+            },
+            {
+                titre: "La carte sur téléphone et tablette",
+                categorie: "carte",
+                icon: "fa-solid fa-mobile-screen",
+                lien: CARTE.href,
+                texte: "Sur un écran étroit, les boutons de la carte passent dans un bandeau en bas de l'écran, et la recherche, la légende et le choix des calques s'ouvrent l'un après l'autre au lieu de se recouvrir.",
+                details: [
+                    "L'éditeur de la carte s'utilise aussi sur tablette.",
+                    "Les boutons de zoom prennent le style des outils de la carte, sur toutes ses pages.",
+                ],
+            },
+            {
+                titre: "Les guerres dans la vue unifiée",
+                categorie: "carte",
+                icon: "fa-solid fa-shield-halved",
+                lien: CARTE.href,
+                texte: "Les guerres rejoignent les civilisations et les commerces dans la vue unifiée, masquées au départ : une case de la légende les affiche par-dessus les frontières.",
+            },
+            {
+                titre: "Date du rendu de la carte",
+                categorie: "carte",
+                icon: "fa-solid fa-calendar-day",
+                lien: CARTE.href,
+                texte: "En tête du menu de la carte, la date à laquelle le terrain a été dessiné. Les frontières, les villes et les commerces, eux, sont toujours à jour.",
+            },
+            {
+                titre: "Page « À propos » de la carte",
+                categorie: "carte",
+                icon: "fa-solid fa-circle-info",
+                texte: "Une présentation refaite de la carte du monde : ses vues, ses cartes, ses outils (recherche, règle, coordonnées, calques, partage, téléphone), d'où viennent le terrain et le récit, et le monde à télécharger.",
             },
             {
                 titre: "Introduction et description des villes",
@@ -583,13 +636,6 @@ const SECTIONS = [
                 texte: "Déclarer une échoppe, son enseigne, sa ville et les membres qui la tiennent.",
             },
             {
-                titre: "Population officielle ajustée",
-                categorie: "civilisations",
-                icon: "fa-solid fa-users",
-                lien: "/civilisations",
-                texte: "La population d'une ville, ce sont les lits habités comptés au relevé du monde, plus les écarts motivés (réfugiés, épidémie…) que ses dirigeants demandent et qu'un modérateur RP valide. Chaque civilisation affiche aussi l'armée qu'elle peut lever.",
-            },
-            {
                 titre: "Zones commerciales",
                 categorie: "economie",
                 icon: "fa-solid fa-store",
@@ -603,7 +649,7 @@ const SECTIONS = [
                 lien: "/codex#guerres",
                 texte: "Le règlement d'une guerre RP dans le Codex, pour que chaque camp joue avec les mêmes cartes en main.",
                 details: [
-                    "Troupes à la mesure de la population, réparties et déclarées au modérateur RP.",
+                    "Troupes à la mesure des casernes de chaque ville, réparties et déclarées au modérateur RP.",
                     "Déplacements publics dans la chronologie, secrets scellés en action secrète.",
                     "Assassinat par piège : mortel seulement s'il a été scellé avant et validé après.",
                 ],
@@ -682,7 +728,7 @@ const SECTIONS = [
                 titre: "Tableau de bord des modérateurs RP",
                 categorie: "site",
                 icon: "fa-solid fa-gavel",
-                texte: "Une seule page pour tout ce qui attend une décision de la modération RP : déclarations de guerre, ajustements de population, fermes déclarées, pièges révélés. Le suivi des guerres en cours et l'historique de chaque décision y sont rassemblés.",
+                texte: "Une seule page pour tout ce qui attend une décision de la modération RP : déclarations de guerre, fermes déclarées, pièges révélés. Le suivi des guerres en cours et l'historique de chaque décision y sont rassemblés.",
                 details: [
                     "Un piège déclaré comme tel au dépôt ne tue qu'une fois validé après sa révélation.",
                     "Un modérateur RP peut aussi trancher ses propres demandes et ses propres pièges.",
@@ -702,7 +748,7 @@ const SECTIONS = [
                 texte: "Une cloche dans la barre, une fois connecté, pour ce qui vous concerne : appels aux armes, invitations d'alliance, liens de parenté à accepter, lectures tracées et révélations de vos actions secrètes, décisions de la modération RP.",
                 details: [
                     "Un clic sur une notification mène à la page concernée et la marque comme lue.",
-                    "Les modérateurs RP y voient arriver les déclarations de guerre, les fermes, les ajustements de population et les pièges à juger.",
+                    "Les modérateurs RP y voient arriver les déclarations de guerre, les fermes et les pièges à juger.",
                 ],
             },
             {
@@ -815,7 +861,7 @@ const SECTIONS = [
                 titre: "Statistiques du monde",
                 categorie: "carte",
                 icon: "fa-solid fa-chart-simple",
-                texte: "La sauvegarde du serveur est relevée régulièrement : population des villes mesurée d'après les lits réellement habités, zones les plus vécues, présence de chaque joueur.",
+                texte: "La sauvegarde du serveur est relevée régulièrement : zones les plus vécues, villageois, présence de chaque joueur.",
             },
         ],
     },

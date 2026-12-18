@@ -33,7 +33,7 @@ test.beforeAll(async () => {
   const [dimension] = await apiGet("/cartographie/dimensions/read");
   civilisation = (await apiPost("/civilisations/create", dirigeant.token, { title: `Royaume ${suffixe}`, is_public: true })).civilisation;
   ville = await apiPost("/civilisations/villes/create", dirigeant.token, {
-    title: `Sacreville ${suffixe}`, civilisation_id: civilisation.id, dimension_id: dimension?.id ?? 1, x: 0, z: 0, is_capital: true, is_public: true,
+    title: `Sacreville ${suffixe}`, civilisation_id: civilisation.id, dimension_id: dimension?.id ?? 1, x: 0, z: 0, is_capital: false, is_public: true,
   });
   personnage = (await apiPost("/personnages/create", joueur.token, { name: `Dame Iseult ${suffixe}` })).personnage;
 });
