@@ -291,6 +291,7 @@ import { definition as fasWandSparkles } from "@fortawesome/free-solid-svg-icons
 import { definition as fasWarehouse } from "@fortawesome/free-solid-svg-icons/faWarehouse";
 import { definition as fasWater } from "@fortawesome/free-solid-svg-icons/faWater";
 import { definition as fasWheatAwn } from "@fortawesome/free-solid-svg-icons/faWheatAwn";
+import { definition as fasWindowMaximize } from "@fortawesome/free-solid-svg-icons/faWindowMaximize";
 import { definition as fasWineBottle } from "@fortawesome/free-solid-svg-icons/faWineBottle";
 import { definition as fasWineGlass } from "@fortawesome/free-solid-svg-icons/faWineGlass";
 import { definition as fasWrench } from "@fortawesome/free-solid-svg-icons/faWrench";
@@ -588,6 +589,7 @@ export default [
     fasWarehouse,
     fasWater,
     fasWheatAwn,
+    fasWindowMaximize,
     fasWineBottle,
     fasWineGlass,
     fasWrench,

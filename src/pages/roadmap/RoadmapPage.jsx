@@ -37,13 +37,12 @@ const SECTIONS = [
         dek: "Les chantiers suivants, dans le désordre : l'ordre se décidera avec vous.",
         fonctionnalites: [
             {
-                titre: "Score RP : routes, commerce et occupations",
+                titre: "Score RP : commerce et occupations",
                 categorie: "civilisations",
                 icon: "fa-solid fa-ranking-star",
-                texte: "La suite du score RP : relier ses villes, échanger avec les autres civilisations, et ce qu'une guerre change aux bâtiments.",
+                texte: "La suite du score RP : échanger avec les autres civilisations par les routes et les ports qui les relient, et ce qu'une guerre change aux bâtiments.",
                 details: [
-                    "Des routes, des ports, des caravanes et des bateaux qui relient les villes d'une civilisation pour additionner leurs points.",
-                    "La cession des bonus inutilisés à une autre civilisation, et l'entrepôt qui les garde une semaine RP.",
+                    "La cession des bonus inutilisés et des places libres des sources à une autre civilisation, pour une durée choisie, et l'entrepôt qui garde les items une semaine RP.",
                     "Les bâtiments et les connexions occupés pendant une guerre, qui ne rapportent plus que la moitié de leurs points.",
                 ],
             },
@@ -163,6 +162,19 @@ const SECTIONS = [
                 ],
             },
             {
+                titre: "Routes et liaisons maritimes",
+                categorie: "civilisations",
+                icon: "fa-solid fa-route",
+                lien: "/codex#royaumes",
+                texte: "Sur la fiche d'une ville, ses dirigeants la relient aux autres villes par une route ou une liaison maritime : entre villes d'une même civilisation, leurs points s'additionnent et les chaînes de production passent d'une ville à l'autre.",
+                details: [
+                    "La longueur part de la distance à vol d'oiseau entre les deux villes, à corriger selon le tracé réel.",
+                    "Au-delà de 500 blocs sans relais, il faut un cartographe dans l'une des deux villes. Une liaison maritime demande un port à chaque bout et un bateau à quai ; un phare permet à un port de se relier à deux ports de plus.",
+                    "Relier une ville d'une autre civilisation se propose : ses dirigeants sont prévenus et acceptent ou refusent depuis la fiche de leur ville. Ces connexions serviront au commerce.",
+                    "Chaque côté peut couper une connexion ; seul celui qui l'a coupée peut la rouvrir.",
+                ],
+            },
+            {
                 titre: "Recherche sur la carte",
                 categorie: "carte",
                 icon: "fa-solid fa-magnifying-glass-location",
@@ -198,6 +210,19 @@ const SECTIONS = [
                 texte: "La fenêtre d'une civilisation, d'une ville ou d'un quartier sur la carte reprend l'introduction de sa fiche, avec un lien pour lire la suite sur le site.",
                 details: [
                     "Dans l'éditeur de la carte, l'introduction d'une civilisation ou d'une ville se modifie directement depuis ses marqueurs et ses frontières : c'est la même que sur sa fiche.",
+                ],
+            },
+            {
+                titre: "Fenêtres de la carte redessinées",
+                categorie: "carte",
+                icon: "fa-solid fa-window-maximize",
+                lien: CARTE.href,
+                texte: "Un clic sur une ville, un magasin, une religion, une alliance ou une guerre ouvre une fenêtre à ses couleurs : son blason, son nom, l'essentiel en quelques pastilles et un bouton pour ouvrir sa fiche.",
+                details: [
+                    "Une ville montre ses habitants, ses soldats et sa religion majoritaire, tirés du score RP.",
+                    "Les religions d'une ville s'affichent en une barre de leurs parts ; une guerre, avec ses deux camps.",
+                    "Les coordonnées se copient d'un clic depuis la fenêtre.",
+                    "Sur téléphone, les boutons sont plus grands et la fenêtre ne passe plus sous la barre de recherche.",
                 ],
             },
             {
@@ -739,7 +764,7 @@ const SECTIONS = [
                 categorie: "carte",
                 icon: "fa-solid fa-layer-group",
                 lien: CARTE.href,
-                texte: "Civilisations et commerces ensemble sur une même carte, avec une légende : chaque thème s'affiche ou se masque, et l'adresse garde la vue choisie pour la partager. Les guerres gardent leur propre vue.",
+                texte: "Civilisations et commerces ensemble sur une même carte, avec une légende : chaque thème s'affiche ou se masque, et l'adresse garde la vue choisie pour la partager.",
             },
             {
                 titre: "Notifications sur le site",
