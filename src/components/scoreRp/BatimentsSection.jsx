@@ -6,7 +6,9 @@ import TitleH2 from "@/components/ui/TitleH2";
 import EtatVide from "@/components/ui/EtatVide";
 import BatimentFormModal from "@/components/scoreRp/BatimentFormModal";
 import { ItemsModal, SourcesModal } from "@/components/scoreRp/ChaineModals";
-import { getScoreCatalogue, getScoreVille, supprimerBatiment } from "@/services/api";
+import ConnexionFormModal from "@/components/scoreRp/ConnexionFormModal";
+import ConnexionsListe from "@/components/scoreRp/ConnexionsListe";
+import { actionConnexion, getScoreCatalogue, getScoreVille, supprimerBatiment, supprimerConnexion } from "@/services/api";
 import { CATEGORIE_ICONES, ORDRE_CATEGORIES, UNITES, iconeBatiment, nombreScore, pointsListe } from "@/config/scoreRp";
 import { alerteErreur } from "@/utils/alerteErreur";
 
@@ -16,6 +18,13 @@ import { alerteErreur } from "@/utils/alerteErreur";
 // (sources, items donnés, places libres, bonus inutilisés, règles enfreintes) sont réservées aux membres de la
 // civilisation. Les dirigeants et les modérateurs RP déclarent, modifient et suppriment, choisissent les sources et
 // répartissent les items : tout compte aussitôt, sans validation.
+// Sous les bâtiments, les connexions de la ville (routes, liaisons maritimes) : entre villes de la civilisation, elles
+// additionnent les points ; vers une autre civilisation, elles sont proposées puis acceptées par ses dirigeants.
+
+const CONFIRMATIONS = {
+    refuser: { titre: "Refuser cette connexion ?", texte: "La proposition est retirée. L'autre civilisation en est prévenue.", bouton: "Refuser" },
+    couper: { titre: "Couper cette connexion ?", texte: "Plus rien n'y passe : les villes ne partagent plus leurs points et aucun item ne circule. Vous seuls pourrez la rouvrir.", bouton: "Couper" },
+};
 
 function Compteur({ unite, valeur, detail, children }) {
     const info = UNITES[unite];
@@ -163,7 +172,51 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
         }
     };
 
+    const statutConnexion = async (connexion, action) => {
+        const confirmation = CONFIRMATIONS[action];
+        if (confirmation) {
+            const reponse = await Swal.fire({
+                icon: "warning", title: confirmation.titre, text: confirmation.texte,
+                showCancelButton: true, confirmButtonText: confirmation.bouton, cancelButtonText: "Annuler",
+            });
+            if (!reponse.isConfirmed) return;
+        }
+        try {
+            const score = await actionConnexion(connexion.id, action, ville.id);
+            setDonnees(score);
+            onChange(score);
+        } catch (error) {
+            alerteErreur("Action impossible", error);
+        }
+    };
+
+    const supprimerLien = async (connexion) => {
+        const proposition = connexion.status === "proposee";
+        const reponse = await Swal.fire({
+            icon: "warning",
+            title: proposition ? "Retirer la proposition ?" : `Supprimer la connexion vers ${connexion.autre.title} ?`,
+            text: proposition ? "L'autre civilisation n'aura plus à y répondre." : "Les villes ne sont plus reliées : leurs points ne s'additionnent plus et les chaînes entre elles s'arrêtent.",
+            showCancelButton: true,
+            confirmButtonText: proposition ? "Retirer" : "Supprimer",
+            cancelButtonText: "Annuler",
+        });
+        if (!reponse.isConfirmed) return;
+        try {
+            const score = await supprimerConnexion(connexion.id, ville.id);
+            setDonnees(score);
+            onChange(score);
+        } catch (error) {
+            alerteErreur("Suppression impossible", error);
+        }
+    };
+
     const ouvrir = (mode, batiment = null) => setModale({ mode, batiment, cle: Date.now() });
+    const actionsConnexions = {
+        creer: () => ouvrir("connexion"),
+        modifier: (connexion) => ouvrir("connexion", connexion),
+        supprimer: supprimerLien,
+        statut: statutConnexion,
+    };
     const actions = {
         modifier: (batiment) => ouvrir("modifier", batiment),
         sources: (batiment) => ouvrir("sources", batiment),
@@ -174,6 +227,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
     const peutModifier = Boolean(donnees?.peut_modifier);
     const fonctions = [
         { id: 1, title: "Déclarer", icon: "fas fa-plus", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: peutModifier, tooltip: { text: "Déclarer un bâtiment", position: "left" }, function: () => ouvrir("creer") },
+        { id: 2, title: "Relier", icon: "fas fa-route", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: peutModifier, tooltip: { text: "Relier à une autre ville", position: "left" }, function: () => ouvrir("connexion") },
     ];
 
     const score = donnees?.score;
@@ -241,6 +295,8 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
                         </div>
                     ))}
 
+                    <ConnexionsListe connexions={donnees.connexions ?? []} peutModifier={peutModifier} actions={actionsConnexions} />
+
                     {donnees.details && (donnees.inventaire?.bonus_inutilises.length || donnees.inventaire?.places_libres.length) ? (
                         <p className="text-sm opacity-80 flex items-start gap-2">
                             <FontAwesomeIcon icon="fa-solid fa-box-open" className="mt-0.5" />
@@ -264,6 +320,18 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
                     villeId={ville.id}
                     catalogue={catalogue}
                     remparts={remparts}
+                    onFermer={() => setModale(null)}
+                    onEnregistre={enregistre}
+                />
+            ) : null}
+            {peutModifier && catalogue && modale?.mode === "connexion" ? (
+                <ConnexionFormModal
+                    key={modale.cle}
+                    ouverte
+                    connexion={modale.batiment}
+                    villeId={ville.id}
+                    villeTitre={donnees?.ville?.title ?? ville.title}
+                    catalogue={catalogue}
                     onFermer={() => setModale(null)}
                     onEnregistre={enregistre}
                 />

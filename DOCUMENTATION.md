@@ -167,7 +167,7 @@ Les routes sont déclarées dans `src/App.jsx`. Le titre de l'onglet vient de `p
 | `/` | Accueil, adresse du serveur | Public |
 | `/codex` | Règles du serveur (contenu dans `pages/codex/CodexPage.jsx`) | Public |
 | `/civilisation/:civ_id/ville/:id#marches` | Zones commerciales, jours de marché et foires de la ville (`ZonesCommercialesSection`) | Public (gestion : dirigeants de la civilisation) |
-| `/civilisation/:civ_id/ville/:id#batiments` | Bâtiments et score RP de la ville : déclaration, sources, items ; habitants (UC), armée (UM) et religions (UR) en découlent (`components/scoreRp/BatimentsSection`) | Public (détails : membres ; déclaration : dirigeants et modérateurs RP) |
+| `/civilisation/:civ_id/ville/:id#batiments` | Bâtiments et score RP de la ville : déclaration, sources, items, connexions (routes, liaisons maritimes, `ConnexionsListe`) ; habitants (UC), armée (UM) et religions (UR) en découlent (`components/scoreRp/BatimentsSection`) | Public (détails : membres ; déclaration : dirigeants et modérateurs RP) |
 | `/actions-secretes` | Actions secrètes : dépôt (action ou piège mortel), registre public, lecture tracée (modérateurs RP), révélation, verdict des pièges | Public (dépôt : connecté) |
 | `/moderation` | Tableau de bord des modérateurs RP : à traiter (guerres, fermes, pièges), suivi, historique filtrable | Modérateurs RP et administrateurs (accès décidé par l'API) |
 | `/fermes` | Déclaration des fermes (photo comprise) et suivi ; file de validation des modérateurs RP (`#a-examiner`) ; `#ferme-:id` descend jusqu'à une ferme | Connecté (déclarant et modérateurs RP seulement) |

@@ -1206,3 +1206,14 @@ export const updateDescriptionLongue = (type, id, texte) => apiRequest("PUT", `/
 // Génération de la carte à la demande (administrateurs) : état (en cours, dernière carte, journal) et lancement
 export const getGenerationCarte = () => apiRequest("GET", "/monde/generation");
 export const lancerGenerationCarte = () => apiRequest("POST", "/monde/generation");
+
+// Connexions (lot 6) : routes et liaisons maritimes. Elles renvoient aussi le score de la ville recalculé ; `depuis`
+// est la ville dont la fiche est affichée (c'est son score qui revient).
+// { ville, villes: [{ id, title, civilisation, meme_civilisation, distance }] }
+export const getDestinationsConnexion = (villeId) => apiRequest("GET", `/score-rp/connexions/destinations/${villeId}`);
+// { ville_id, autre_ville_id, type: "route" | "maritime", nom?, longueur, relais?, caravanier?, bateau_a?, bateau_b? }
+export const declarerConnexion = (connexion) => apiRequest("POST", "/score-rp/connexions", connexion);
+export const modifierConnexion = (connexionId, champs) => apiRequest("PUT", `/score-rp/connexions/${connexionId}`, champs);
+export const supprimerConnexion = (connexionId, depuis) => apiRequest("DELETE", `/score-rp/connexions/${connexionId}?depuis=${depuis}`);
+// action : accepter, refuser, couper, rouvrir
+export const actionConnexion = (connexionId, action, depuis) => apiRequest("POST", `/score-rp/connexions/${connexionId}/${action}?depuis=${depuis}`);
