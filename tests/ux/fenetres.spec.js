@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiGet, apiPost, blockExternalRequests, createSession, signIn, uniqueSuffix, choisir } from "./helpers.js";
+import { apiGet, apiPost, blockExternalRequests, createSession, makeAdmin, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Fenêtres du site (components/ui/Fenetre.jsx, refonte des modales, étape 1) : une erreur de l'API s'affiche dans la
 // fenêtre, qui reste ouverte avec ce qui a été saisi ; la croix, « Annuler » et le bouton de validation restent
@@ -85,4 +85,34 @@ test("le type de bâtiment se choisit dans un catalogue, sans liste déroulante"
   await types.getByRole("radio", { name: "Immeuble", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(types.getByRole("radio", { name: "Immeuble", exact: true })).not.toBeChecked();
+});
+
+test("la confirmation s'ouvre par-dessus la fenêtre, qui reste ouverte si l'on renonce", async ({ page, context }) => {
+  // Un administrateur du site peut transférer à n'importe quel utilisateur (le fondateur, à un membre)
+  const admin = await createSession("transfert");
+  makeAdmin(admin.account.username);
+  const heritier = await createSession("heritier");
+  const nomHeritier = heritier.account.full_name || heritier.account.username;
+  await blockExternalRequests(page);
+  await signIn(context, admin);
+  await page.goto(`/civilisation/${civilisationId}`);
+  await page.evaluate(() => document.getElementById("civilisation-transfer-founder-modal").showModal());
+  const fenetre = page.locator("#civilisation-transfer-founder-modal");
+  await fenetre.getByLabel("Rechercher un choix").fill(nomHeritier);
+  await choisir(fenetre.locator('[data-champ="nouveau_fondateur"]'), { label: nomHeritier });
+  await fenetre.getByRole("button", { name: "Transférer", exact: true }).click();
+
+  // La confirmation passe au-dessus ; « Annuler » ramène à la fenêtre, choix gardé
+  const confirmation = page.locator("dialog[open]", { hasText: "Transférer la civilisation ?" });
+  await expect(confirmation).toContainText(`${nomHeritier} deviendra fondateur de la civilisation`);
+  await confirmation.getByRole("button", { name: "Annuler" }).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(fenetre).toBeVisible();
+  await expect(fenetre.getByRole("radio", { name: nomHeritier, exact: true })).toBeChecked();
+
+  // Confirmé : le transfert se fait et la fenêtre se ferme
+  await fenetre.getByRole("button", { name: "Transférer", exact: true }).click();
+  await page.locator("dialog[open]", { hasText: "Transférer la civilisation ?" }).getByRole("button", { name: "Transférer" }).click();
+  await expect(page.locator(".swal2-popup")).toContainText(`${nomHeritier} est maintenant fondateur`);
+  await expect(fenetre).not.toBeVisible();
 });

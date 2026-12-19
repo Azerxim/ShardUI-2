@@ -13,7 +13,9 @@ import {
     updateDimension,
     deleteDimension
 } from "@/services/api";
-import { alerteErreur } from "@/utils/alerteErreur";
+import { alerteErreur, messageErreur } from "@/utils/alerteErreur";
+import { confirmer } from "@/utils/fenetres";
+import Fenetre from "@/components/ui/Fenetre";
 
 const MODAL_ID = "admin-dimension-modal";
 const EMPTY_FORM = { id: null, title: "", link: "", description: "" };
@@ -38,6 +40,7 @@ export default function AdminDimensionsPage() {
     const [error, setError] = useState(null);
     const [form, setForm] = useState(EMPTY_FORM);
     const [saving, setSaving] = useState(false);
+    const [erreur, setErreur] = useState(null);
 
     useEffect(() => {
         if (!isAdmin) return;
@@ -64,6 +67,7 @@ export default function AdminDimensionsPage() {
             link: dimension.link ?? "",
             description: dimension.description ?? ""
         });
+        setErreur(null);
         showModalID(MODAL_ID);
     };
 
@@ -80,6 +84,7 @@ export default function AdminDimensionsPage() {
         };
 
         setSaving(true);
+        setErreur(null);
         try {
             if (form.id) {
                 const saved = await updateDimension({ id: form.id, ...payload });
@@ -92,23 +97,21 @@ export default function AdminDimensionsPage() {
             setForm(EMPTY_FORM);
             Swal.fire({ icon: "success", title: "Succès", text: form.id ? "Dimension modifiée." : "Dimension créée." });
         } catch (err) {
-            closeForm();
-            alerteErreur("Enregistrement impossible", err);
+            // Dans la fenêtre, qui reste ouverte avec ce qui a été saisi
+            setErreur(`Enregistrement impossible : ${messageErreur(err)}`);
         } finally {
             setSaving(false);
         }
     };
 
     const handleDelete = async (dimension) => {
-        const confirm = await Swal.fire({
-            icon: "warning",
-            title: "Supprimer la dimension ?",
-            text: `${dimension.title} sera définitivement supprimée.`,
-            showCancelButton: true,
-            confirmButtonText: "Supprimer",
-            cancelButtonText: "Annuler",
+        const ok = await confirmer({
+            titre: "Supprimer la dimension ?",
+            texte: `${dimension.title} sera définitivement supprimée.`,
+            valider: "Supprimer",
+            danger: true,
         });
-        if (!confirm.isConfirmed) return;
+        if (!ok) return;
 
         try {
             await deleteDimension(dimension.id);
@@ -193,44 +196,39 @@ export default function AdminDimensionsPage() {
                     {!loading && !error ? <i className="text-sm opacity-70">{dimensions.length} dimension(s) définie(s).</i> : null}
                 </div>
 
-                <dialog id={MODAL_ID} className="modal">
-                    <div className="modal-box max-h-[90dvh] overflow-y-auto">
-                        <button type="button" className="btn btn-md btn-circle btn-ghost absolute right-4 top-4" onClick={closeForm}>
-                            <FontAwesomeIcon icon="fas fa-xmark" size="xl" />
-                        </button>
-                        <h3 className="flex justify-center w-full font-bold text-2xl pr-5">
-                            {form.id ? "Modifier la dimension" : "Nouvelle dimension"}
-                        </h3>
-                        <div className="divider divider-neutral"></div>
-                        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                            <label className="flex flex-col gap-1">
-                                <span className="font-semibold">Titre *</span>
-                                <input type="text" name="title" className="input input-bordered w-full" placeholder="Tetrago" value={form.title} onChange={handleChange} required />
-                            </label>
-                            <label className="flex flex-col gap-1">
-                                <span className="font-semibold">Lien de la carte</span>
-                                <input type="text" name="link" className="input input-bordered w-full font-mono" placeholder="tetrago" value={form.link} onChange={handleChange} pattern="[A-Za-z0-9_\-]+" title="Lettres, chiffres, tirets et underscores uniquement" />
-                                <span className="text-xs opacity-70 break-all">
-                                    {form.link.trim() ? `${MAPS_BASE_URL}/${form.link.trim()}-embedfull-civilisations` : "Identifiant du monde sur la carte."}
-                                </span>
-                            </label>
-                            <label className="flex flex-col gap-1">
-                                <span className="font-semibold">Description</span>
-                                <textarea name="description" className="textarea textarea-bordered w-full" placeholder="Overworld" rows={3} value={form.description} onChange={handleChange}></textarea>
-                            </label>
-                            <div className="modal-action flex flex-row gap-2 justify-end">
-                                <button type="button" className="btn btn-md rounded-3xl" onClick={closeForm}>Annuler</button>
-                                <button type="submit" className="btn btn-md btn-primary rounded-3xl gap-2" disabled={saving}>
-                                    {saving ? <span className="loading loading-spinner loading-sm"></span> : <FontAwesomeIcon icon="fas fa-check" />}
-                                    <span>Enregistrer</span>
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                    <form method="dialog" className="modal-backdrop">
-                        <button>Close</button>
-                    </form>
-                </dialog>
+                <Fenetre
+                    id={MODAL_ID}
+                    titre={form.id ? "Modifier la dimension" : "Nouvelle dimension"}
+                    icone="fa-solid fa-earth-europe"
+                    erreur={erreur}
+                    onFermer={() => setErreur(null)}
+                    onSubmit={handleSubmit}
+                    pied={(
+                        <>
+                            <button type="button" className="btn btn-ghost" onClick={closeForm}>Annuler</button>
+                            <button type="submit" className="btn btn-primary gap-2" disabled={saving}>
+                                {saving ? <span className="loading loading-spinner loading-sm"></span> : <FontAwesomeIcon icon="fas fa-check" />}
+                                <span>Enregistrer</span>
+                            </button>
+                        </>
+                    )}
+                >
+                    <label className="flex flex-col gap-1">
+                        <span className="font-semibold">Titre *</span>
+                        <input type="text" name="title" className="input input-bordered w-full" placeholder="Tetrago" value={form.title} onChange={handleChange} required />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                        <span className="font-semibold">Lien de la carte</span>
+                        <input type="text" name="link" className="input input-bordered w-full font-mono" placeholder="tetrago" value={form.link} onChange={handleChange} pattern="[A-Za-z0-9_\-]+" title="Lettres, chiffres, tirets et underscores uniquement" />
+                        <span className="text-xs opacity-70 break-all">
+                            {form.link.trim() ? `${MAPS_BASE_URL}/${form.link.trim()}-embedfull-civilisations` : "Identifiant du monde sur la carte."}
+                        </span>
+                    </label>
+                    <label className="flex flex-col gap-1">
+                        <span className="font-semibold">Description</span>
+                        <textarea name="description" className="textarea textarea-bordered w-full" placeholder="Overworld" rows={3} value={form.description} onChange={handleChange}></textarea>
+                    </label>
+                </Fenetre>
             </main>
         </>
     );

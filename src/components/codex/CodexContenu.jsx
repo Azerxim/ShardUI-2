@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import GrimoireHero from "@/components/layout/GrimoireHero";
 import TitleH1 from "@/components/ui/TitleH1";
 import TitleH2 from "@/components/ui/TitleH2";
 import EtatVide from "@/components/ui/EtatVide";
+import Fenetre from "@/components/ui/Fenetre";
 import Glossaire from "@/components/aide/Glossaire";
 import MonnaieOfficielle from "@/components/monnaie/MonnaieOfficielle";
 import { LIVRES } from "@/config/codex";
@@ -16,6 +17,7 @@ import { DISCORD_INVITE } from "@/utils/parcours";
 // recherche dans les articles (sans accents) et filtre « Zéro tolérance », référence et lien de chaque article.
 
 const ROMAINS = ["I", "II", "III", "IV", "V"];
+const SOMMAIRE_ID = "codex-sommaire";
 
 const ANNEXES = [
     { id: "monnaie", titre: "Monnaie officielle", icon: "fa-solid fa-coins" },
@@ -121,7 +123,6 @@ export default function CodexContenu({ apresHero = null }) {
     const [actif, setActif] = useState(SECTIONS[0]);
     const [enHaut, setEnHaut] = useState(true);
     const [copie, setCopie] = useState(null);
-    const panneauRef = useRef(null);
 
     const mots = normaliser(recherche.trim()).split(/\s+/).filter(Boolean);
     const filtre = mots.length > 0 || zeroTolerance;
@@ -166,7 +167,7 @@ export default function CodexContenu({ apresHero = null }) {
 
     const aller = (event, id) => {
         event.preventDefault();
-        panneauRef.current?.close();
+        document.getElementById(SOMMAIRE_ID)?.close();
         const viser = () => {
             document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
             window.history.replaceState(null, "", `#${id}`);
@@ -344,20 +345,14 @@ export default function CodexContenu({ apresHero = null }) {
                         <FontAwesomeIcon icon="fa-solid fa-arrow-up" />
                     </button>
                 )}
-                <button type="button" onClick={() => panneauRef.current?.showModal()} className="btn btn-secondary rounded-3xl shadow-lg lg:hidden" aria-label="Ouvrir le sommaire du Codex">
+                <button type="button" onClick={() => document.getElementById(SOMMAIRE_ID)?.showModal()} className="btn btn-secondary rounded-3xl shadow-lg lg:hidden" aria-label="Ouvrir le sommaire du Codex">
                     <FontAwesomeIcon icon="fa-solid fa-list-ul" />
                     Sommaire
                 </button>
             </div>
-            <dialog ref={panneauRef} className="modal modal-bottom sm:modal-middle lg:hidden">
-                <div className="modal-box rounded-t-3xl sm:rounded-3xl max-h-[80dvh] overflow-y-auto">
-                    <h3 className="font-bold text-lg mb-3">Sommaire du Codex</h3>
-                    <Sommaire livres={livres} actif={actif} filtre={filtre} onAller={aller} />
-                </div>
-                <form method="dialog" className="modal-backdrop">
-                    <button aria-label="Fermer le sommaire">Fermer</button>
-                </form>
-            </dialog>
+            <Fenetre id={SOMMAIRE_ID} titre="Sommaire du Codex" icone="fa-solid fa-list-ul" fondFerme>
+                <Sommaire livres={livres} actif={actif} filtre={filtre} onAller={aller} />
+            </Fenetre>
 
             {copie && (
                 <div role="status" className="toast toast-center toast-bottom z-50">

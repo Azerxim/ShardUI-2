@@ -108,7 +108,7 @@ export default function Choix({ label, options = [], value, onChange, required =
                         );
                     })
                     : visibles.map(tuile)}
-                {visibles.length === 0 ? <p className="italic opacity-70 px-1">Aucun choix ne contient « {filtre.trim()} ».</p> : null}
+                {visibles.length === 0 ? <p className="italic opacity-70 px-1">{texte ? `Aucun choix ne contient « ${filtre.trim()} ».` : "Aucun choix disponible."}</p> : null}
             </div>
             {avecRecherche && texte && visibles.length > 0 ? (
                 <p className="text-sm opacity-70">{visibles.length} sur {tous.length} contiennent « {filtre.trim()} ».</p>

@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
+import Swal from "sweetalert2";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { getApiURL, getReligions } from "@/services/api";
 import { formatInfluence } from "@/utils/religionColor";
-import Swal from "sweetalert2";
-import { alerteErreur } from "@/utils/alerteErreur";
+import { messageErreur } from "@/utils/alerteErreur";
+import Fenetre from "@/components/ui/Fenetre";
+import Choix from "@/components/ui/Choix";
+import ChampInfluence from "@/components/civilisations/ChampInfluence";
 
+// Ajoute une religion à une ville, ou à un quartier avec scope="quartier", avec son influence.
+// Ouverte par showModalID(id). Une erreur de l'API s'affiche dans la fenêtre, qui reste ouverte.
 export default function VilleReligionAddModal({
   id,
   ville_id, // identifiant du lieu : une ville, ou un quartier avec scope="quartier"
@@ -12,9 +17,11 @@ export default function VilleReligionAddModal({
   ville_religion_list = [],
   onSubmit = () => { },
 }) {
-  const [religion, setReligion] = useState(0);
+  const [religion, setReligion] = useState("");
   const [influence, setInfluence] = useState(0);
   const [religionList, setReligionList] = useState([]);
+  const [erreur, setErreur] = useState(null);
+  const [occupe, setOccupe] = useState(false);
   const apiURL = getApiURL();
 
   useEffect(() => {
@@ -23,22 +30,26 @@ export default function VilleReligionAddModal({
       .catch((error) => console.error("Error fetching religions:", error));
   }, []);
 
-  // Une religion ne peut être associée qu'une fois à la ville
+  // Une religion ne peut être associée qu'une fois au lieu
   const available = religionList.filter(
     (item) => !ville_religion_list.some((existing) => existing.id === item.id)
   );
   const attributed = ville_religion_list.reduce((sum, item) => sum + (Number(item.influence) || 0), 0);
   const remaining = Math.max(0, 100 - attributed);
+  const lieu = scope === "quartier" ? "ce quartier" : "cette ville";
 
   const close = () => document.getElementById(id)?.close();
 
   const resetForm = () => {
-    setReligion(0);
+    setReligion("");
     setInfluence(0);
+    setErreur(null);
   };
 
   const saveData = async (event) => {
     event.preventDefault();
+    setOccupe(true);
+    setErreur(null);
     try {
       const response = await fetch(`${apiURL}/religions/${scope}/${ville_id}/add`, {
         method: "POST",
@@ -52,106 +63,55 @@ export default function VilleReligionAddModal({
       if (!response.ok || !data.religion || data.erreur) {
         throw new Error(data.erreur || data.text || (typeof data.detail === "string" ? data.detail : null) || "Erreur API lors de l'ajout de la religion.");
       }
+      close();
       Swal.fire({ icon: "success", title: "Succès", text: "Religion ajoutée avec succès." });
       onSubmit(data);
-      resetForm();
     } catch (error) {
-      alerteErreur("Ajout impossible", error);
+      setErreur(`Ajout impossible : ${messageErreur(error)}`);
+    } finally {
+      setOccupe(false);
     }
-    close();
-  };
-
-  const handleCancel = () => {
-    close();
-    resetForm();
   };
 
   return (
-    <dialog id={id} className="modal">
-      <div className="modal-box max-h-[90dvh] overflow-y-auto">
-        <h3 className="flex justify-center w-full font-bold text-2xl pr-5">
-          Ajouter une religion
-        </h3>
-        <div className="divider divider-neutral"></div>
-        <form onSubmit={saveData}>
-          <button
-            className="btn btn-md btn-circle btn-ghost absolute right-4 top-4"
-            type="button"
-            onClick={handleCancel}
-          >
-            <FontAwesomeIcon icon="fas fa-xmark" size="xl" />
+    <Fenetre
+      id={id}
+      titre="Ajouter une religion"
+      sousTitre={`Influence non attribuée dans ${lieu} : ${formatInfluence(remaining)}`}
+      icone="fa-solid fa-place-of-worship"
+      erreur={erreur}
+      onFermer={resetForm}
+      onSubmit={saveData}
+      pied={(
+        <>
+          <button type="button" className="btn btn-ghost" onClick={close}>Annuler</button>
+          <button type="submit" className="btn btn-primary gap-2" disabled={occupe || available.length === 0 || !religion}>
+            {occupe ? <span className="loading loading-spinner loading-sm"></span> : <FontAwesomeIcon icon="fa-solid fa-check" />}
+            Ajouter
           </button>
-          <div className="modal-content flex flex-col gap-5">
-            <fieldset className="fieldset">
-              <legend className="fieldset-legend">Religion</legend>
-              {available.length === 0 && religionList.length > 0 ? (
-                <p className="italic opacity-70">Toutes les religions sont déjà présentes dans {scope === "quartier" ? "ce quartier" : "cette ville"}.</p>
-              ) : (
-                <select
-                  value={religion}
-                  className="select select-ghost bg-base-100 brightness-98 w-full"
-                  onChange={(e) => setReligion(e.target.value)}
-                  required={true}
-                >
-                  <option key="placeholder" disabled={true} value={0}>
-                    Sélectionnez une religion
-                  </option>
-                  {available.map((religionItem) => (
-                    <option key={religionItem.id} value={religionItem.id}>
-                      {religionItem.title}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </fieldset>
-            <fieldset className="fieldset">
-              <legend className="fieldset-legend">Influence (%)</legend>
-              <div className="flex flex-row items-center gap-3">
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={influence}
-                  onChange={(e) => setInfluence(parseFloat(e.target.value))}
-                  className="range range-primary flex-1"
-                />
-                <input
-                  type="number"
-                  name="influence"
-                  min={0}
-                  max={100}
-                  step={0.1}
-                  value={influence}
-                  onChange={(e) => setInfluence(parseFloat(e.target.value) || 0)}
-                  className="input input-ghost bg-base-100 brightness-98 w-24"
-                  required={true}
-                />
-              </div>
-              <p className="label">
-                Influence non attribuée {scope === "quartier" ? "dans le quartier" : "dans la ville"} : {formatInfluence(remaining)}
-              </p>
-            </fieldset>
-          </div>
-          <div className="modal-action flex flex-row-reverse gap-2 justify-between">
-            <div className="flex flex-row gap-2">
-              <div className="tooltip" data-tip="Annuler">
-                <button type="button" className="btn btn-md rounded-3xl" onClick={handleCancel}>
-                  <FontAwesomeIcon icon="fas fa-xmark" />
-                </button>
-              </div>
-              <div className="tooltip tooltip-left tooltip-primary" data-tip="Sauvegarder">
-                <button type="submit" className="btn btn-md btn-primary rounded-3xl gap-2" disabled={available.length === 0}>
-                  <FontAwesomeIcon icon="fas fa-check" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </form>
-      </div>
-      <form method="dialog" className="modal-backdrop">
-        <button>Close</button>
-      </form>
-    </dialog>
+        </>
+      )}
+    >
+      <fieldset className="fieldset">
+        <legend className="fieldset-legend">Religion *</legend>
+        {available.length === 0 && religionList.length > 0 ? (
+          <p className="italic opacity-70">Toutes les religions sont déjà présentes dans {lieu}.</p>
+        ) : (
+          <Choix
+            label="Religion"
+            champ="religion"
+            options={available.map((item) => ({ value: item.id, label: item.title, couleur: item.color || null, icone: "fa-solid fa-place-of-worship" }))}
+            value={religion}
+            required
+            onChange={setReligion}
+          />
+        )}
+      </fieldset>
+      <ChampInfluence
+        value={influence}
+        onChange={setInfluence}
+        aide={`Part de la population ${scope === "quartier" ? "du quartier" : "de la ville"} qui suit cette religion.`}
+      />
+    </Fenetre>
   );
 }

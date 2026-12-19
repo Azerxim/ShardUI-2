@@ -18,6 +18,7 @@ const DUREE = 4000;
 
 let hote = null;
 let poser = null;
+const enAttente = [];
 let suivant = 1;
 
 export function toast(titre, { texte = null, type = "succes", duree } = {}) {
@@ -27,14 +28,15 @@ export function toast(titre, { texte = null, type = "succes", duree } = {}) {
         hote.setAttribute("popover", "manual");
         hote.setAttribute("aria-live", "polite");
         document.body.appendChild(hote);
-        createRoot(hote).render(<Toasts brancher={(f) => { poser = f; }} />);
+        // Les messages envoyés avant le premier rendu attendent qu'il soit fait
+        createRoot(hote).render(<Toasts brancher={(f) => { poser = f; enAttente.splice(0).forEach(f); }} />);
     }
     const message = { id: suivant++, titre, texte, type, duree: duree ?? (type === "erreur" ? 0 : DUREE) };
     // Le popover repasse au premier plan, au-dessus d'une fenêtre ouverte depuis
     if (hote.matches(":popover-open")) hote.hidePopover();
     hote.showPopover();
     if (poser) poser(message);
-    else setTimeout(() => poser?.(message), 0);
+    else enAttente.push(message);
 }
 
 // --- Questions ---

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import Fenetre from "@/components/ui/Fenetre";
@@ -13,7 +13,9 @@ const TYPES = {
 
 export function Toasts({ brancher }) {
     const [messages, setMessages] = useState([]);
-    brancher((message) => setMessages((prev) => [...prev, message]));
+    useEffect(() => {
+        brancher((message) => setMessages((prev) => [...prev, message]));
+    }, [brancher]);
     const retirer = (id) => setMessages((prev) => prev.filter((m) => m.id !== id));
     return messages.map((m) => (
         <div key={m.id} className={`toast-message toast-${m.type}`} role={m.type === "erreur" ? "alert" : "status"}>

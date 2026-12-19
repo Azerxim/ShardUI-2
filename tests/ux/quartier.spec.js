@@ -80,7 +80,7 @@ test("ajouter une religion au quartier", async ({ page }) => {
   await page.goto(`/quartier/${quartierId}`);
   await main(page).getByRole("button", { name: "Ajouter", exact: true }).click();
   const dialog = page.locator("dialog[open]");
-  await choisir(dialog.locator("select"), { label: titles.religion });
+  await choisir(dialog.locator('[data-champ="religion"]'), { label: titles.religion });
   await dialog.locator('input[name="influence"]').fill("40");
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(/succès/i);

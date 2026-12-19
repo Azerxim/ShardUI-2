@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createDiscordJournal, createSession, setJournalMessages, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createDiscordJournal, createSession, setJournalMessages, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Bibliothèque : le fil du monde, les livres en jeu (commande Minecraft, import) et l'impression d'un livre
 test.describe.configure({ mode: "serial" });
@@ -88,8 +88,8 @@ test("livre en jeu : la commande Minecraft d'un livre, et l'import d'un livre é
   await expect(tome).toHaveCount(1);
   await expect(tome.locator("textarea")).toHaveValue(new RegExp(`^give @p minecraft:written_book\\[minecraft:written_book_content=\\{title:"Récits du comté`));
   // Un chapitre seul, au format d'avant la 1.21.5 (pages en JSON)
-  await dialog.getByLabel("Contenu du livre en jeu").selectOption({ label: "Chapitre II · Le retour" });
-  await dialog.getByLabel("Version du jeu").selectOption("ancien");
+  await choisir(dialog.locator('[data-champ="contenu"]'), { label: "Chapitre II · Le retour" });
+  await choisir(dialog.locator('[data-champ="version"]'), "ancien");
   await expect(tome.locator("textarea")).toHaveValue(`give @p minecraft:written_book[minecraft:written_book_content={title:"Le retour",author:"Gazetier",pages:['{"text":"Ils revinrent au printemps."}']}] 1`);
 
   // Import : sortie de /data get entity @s SelectedItem d'un livre en cours d'écriture
@@ -99,7 +99,7 @@ test("livre en jeu : la commande Minecraft d'un livre, et l'import d'un livre é
   await expect(dialog.getByTestId("import-minecraft")).toContainText("2 pages");
   await expect(dialog.locator('input[name="titre-chapitre-jeu"]')).toHaveValue(`Foire ${suffixe}`);
   await dialog.getByRole("button", { name: "Ajouter comme chapitre" }).click();
-  await expect(page.locator(".swal2-popup")).toContainText("Chapitre ajouté");
+  await expect(page.locator(".toasts")).toContainText("Chapitre ajouté");
   const contenus = await apiGet(`/bibliotheque/livres/contents/read/${livreId}`);
   const importe = contenus.contents.find((c) => c.chapitre === `Foire ${suffixe}`);
   expect(importe.content).toBe("La foire du comté\n\nDeuxième page du livre");

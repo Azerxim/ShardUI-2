@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
 
 import { apiRequest } from '@/services/api';
 import { romain } from '@/utils/romain';
+import { toast } from '@/utils/fenetres';
+import Fenetre from '@/components/ui/Fenetre';
+import Choix from '@/components/ui/Choix';
 import { FORMATS, PAGES_MAX, TITRE_MAX, lireLivreMinecraft, livresEnJeu, pagesEnMarkdown } from '@/utils/livresMinecraft';
 
 // ===== Livre en jeu (utils/livresMinecraft.js) =====
@@ -24,9 +26,9 @@ const lireFormat = () => {
 async function copier(texte) {
     try {
         await navigator.clipboard.writeText(texte);
-        Swal.fire({ icon: 'success', title: 'Commande copiée', text: 'Collez-la dans un bloc de commande ou la console du serveur.', timer: 2200, showConfirmButton: false });
+        toast('Commande copiée', { texte: 'Collez-la dans un bloc de commande ou la console du serveur.' });
     } catch {
-        Swal.fire({ icon: 'info', title: 'Copie impossible', text: 'Sélectionnez la commande et copiez-la vous-même (Ctrl+C).' });
+        toast('Copie impossible', { texte: 'Sélectionnez la commande et copiez-la vous-même (Ctrl+C).', type: 'info' });
     }
 }
 
@@ -50,21 +52,32 @@ function Donner({ livre, chapitres }) {
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <label className="flex flex-col gap-1 text-sm">
-                    <span className="font-semibold">Contenu</span>
-                    <select className="select select-sm select-bordered w-full" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Contenu du livre en jeu">
-                        <option value="livre">Tout le livre</option>
-                        {chapitres.map((chapitre, index) => <option key={chapitre.id} value={index}>Chapitre {romain(index + 1)} · {chapitre.chapitre}</option>)}
-                    </select>
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                    <span className="font-semibold">Version du jeu</span>
-                    <select className="select select-sm select-bordered w-full" value={format} onChange={(e) => choisirFormat(e.target.value)} aria-label="Version du jeu">
-                        {Object.entries(FORMATS).map(([cle, config]) => <option key={cle} value={cle}>{config.label}</option>)}
-                    </select>
-                </label>
-            </div>
+            <fieldset className="fieldset">
+                <legend className="fieldset-legend">Contenu</legend>
+                <Choix
+                    label="Contenu du livre en jeu"
+                    champ="contenu"
+                    forme={chapitres.length > 4 ? 'liste' : 'boutons'}
+                    options={[
+                        { value: 'livre', label: 'Tout le livre', icone: 'fa-solid fa-book' },
+                        ...chapitres.map((chapitre, index) => ({ value: String(index), label: `Chapitre ${romain(index + 1)} · ${chapitre.chapitre}`, icone: 'fa-solid fa-bookmark' })),
+                    ]}
+                    value={source}
+                    required
+                    onChange={setSource}
+                />
+            </fieldset>
+            <fieldset className="fieldset">
+                <legend className="fieldset-legend">Version du jeu</legend>
+                <Choix
+                    label="Version du jeu"
+                    champ="version"
+                    options={Object.entries(FORMATS).map(([cle, config]) => ({ value: cle, label: config.label, aide: config.aide, icone: 'fa-solid fa-cube' }))}
+                    value={format}
+                    required
+                    onChange={choisirFormat}
+                />
+            </fieldset>
 
             {livres.length === 0 ? (
                 <p className="text-sm opacity-70">Rien à écrire : ce contenu est vide.</p>
@@ -105,29 +118,32 @@ function Importer({ livre, onChapitre }) {
     const [lu, setLu] = useState(null);
     const [titre, setTitre] = useState('');
     const [envoi, setEnvoi] = useState(false);
+    const [erreur, setErreur] = useState(null);
 
     const lire = () => {
+        setErreur(null);
         try {
             const resultat = lireLivreMinecraft(collage);
             setLu(resultat);
             setTitre(resultat.titre || 'Livre écrit en jeu');
         } catch (e) {
             setLu(null);
-            Swal.fire({ icon: 'error', title: 'Lecture impossible', text: e.message });
+            setErreur(`Lecture impossible : ${e.message}`);
         }
     };
 
     const ajouter = async () => {
         setEnvoi(true);
+        setErreur(null);
         try {
             const data = await apiRequest('POST', '/bibliotheque/livres/content/create', { livre_id: livre.id, chapitre: titre.trim() || 'Livre écrit en jeu', content: pagesEnMarkdown(lu.pages) });
             onChapitre(data);
             setCollage('');
             setLu(null);
             document.getElementById(LIVRE_EN_JEU_ID)?.close();
-            Swal.fire({ icon: 'success', title: 'Chapitre ajouté', text: `${lu.pages.length} page${lu.pages.length > 1 ? 's' : ''} du jeu sont devenues un chapitre.`, timer: 2500, showConfirmButton: false });
+            toast('Chapitre ajouté', { texte: `${lu.pages.length} page${lu.pages.length > 1 ? 's' : ''} du jeu sont devenues un chapitre.` });
         } catch (e) {
-            Swal.fire({ icon: 'error', title: 'Ajout impossible', text: e.message });
+            setErreur(`Ajout impossible : ${e.message}`);
         } finally {
             setEnvoi(false);
         }
@@ -135,6 +151,12 @@ function Importer({ livre, onChapitre }) {
 
     return (
         <div className="flex flex-col gap-3">
+            {erreur ? (
+                <div role="alert" className="alert alert-error alert-soft items-start">
+                    <FontAwesomeIcon icon="fa-solid fa-circle-exclamation" className="mt-0.5" />
+                    <span>{erreur}</span>
+                </div>
+            ) : null}
             <div className="text-sm opacity-80 flex flex-col gap-1">
                 <p>Livre en main dans le jeu, copiez son contenu de l'une de ces façons, puis collez-le ici :</p>
                 <ul className="list-disc pl-5">
@@ -173,29 +195,24 @@ function Importer({ livre, onChapitre }) {
 export default function LivreEnJeu({ livre, chapitres, gestion = false, onChapitre = () => { } }) {
     const [onglet, setOnglet] = useState('donner');
     return (
-        <dialog id={LIVRE_EN_JEU_ID} className="modal">
-            <div className="modal-box max-w-2xl flex flex-col gap-3">
-                <form method="dialog">
-                    <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Fermer">✕</button>
-                </form>
-                <h3 className="font-bold text-lg flex items-center gap-2">
-                    <FontAwesomeIcon icon="fa-solid fa-cube" />
-                    Livre en jeu
-                </h3>
-                {gestion ? (
-                    <div role="tablist" className="tabs tabs-box tabs-sm">
-                        <button type="button" role="tab" aria-selected={onglet === 'donner'} className={`tab ${onglet === 'donner' ? 'tab-active' : ''}`} onClick={() => setOnglet('donner')}>Donner en jeu</button>
-                        <button type="button" role="tab" aria-selected={onglet === 'importer'} className={`tab ${onglet === 'importer' ? 'tab-active' : ''}`} onClick={() => setOnglet('importer')}>Importer depuis le jeu</button>
-                    </div>
-                ) : null}
-                {onglet === 'importer' && gestion
-                    ? <Importer livre={livre} onChapitre={onChapitre} />
-                    : <Donner livre={livre} chapitres={chapitres} />}
-                <p className="text-xs opacity-60">Titres de {TITRE_MAX} caractères au plus dans le jeu : les plus longs sont raccourcis.</p>
-            </div>
-            <form method="dialog" className="modal-backdrop">
-                <button>Fermer</button>
-            </form>
-        </dialog>
+        <Fenetre
+            id={LIVRE_EN_JEU_ID}
+            titre="Livre en jeu"
+            sousTitre={livre?.title}
+            icone="fa-solid fa-cube"
+            taille="large"
+            pied={<button type="button" className="btn btn-ghost" onClick={() => document.getElementById(LIVRE_EN_JEU_ID)?.close()}>Fermer</button>}
+        >
+            {gestion ? (
+                <div role="tablist" className="tabs tabs-box tabs-sm w-fit">
+                    <button type="button" role="tab" aria-selected={onglet === 'donner'} className={`tab ${onglet === 'donner' ? 'tab-active' : ''}`} onClick={() => setOnglet('donner')}>Donner en jeu</button>
+                    <button type="button" role="tab" aria-selected={onglet === 'importer'} className={`tab ${onglet === 'importer' ? 'tab-active' : ''}`} onClick={() => setOnglet('importer')}>Importer depuis le jeu</button>
+                </div>
+            ) : null}
+            {onglet === 'importer' && gestion
+                ? <Importer livre={livre} onChapitre={onChapitre} />
+                : <Donner livre={livre} chapitres={chapitres} />}
+            <p className="text-xs opacity-60">Titres de {TITRE_MAX} caractères au plus dans le jeu : les plus longs sont raccourcis.</p>
+        </Fenetre>
     );
 }

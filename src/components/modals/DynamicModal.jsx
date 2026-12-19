@@ -42,6 +42,10 @@ export default function DynamicModal({
     return initialValues;
   };
   const [formValues, setFormValues] = useState(defaultValues);
+  // Modification : les champs n'apparaissent qu'une fois l'élément lu (sinon une saisie rapide partirait sans son
+  // identifiant, ou serait écrasée par les données arrivées ensuite)
+  const [charge, setCharge] = useState(mode !== "edit");
+  const [erreur, setErreur] = useState(null);
 
   // Mode "edit" : chargement des données existantes
   useEffect(() => {
@@ -51,9 +55,14 @@ export default function DynamicModal({
     const api = config.api.get;
     dynamicLoadData(api.url.replace("$id", params.id).replace("$local-id", local.id), api.method, localStorage.getItem("token"))
       .then((data) => {
-        if (!cancelled) setFormValues(data && data[config.dataKey] ? data[config.dataKey] : {});
+        if (cancelled) return;
+        setFormValues(data && data[config.dataKey] ? data[config.dataKey] : {});
+        setCharge(true);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        console.error(err);
+        if (!cancelled) setErreur(`Lecture impossible : ${messageErreur(err)}`);
+      });
 
     return () => {
       cancelled = true;
@@ -67,7 +76,6 @@ export default function DynamicModal({
     }));
   };
 
-  const [erreur, setErreur] = useState(null);
   const [occupe, setOccupe] = useState(false);
   const dialogId = config.id[mode].replace("$local-id", local.id);
   const fermer = () => document.getElementById(dialogId)?.close();
@@ -161,14 +169,15 @@ export default function DynamicModal({
             </button>
           ) : null}
           <button type="button" className="btn btn-ghost" onClick={fermer}>Annuler</button>
-          <button type="submit" className="btn btn-primary gap-2" disabled={occupe}>
+          <button type="submit" className="btn btn-primary gap-2" disabled={occupe || !charge}>
             {occupe ? <span className="loading loading-spinner loading-sm"></span> : <FontAwesomeIcon icon="fas fa-check" />}
             {mode === "add" ? "Ajouter" : "Enregistrer"}
           </button>
         </>
       )}
     >
-      {config.champs.map((champ, index) => (
+      {!charge ? <span className="loading loading-spinner loading-md self-center" aria-label="Chargement"></span> : null}
+      {charge && config.champs.map((champ, index) => (
         // champ.modes : modes où le champ existe (ex. ["add"]) ; champ.visibleIf(valeurs) : affiché selon les autres champs
         (champ.modes && !champ.modes.includes(mode)) || (champ.visibleIf && !champ.visibleIf(formValues ?? {})) ? null : (
         <div
