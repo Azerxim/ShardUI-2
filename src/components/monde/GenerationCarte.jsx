@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import { getGenerationCarte, lancerGenerationCarte } from '@/services/api';
 import { alerteErreur } from '@/utils/alerteErreur';
@@ -39,7 +39,7 @@ export default function GenerationCarte({ onTermine }) {
     }, [etat?.en_cours, onTermine]);
 
     const lancer = async () => {
-        const confirmation = await Swal.fire({
+        const confirmation = await alerte({
             icon: 'question',
             title: 'Générer la carte maintenant ?',
             text: "Le monde est téléchargé depuis le serveur, puis les cartes, le monde téléchargeable et les statistiques sont mis à jour. Cela prend plusieurs minutes ; le serveur Minecraft suspend ses sauvegardes pendant la copie.",

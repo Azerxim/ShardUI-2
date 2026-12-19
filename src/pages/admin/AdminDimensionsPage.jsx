@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import TitleH1 from "@/components/ui/TitleH1";
@@ -95,7 +95,7 @@ export default function AdminDimensionsPage() {
             }
             closeForm();
             setForm(EMPTY_FORM);
-            Swal.fire({ icon: "success", title: "Succès", text: form.id ? "Dimension modifiée." : "Dimension créée." });
+            alerte({ icon: "success", title: "Succès", text: form.id ? "Dimension modifiée." : "Dimension créée." });
         } catch (err) {
             // Dans la fenêtre, qui reste ouverte avec ce qui a été saisi
             setErreur(`Enregistrement impossible : ${messageErreur(err)}`);
@@ -116,7 +116,7 @@ export default function AdminDimensionsPage() {
         try {
             await deleteDimension(dimension.id);
             setDimensions(dimensions.filter((dim) => dim.id !== dimension.id));
-            Swal.fire({ icon: "success", title: "Succès", text: "Dimension supprimée." });
+            alerte({ icon: "success", title: "Succès", text: "Dimension supprimée." });
         } catch (err) {
             alerteErreur("Suppression impossible", err);
         }

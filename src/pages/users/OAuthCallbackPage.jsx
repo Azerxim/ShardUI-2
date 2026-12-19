@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import { OAUTH_PROVIDERS } from "@/utils/oauthProviders";
@@ -35,7 +35,7 @@ export default function OAuthCallbackPage() {
                     localStorage.setItem("token", data.access_token);
                     localStorage.setItem("user", JSON.stringify(data.user));
                 } else {
-                    await Swal.fire({ icon: "success", title: `Compte ${label} lié`, text: `Vous pouvez désormais vous connecter au site avec ${label}.` });
+                    await alerte({ icon: "success", title: `Compte ${label} lié`, text: `Vous pouvez désormais vous connecter au site avec ${label}.` });
                 }
                 navigate("/profil", { replace: true });
             } catch (err) {

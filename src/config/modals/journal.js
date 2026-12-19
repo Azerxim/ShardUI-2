@@ -1,5 +1,5 @@
 import { VISIBILITES_ECRITS } from "@/config/ecrits";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import { getSessionUser } from "@/services/session";
 
@@ -9,7 +9,7 @@ import { CATEGORIES_JOURNAUX, CATEGORIE_JOURNAL_DEFAUT, COULEUR_JOURNAL_DEFAUT }
 // à un journal existant n'est jamais supprimé (Shard-API services/salons_journaux.py)
 async function confirmerSuppression(journal) {
   const salonDuSite = Boolean(journal?.uid) && journal?.salon_cree !== false;
-  const { isConfirmed, value } = await Swal.fire({
+  const { isConfirmed, value } = await alerte({
     icon: "warning",
     title: "Supprimer ce journal ?",
     text: !journal?.uid

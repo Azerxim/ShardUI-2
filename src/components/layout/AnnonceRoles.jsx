@@ -1,6 +1,6 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-// Annonce d'un rôle accordé ou retiré, en bas de l'écran (pas une alerte SweetAlert : elle remplacerait celle en cours)
+// Annonce d'un rôle accordé ou retiré, en bas de l'écran (pas un toast() : il remplacerait le message en cours)
 export default function AnnonceRoles({ annonce, onClose }) {
   if (!annonce) return null;
   return (

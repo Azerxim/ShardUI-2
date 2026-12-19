@@ -21,7 +21,7 @@ import { corpsScrutin, scrutinFields, valeursScrutin } from "@/config/modals/scr
 import { annulerScrutin, candidater, desisterCandidat, getCivilisationById, getScrutin, modifierProgramme, modifierScrutin, retirerCandidature, terminerScrutin, voter } from "@/services/api";
 import { alerteErreur } from "@/utils/alerteErreur";
 import { showModalID } from "@/utils/showModal";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 const EDITION_ID = "scrutin-edition-modal";
 
@@ -330,7 +330,7 @@ export default function ElectionPage() {
                         onSubmit={async (values) => {
                             const result = await modifierScrutin(scrutin.id, corpsScrutin(values));
                             if (result?.scrutin) setScrutin(result.scrutin);
-                            Swal.fire({ icon: "success", title: "Succès", text: result?.text ?? "C'est fait." });
+                            alerte({ icon: "success", title: "Succès", text: result?.text ?? "C'est fait." });
                         }}
                     />
                 ) : null}

@@ -71,7 +71,7 @@ test("réordonner depuis la page du livre", async ({ page, context }) => {
   await page.getByRole("button", { name: "Monter « Épilogue »" }).click();
   await expect(page.getByTestId("ordre-chapitre").first()).toContainText("Épilogue");
   await page.getByRole("button", { name: "Enregistrer l'ordre" }).click();
-  await expect(page.locator(".swal2-popup")).toContainText("Ordre enregistré");
+  await expect(page.locator(".alerte:visible")).toContainText("Ordre enregistré");
   expect((await apiGet(`/bibliotheque/livres/contents/read/${livreId}`)).contents[0].chapitre).toBe("Épilogue");
   // Rechargée, la page garde l'ordre
   await page.reload();
@@ -169,7 +169,7 @@ test("le co-auteur voit ses droits sur la page et peut se retirer", async ({ pag
   // L'auteur seul ajoute des co-auteurs
   await expect(section.getByRole("button", { name: "Ajouter" })).toHaveCount(0);
   await section.getByRole("button", { name: "Ne plus être co-auteur" }).click();
-  await page.locator(".swal2-confirm").click();
+  await page.locator(".alerte:visible .alerte-confirm").click();
   await expect.poll(async () => (await apiGet(`/bibliotheque/coauteurs/livre/${livreId}`)).length).toBe(0);
 });
 

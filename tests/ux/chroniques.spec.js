@@ -80,7 +80,7 @@ test("un modérateur RP inscrit, modifie puis retire un fait marquant", async ({
   await expect(modifie).toBeVisible();
 
   await modifie.getByRole("button", { name: "Retirer" }).click();
-  await page.locator(".swal2-confirm").click();
+  await page.locator(".alerte:visible .alerte-confirm").click();
   await readAlert(page);
   await expect(modifie).toHaveCount(0);
 });

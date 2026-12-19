@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import GrimoireHero from "@/components/layout/GrimoireHero";
@@ -214,7 +214,7 @@ export default function ActionsSecretesPage() {
             guerre_id: values.guerre_id ? Number(values.guerre_id) : null,
             reveal_at: values.reveal_at || null,
         });
-        await Swal.fire({
+        await alerte({
             icon: "success",
             title: `Pacte ${data.action.code} proposé`,
             text: `${data.action.pacte.partie.title} doit maintenant le signer. Son texte ne peut plus changer ; vous pouvez le retirer tant qu'il n'est pas signé.`,
@@ -223,11 +223,11 @@ export default function ActionsSecretesPage() {
     };
 
     const repondre = async (action, request, confirmation, succes) => {
-        const answer = await Swal.fire({ icon: "question", showCancelButton: true, cancelButtonText: "Annuler", ...confirmation });
+        const answer = await alerte({ icon: "question", showCancelButton: true, cancelButtonText: "Annuler", ...confirmation });
         if (!answer.isConfirmed) return;
         try {
             await request(answer.value?.trim?.() || null);
-            await Swal.fire({ icon: "success", title: succes });
+            await alerte({ icon: "success", title: succes });
             recharger();
         } catch (error) {
             alerteErreur("Action impossible", error);
@@ -265,7 +265,7 @@ export default function ActionsSecretesPage() {
             reveal_at: values.reveal_at || null,
             piege: values.piege === "oui",
         });
-        await Swal.fire({
+        await alerte({
             icon: "success",
             title: `Action ${data.action.code} scellée`,
             text: `Horodatée le ${new Date(data.action.created_at).toLocaleString("fr-FR")}. Elle ne peut plus être modifiée ni supprimée.`,
@@ -316,7 +316,7 @@ export default function ActionsSecretesPage() {
     );
 
     const lire = async (action) => {
-        const answer = await Swal.fire({
+        const answer = await alerte({
             icon: "warning",
             title: "Lecture tracée",
             text: `Votre lecture de ${action.code} sera enregistrée : son auteur la verra aussitôt, et tout le monde à sa révélation.`,
@@ -336,7 +336,7 @@ export default function ActionsSecretesPage() {
     const reveler = async (action, estAuteur) => {
         let motif = null;
         if (estAuteur) {
-            const answer = await Swal.fire({
+            const answer = await alerte({
                 icon: "warning",
                 title: `Révéler ${action.code} ?`,
                 text: "Son contenu, son auteur et les lectures tracées deviennent publics, définitivement.",
@@ -346,7 +346,7 @@ export default function ActionsSecretesPage() {
             });
             if (!answer.isConfirmed) return;
         } else {
-            const answer = await Swal.fire({
+            const answer = await alerte({
                 icon: "warning",
                 title: `Révéler ${action.code} en tant que modérateur RP`,
                 text: "Le motif sera publié avec l'action.",
@@ -362,7 +362,7 @@ export default function ActionsSecretesPage() {
         }
         try {
             const data = await revelerAction(action.id, motif);
-            await Swal.fire({ icon: "success", title: `${data.action.code} est révélée`, text: "Elle figure désormais en entier dans le registre public." });
+            await alerte({ icon: "success", title: `${data.action.code} est révélée`, text: "Elle figure désormais en entier dans le registre public." });
             setLuesParMoi((prev) => ({ ...prev, [action.id]: data.action }));
             recharger();
         } catch (error) {

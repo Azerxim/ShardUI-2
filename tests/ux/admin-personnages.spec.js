@@ -47,9 +47,9 @@ test("l'administrateur annonce un événement global, au nom de Tetrago", async 
   await choisir(dialog.locator('[data-champ="type"]'), "fete");
   await dialog.locator('input[name="date_debut"]').fill(dateHeure(dansTroisJours));
   await dialog.getByRole("button", { name: "Annoncer" }).click();
-  const succes = page.locator(".swal2-popup.swal2-icon-success");
+  const succes = page.locator(".alerte-success:visible");
   await expect(succes).toBeVisible();
-  await succes.locator(".swal2-confirm").click();
+  await succes.locator(".alerte-confirm").click();
   const carte = page.locator("article", { hasText: `Fête du serveur ${suffixe}` });
   await expect(carte).toContainText("Événement global");
   await expect(carte).toContainText("Tetrago");
@@ -65,13 +65,14 @@ test("l'administrateur inscrit n'importe quel personnage, un joueur seulement le
   await page.goto(`/calendrier?mois=${mois}`);
   await page.locator("article", { hasText: `Banquet ${suffixe}` }).getByRole("button", { name: /S'inscrire/ }).click();
   // Le personnage d'un autre joueur est proposé, avec son joueur
-  const choix = page.locator(".swal2-select");
-  await expect(choix.locator("option", { hasText: `Iseult ${suffixe}` })).toHaveText(new RegExp(`Iseult ${suffixe} \\(`));
-  await choisir(choix, { label: await choix.locator("option", { hasText: `Iseult ${suffixe}` }).innerText() });
-  await page.locator(".swal2-confirm").click();
-  const succes = page.locator(".swal2-popup.swal2-icon-success");
+  const choix = page.locator(".alerte:visible .alerte-select");
+  const radioIseult = choix.getByRole("radio", { name: new RegExp(`^Iseult ${suffixe} \\(`) });
+  await expect(radioIseult).toHaveCount(1);
+  await choisir(choix, { label: await radioIseult.getAttribute("aria-label") });
+  await page.locator(".alerte:visible .alerte-confirm").click();
+  const succes = page.locator(".alerte-success:visible");
   await expect(succes).toBeVisible();
-  await succes.locator(".swal2-confirm").click();
+  await succes.locator(".alerte-confirm").click();
   await expect(page.locator("article", { hasText: `Banquet ${suffixe}` })).toContainText(`Iseult ${suffixe}`);
 });
 

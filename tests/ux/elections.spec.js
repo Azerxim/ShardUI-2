@@ -171,11 +171,11 @@ test("chaque joueur présente son personnage, puis vote une fois par personnage"
   await voix.getByRole("combobox").selectOption({ label: `Aldric ${suffixe}` });
   await voix.getByRole("button", { name: "Voter" }).click();
   // SweetAlert réutilise la même fenêtre pour l'alerte de succès : on attend celle-ci plutôt que la fermeture
-  await expect(page.locator(".swal2-popup")).toContainText("Un vote ne se reprend pas");
-  await page.locator(".swal2-confirm").click();
-  const succes = page.locator(".swal2-popup.swal2-icon-success");
+  await expect(page.locator(".alerte:visible")).toContainText("Un vote ne se reprend pas");
+  await page.locator(".alerte:visible .alerte-confirm").click();
+  const succes = page.locator(".alerte-success:visible");
   await expect(succes).toContainText("vote est enregistré");
-  await succes.locator(".swal2-confirm").click();
+  await succes.locator(".alerte-confirm").click();
   await expect(page.locator("main.container")).toContainText(`Brune ${suffixe} a voté.`);
 
   // Une voix ne se donne qu'une fois, et les voix restent cachées jusqu'à la clôture
@@ -466,11 +466,11 @@ test.describe("égalités", () => {
     await signIn(context, fondateur);
     await page.goto(`/election/${id}`);
     await page.getByRole("button", { name: "Terminer" }).click();
-    await expect(page.locator(".swal2-popup")).toContainText("le dépouillement a lieu maintenant");
-    await page.locator(".swal2-confirm").click();
-    const succes = page.locator(".swal2-popup.swal2-icon-success");
+    await expect(page.locator(".alerte:visible")).toContainText("le dépouillement a lieu maintenant");
+    await page.locator(".alerte:visible .alerte-confirm").click();
+    const succes = page.locator(".alerte-success:visible");
     await expect(succes).toContainText("Le vote est terminé");
-    await succes.locator(".swal2-confirm").click();
+    await succes.locator(".alerte-confirm").click();
     await expect(page.getByRole("region", { name: "Résultat" })).toContainText(`Premier ${suffixe} est élu`);
     await expect(page.getByRole("button", { name: "Terminer" })).toHaveCount(0);
     expect((await lire(id, fondateur)).resultat).toBe("elu");
@@ -503,11 +503,11 @@ test.describe("égalités", () => {
     const voix = page.getByRole("listitem", { name: `Vote de Second ${suffixe}` });
     await voix.getByRole("combobox", { name: `Bulletin de Second ${suffixe}` }).selectOption({ label: "Vote blanc" });
     await voix.getByRole("button", { name: "Voter" }).click();
-    await expect(page.locator(".swal2-popup")).toContainText("vote blanc");
-    await page.locator(".swal2-confirm").click();
-    const succes = page.locator(".swal2-popup.swal2-icon-success");
+    await expect(page.locator(".alerte:visible")).toContainText("vote blanc");
+    await page.locator(".alerte:visible .alerte-confirm").click();
+    const succes = page.locator(".alerte-success:visible");
     await expect(succes).toContainText("Le vote est enregistré");
-    await succes.locator(".swal2-confirm").click();
+    await succes.locator(".alerte-confirm").click();
     await expect(page.getByRole("listitem").filter({ hasText: `Second ${suffixe} a voté` })).toBeVisible();
 
     // Les blancs restent secrets jusqu'au dépouillement
@@ -552,11 +552,11 @@ test.describe("égalités", () => {
     await page.goto(`/election/${id}`);
     const carte = page.getByRole("listitem", { name: `Second ${suffixe}`, exact: true });
     await carte.getByRole("button", { name: "Se désister" }).click();
-    await expect(page.locator(".swal2-popup")).toContainText("Un désistement ne se reprend pas");
-    await page.locator(".swal2-confirm").click();
-    const succes = page.locator(".swal2-popup.swal2-icon-success");
+    await expect(page.locator(".alerte:visible")).toContainText("Un désistement ne se reprend pas");
+    await page.locator(".alerte:visible .alerte-confirm").click();
+    const succes = page.locator(".alerte-success:visible");
     await expect(succes).toContainText("Le candidat s'est désisté");
-    await succes.locator(".swal2-confirm").click();
+    await succes.locator(".alerte-confirm").click();
     await expect(carte).toContainText("Désisté");
     await expect(carte.getByRole("button", { name: "Se désister" })).toHaveCount(0);
 

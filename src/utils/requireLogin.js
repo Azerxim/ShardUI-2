@@ -1,4 +1,4 @@
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 import { getSessionUser } from "@/services/session";
 
 // Lance l'action si l'utilisateur est connecté ; sinon explique pourquoi et propose connexion ou inscription.
@@ -8,7 +8,7 @@ export function requireLogin(action, actionLabel = "effectuer cette action") {
     action();
     return;
   }
-  Swal.fire({
+  alerte({
     icon: "info",
     title: "Connexion requise",
     text: `Connectez-vous pour ${actionLabel}. Pas encore de compte ? L'inscription ne prend que quelques secondes.`,

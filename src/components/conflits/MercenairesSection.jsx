@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import TitleH2 from '@/components/ui/TitleH2';
 import FormModal from '@/components/modals/FormModal';
@@ -90,7 +90,7 @@ export default function MercenairesSection({ civilisationId }) {
     const reload = () => setVersion((v) => v + 1);
     const submit = async (request) => {
         const result = await request();
-        Swal.fire({ icon: 'success', title: 'Succès', text: result?.text ?? "C'est fait." });
+        alerte({ icon: 'success', title: 'Succès', text: result?.text ?? "C'est fait." });
         reload();
     };
     const ouvrir = (modal, objet = null) => setCible((prev) => ({ modal, objet, n: (prev?.n ?? 0) + 1 }));

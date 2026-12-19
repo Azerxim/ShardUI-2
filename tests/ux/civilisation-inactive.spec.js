@@ -52,7 +52,7 @@ test("un modérateur RP rend la civilisation inactive", async ({ browser }) => {
   const { context, page } = await openAs(browser, moderateur);
   await page.goto(`/civilisation/${civilisation.id}`);
   await page.getByRole("button", { name: "Rendre inactive" }).click();
-  await page.locator(".swal2-confirm").click();
+  await page.locator(".alerte:visible .alerte-confirm").click();
   expect(await readAlert(page)).toMatch(/inactive/i);
   await expect(page.getByText("Civilisation inactive", { exact: false }).first()).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "ne sont visibles du public" })).toBeVisible();
@@ -98,7 +98,7 @@ test("la réactivation rend leur visibilité à la civilisation et à sa ville",
   const { context, page } = await openAs(browser, moderateur);
   await page.goto(`/civilisation/${civilisation.id}`);
   await page.getByRole("button", { name: "Réactiver" }).click();
-  await page.locator(".swal2-confirm").click();
+  await page.locator(".alerte:visible .alerte-confirm").click();
   expect(await readAlert(page)).toMatch(/active/i);
   await expect(page.getByText("Civilisation publique", { exact: false }).first()).toBeVisible();
   await context.close();

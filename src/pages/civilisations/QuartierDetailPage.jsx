@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
@@ -129,7 +129,7 @@ export default function QuartierDetailPage() {
 
     const openFrontieresEditor = () => {
         if (!dimension) {
-            Swal.fire({ icon: "error", title: "Carte indisponible", text: "La dimension de la ville de ce quartier est inconnue." });
+            alerte({ icon: "error", title: "Carte indisponible", text: "La dimension de la ville de ce quartier est inconnue." });
             return;
         }
         openMapEditor({ dimension, type: "quartier", id: quartier.id, x: quartier.x ?? ville.x, z: quartier.z ?? ville.z });

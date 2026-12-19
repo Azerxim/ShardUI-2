@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
 import { clearSession } from '@/services/session';
 import { useNavigate } from "react-router-dom"
-import Swal from "sweetalert2"
+import { alerte } from "@/utils/alerte"
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { getApiURL, getUserById } from "@/services/api"
 
@@ -39,7 +39,7 @@ export default function Profil({ User }) {
     }, [User?.id])
 
     const handleLogout = () => {
-        Swal.fire({
+        alerte({
             title: 'Déconnexion',
             text: "Êtes-vous sûr de vouloir vous déconnecter ?",
             icon: 'question',
@@ -52,7 +52,7 @@ export default function Profil({ User }) {
             if (result.isConfirmed) {
                 clearSession()
                 navigate('/login')
-                Swal.fire({
+                alerte({
                     icon: 'success',
                     title: 'Déconnecté',
                     text: 'Vous avez été déconnecté avec succès',
@@ -89,7 +89,7 @@ export default function Profil({ User }) {
                 setUserData(updatedUser)
                 setIsEditing(false)
 
-                Swal.fire({
+                alerte({
                     icon: 'success',
                     title: 'Profil mis à jour',
                     text: 'Vos informations ont été mises à jour avec succès',
@@ -101,7 +101,7 @@ export default function Profil({ User }) {
             }
         } catch (error) {
             console.error("Erreur:", error)
-            Swal.fire({
+            alerte({
                 icon: 'error',
                 title: 'Erreur',
                 text: 'Impossible de mettre à jour le profil',

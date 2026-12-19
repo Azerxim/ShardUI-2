@@ -1,4 +1,4 @@
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 // Texte lisible d'une erreur levée côté client : panne réseau, message brut « Erreur 500: … »
 // de services/api.js, ou message de l'API repris tel quel.
@@ -18,5 +18,5 @@ export function messageErreur(error) {
 
 // Alerte d'échec : le titre dit ce qui n'a pas pu se faire, le texte pourquoi et quoi faire.
 export function alerteErreur(titre, error) {
-  return Swal.fire({ icon: "error", title: titre, text: messageErreur(error) });
+  return alerte({ icon: "error", title: titre, text: messageErreur(error) });
 }

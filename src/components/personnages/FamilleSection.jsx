@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import TitleH2 from "@/components/ui/TitleH2";
 import FormModal from "@/components/modals/FormModal";
@@ -131,17 +131,17 @@ export default function FamilleSection({ personnage, canManage }) {
         const corps = { ...corpsLien(values.relation, personnage.id, Number(values.autre)), date_rp: values.date_rp || null };
         if (values.relation === "heritier" && values.rang) corps.rang = Number.parseInt(values.rang, 10);
         const data = await createLienParente(corps);
-        Swal.fire({ icon: "success", title: data.text });
+        alerte({ icon: "success", title: data.text });
         reload();
     };
 
     const rejoindre = async () => {
         const maisons = await getMaisons().catch(() => []);
         if (!maisons.length) {
-            Swal.fire({ icon: "info", title: "Aucune maison", text: "Fondez la première depuis la page des maisons." });
+            alerte({ icon: "info", title: "Aucune maison", text: "Fondez la première depuis la page des maisons." });
             return;
         }
-        const answer = await Swal.fire({
+        const answer = await alerte({
             icon: "question",
             title: `Faire entrer ${personnage.name} dans une maison`,
             input: "select",

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import { OAUTH_PROVIDERS } from "@/utils/oauthProviders";
 import { runAction } from "@/utils/conflits";
@@ -25,7 +25,7 @@ export default function LinkedAccounts() {
         try {
             window.location.assign(await startOAuth(provider, "link"));
         } catch (error) {
-            Swal.fire({ icon: "error", title: "Liaison impossible", text: error.message });
+            alerte({ icon: "error", title: "Liaison impossible", text: error.message });
         }
     };
 

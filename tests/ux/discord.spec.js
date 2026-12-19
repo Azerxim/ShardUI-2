@@ -92,9 +92,9 @@ test("délier Discord empêche de se connecter avec", async ({ browser }) => {
   await owner.page.goto("/profil");
   await main(owner.page).locator("li", { hasText: "Discord" }).getByRole("button", { name: "Délier" }).click();
   // Confirmation, puis alerte de succès (la première se ferme pendant que la seconde s'ouvre)
-  await owner.page.locator(".swal2-confirm", { hasText: "Délier" }).click();
-  await expect(owner.page.locator(".swal2-popup")).toContainText("a été délié");
-  await owner.page.locator(".swal2-confirm").click();
+  await owner.page.locator(".alerte:visible .alerte-confirm", { hasText: "Délier" }).click();
+  await expect(owner.page.locator(".alerte:visible")).toContainText("a été délié");
+  await owner.page.locator(".alerte:visible .alerte-confirm").click();
   await expect(main(owner.page).locator("li", { hasText: "Discord" }).getByRole("button", { name: "Lier mon compte Discord" })).toBeVisible();
   await owner.context.close();
 

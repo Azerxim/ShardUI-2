@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
@@ -211,7 +211,7 @@ export default function VilleDetailPage() {
 
     const openFrontieresEditor = () => {
         if (!dimension) {
-            Swal.fire({ icon: "error", title: "Carte indisponible", text: "La dimension de cette ville est inconnue." });
+            alerte({ icon: "error", title: "Carte indisponible", text: "La dimension de cette ville est inconnue." });
             return;
         }
         openMapEditor({ dimension, type: "ville", id: ville.id, x: ville.x, z: ville.z });

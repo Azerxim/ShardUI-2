@@ -22,8 +22,8 @@ const phraseRoles = (avant, apres) => Object.entries(ROLE_LIBELLES)
   .map(([role, libelle]) => (apres?.[role] ? `Vous êtes désormais ${libelle}.` : `Vous n'êtes plus ${libelle}.`))
   .join(" ");
 
-// Modale (DynamicModal, FormModal) ou alerte SweetAlert ouverte : le remontage attendra
-const saisieEnCours = () => Boolean(document.querySelector("dialog[open], .swal2-container"));
+// Fenêtre ouverte (formulaire, ou question de utils/alerte.jsx) : le remontage attendra
+const saisieEnCours = () => Boolean(document.querySelector("dialog[open]"));
 
 // { version : clé des routes (change quand la page doit être remontée), annonce : phrase à afficher ou null }
 export function useVersionRoles() {

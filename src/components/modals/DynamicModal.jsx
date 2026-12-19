@@ -4,7 +4,7 @@ import {
   dynamicLoadData,
   getApiURL
 } from "@/services/api";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 import { describeApiError } from "@/utils/apiError";
 import { useParams } from "react-router-dom";
 
@@ -103,7 +103,7 @@ export default function DynamicModal({
       }
       const data = await response.json();
       fermer();
-      Swal.fire({ icon: "success", title: "Succès", text: config.success[mode] });
+      alerte({ icon: "success", title: "Succès", text: config.success[mode] });
       onSubmit(data);
       // Ajout : formulaire vierge pour la prochaine ouverture.
       // Modification : valeurs enregistrées renvoyées par l'API.
@@ -143,7 +143,7 @@ export default function DynamicModal({
       }
       const data = await response.json();
       fermer();
-      Swal.fire({ icon: "success", title: "Succès", text: data.text ? data.text : config.success.delete });
+      alerte({ icon: "success", title: "Succès", text: data.text ? data.text : config.success.delete });
       onDelete();
     } catch (error) {
       setErreur(messageErreur(error));

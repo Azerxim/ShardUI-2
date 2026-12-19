@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
@@ -98,7 +98,7 @@ export default function AlliancePage() {
 
     const submitAndReload = async (request, successText) => {
         const result = await request();
-        Swal.fire({ icon: "success", title: "Succès", text: successText ?? result?.text ?? "C'est fait." });
+        alerte({ icon: "success", title: "Succès", text: successText ?? result?.text ?? "C'est fait." });
         reload();
     };
 

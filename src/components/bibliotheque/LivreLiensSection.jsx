@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import FormModal from '@/components/modals/FormModal';
 import { LIENS_LIVRES } from '@/config/livresLiens';
@@ -86,7 +86,7 @@ export default function LivreLiensSection({ ecrit, support = 'livre', auth, onLi
 
     const lier = async (values) => {
         const data = await conf.lier(ecrit.id, values.entity_type, Number(values.entity_id));
-        Swal.fire({ icon: 'success', title: 'Succès', text: data?.text ?? "C'est fait." });
+        alerte({ icon: 'success', title: 'Succès', text: data?.text ?? "C'est fait." });
         charger();
     };
 

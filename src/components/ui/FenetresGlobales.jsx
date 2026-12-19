@@ -11,20 +11,24 @@ const TYPES = {
     erreur: "fa-solid fa-xmark",
 };
 
+// Classes communes avec les questions de utils/alerte.jsx (lues par les tests)
+const ALERTE = { succes: "success", erreur: "error", info: "info" };
+
 export function Toasts({ brancher }) {
     const [messages, setMessages] = useState([]);
     useEffect(() => {
-        brancher((message) => setMessages((prev) => [...prev, message]));
+        // Un message à la fois (comme une alerte) ; null : tout retirer
+        brancher((message) => setMessages(message ? [message] : []));
     }, [brancher]);
     const retirer = (id) => setMessages((prev) => prev.filter((m) => m.id !== id));
     return messages.map((m) => (
-        <div key={m.id} className={`toast-message toast-${m.type}`} role={m.type === "erreur" ? "alert" : "status"}>
+        <div key={m.id} className={`toast-message toast-${m.type} alerte alerte-${ALERTE[m.type] ?? "info"}`} role={m.type === "erreur" ? "alert" : "status"}>
             <span className="toast-pastille" aria-hidden="true"><FontAwesomeIcon icon={TYPES[m.type] ?? TYPES.info} /></span>
             <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                 <strong className="break-words">{m.titre}</strong>
                 {m.texte ? <span className="text-sm opacity-80 break-words">{m.texte}</span> : null}
             </div>
-            <button type="button" className="btn btn-xs btn-circle btn-ghost text-inherit" aria-label="Fermer le message" onClick={() => retirer(m.id)}>
+            <button type="button" className="btn btn-xs btn-circle btn-ghost text-inherit alerte-confirm" aria-label="Fermer le message" onClick={() => retirer(m.id)}>
                 <FontAwesomeIcon icon="fa-solid fa-xmark" />
             </button>
             {m.duree ? <span className="toast-barre" style={{ animationDuration: `${m.duree}ms` }} onAnimationEnd={() => retirer(m.id)} /> : null}

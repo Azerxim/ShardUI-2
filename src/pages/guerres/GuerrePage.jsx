@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
@@ -260,7 +260,7 @@ export default function GuerrePage() {
 
     const submitAndReload = async (request) => {
         const result = await request();
-        Swal.fire({ icon: "success", title: "Succès", text: result?.text ?? "C'est fait." });
+        alerte({ icon: "success", title: "Succès", text: result?.text ?? "C'est fait." });
         reload();
     };
 
@@ -268,7 +268,7 @@ export default function GuerrePage() {
         const zone = zones.find((item) => item.dimension_id === dimension.id);
         const { x, z } = zone ? zoneCenter(zone) : { x: 0, z: 0 };
         if (!openMapEditor({ dimension, type: "guerre", id, x, z })) {
-            Swal.fire({ icon: "warning", title: "Fenêtre bloquée", text: "Autorisez les fenêtres surgissantes pour ouvrir l'éditeur de carte." });
+            alerte({ icon: "warning", title: "Fenêtre bloquée", text: "Autorisez les fenêtres surgissantes pour ouvrir l'éditeur de carte." });
         }
     };
 
@@ -283,7 +283,7 @@ export default function GuerrePage() {
             function: () => {
                 if (dimensions.length === 1) openZonesEditor(dimensions[0]);
                 else if (dimensions.length > 1) showModalID(MODAL_IDS.zones);
-                else Swal.fire({ icon: "info", title: "Carte indisponible", text: "Aucune dimension n'est encore configurée." });
+                else alerte({ icon: "info", title: "Carte indisponible", text: "Aucune dimension n'est encore configurée." });
             },
         },
     ];

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import TitleH1 from "@/components/ui/TitleH1";
@@ -592,7 +592,7 @@ export default function AdminMondePage() {
     };
 
     const supprimer = async (releve) => {
-        const confirm = await Swal.fire({
+        const confirm = await alerte({
             icon: "warning",
             title: "Supprimer ce relevé ?",
             text: `Le relevé du ${date(releve.releve_at || releve.created_at)} et son détail seront supprimés.`,
@@ -622,7 +622,7 @@ export default function AdminMondePage() {
             const resultat = await resoudreMondePseudos(resume?.releve?.id);
             const data = await getMondeResume(releveId);
             setResume(data);
-            Swal.fire({
+            alerte({
                 icon: resultat.trouves ? "success" : "info",
                 title: "Pseudos Minecraft",
                 text: resultat.trouves

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import DynamicNavbar from "@/components/layout/DynamicNavbar";
@@ -102,7 +102,7 @@ export default function AlliancesPage() {
 
     const openCreate = () => requireLogin(() => {
         if (managed.length === 0) {
-            Swal.fire({
+            alerte({
                 icon: "info",
                 title: "Une civilisation est nécessaire",
                 text: "Une alliance se fonde au nom d'une civilisation : il faut en être fondateur ou admin. Rejoignez ou fondez d'abord une civilisation.",
@@ -114,7 +114,7 @@ export default function AlliancesPage() {
 
     const createAlliance = async (values) => {
         const data = await apiRequest("POST", "/alliances/create", allianceBody(values));
-        await Swal.fire({ icon: "success", title: "Alliance fondée", text: `${data.alliance.title} est née. Invitez maintenant d'autres civilisations.` });
+        await alerte({ icon: "success", title: "Alliance fondée", text: `${data.alliance.title} est née. Invitez maintenant d'autres civilisations.` });
         navigate(`/alliance/${data.alliance.id}`);
     };
 

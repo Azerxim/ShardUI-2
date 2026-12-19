@@ -111,7 +111,7 @@ test("le profil liste ses civilisations, religions et commerces", async () => {
 
 test("la déconnexion ferme complètement la session", async () => {
   await main().getByRole("button", { name: "Déconnexion" }).click();
-  await page.locator(".swal2-confirm").click();
+  await page.locator(".alerte:visible .alerte-confirm").click();
   await page.waitForURL("**/login");
   const session = await page.evaluate(() => ({ user: localStorage.getItem("user"), token: localStorage.getItem("token") }));
   expect(session).toEqual({ user: null, token: null });

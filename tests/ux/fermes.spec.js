@@ -66,8 +66,8 @@ test("le modérateur demande une mise en conformité, puis valide la ferme corri
   await page.goto("/fermes");
   const file = main(page).locator("#a-examiner article", { hasText: `Moulin ${suffixe}` });
   await file.getByRole("button", { name: "Mise en conformité" }).click();
-  await page.locator(".swal2-textarea").fill("Habillez-la dans un vrai moulin");
-  await page.locator(".swal2-confirm").click();
+  await page.locator(".alerte:visible .alerte-textarea").fill("Habillez-la dans un vrai moulin");
+  await page.locator(".alerte:visible .alerte-confirm").click();
   await readAlert(page);
 
   // Le fermier corrige : la ferme repasse en attente
@@ -78,7 +78,7 @@ test("le modérateur demande une mise en conformité, puis valide la ferme corri
 
   await page.reload();
   await main(page).locator("#a-examiner article", { hasText: `Moulin ${suffixe}` }).getByRole("button", { name: "Valider" }).click();
-  await page.locator(".swal2-confirm").click();
+  await page.locator(".alerte:visible .alerte-confirm").click();
   await readAlert(page);
   expect((await apiGetAuth("/fermes/mine", fermier.token))[0].status).toBe("validee");
 });

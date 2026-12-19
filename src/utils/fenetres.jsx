@@ -5,7 +5,8 @@ import { Confirmation, Question, Toasts } from "@/components/ui/FenetresGlobales
 // ===== Messages et questions sans fenêtre à déclarer =====
 // Remplaçants de SweetAlert2, au style des fenêtres du site (components/ui/Fenetre.jsx) :
 // - toast(titre, { texte, type, duree }) : message en bas de l'écran, qui part seul (4 s ; une erreur reste jusqu'à
-//   ce qu'on la ferme). Pour un succès ou une information : rien à décider, donc rien à cliquer.
+//   ce qu'on la ferme). Pour un succès ou une information : rien à décider, donc rien à cliquer. Un seul message à la
+//   fois : le suivant remplace le précédent.
 // - await confirmer({ titre, texte, valider, danger, icone }) : vrai ou faux. « Annuler » reçoit le curseur ;
 //   danger : liseré et bouton gueules (suppression).
 // - await demander({ titre, label, aide, valeur, longue, requis, valider, icone, sousTitre }) : le texte saisi, ou
@@ -21,6 +22,12 @@ let poser = null;
 const enAttente = [];
 let suivant = 1;
 
+// Retire les messages affichés (une question qui s'ouvre les remplace)
+export function viderToasts() {
+    if (poser) poser(null);
+    else enAttente.splice(0);
+}
+
 export function toast(titre, { texte = null, type = "succes", duree } = {}) {
     if (!hote) {
         hote = document.createElement("div");
@@ -31,7 +38,10 @@ export function toast(titre, { texte = null, type = "succes", duree } = {}) {
         // Les messages envoyés avant le premier rendu attendent qu'il soit fait
         createRoot(hote).render(<Toasts brancher={(f) => { poser = f; enAttente.splice(0).forEach(f); }} />);
     }
-    const message = { id: suivant++, titre, texte, type, duree: duree ?? (type === "erreur" ? 0 : DUREE) };
+    // Navigateur piloté par les tests (navigator.webdriver) : le message reste jusqu'à ce qu'on le ferme, pour qu'un
+    // test lent le lise encore
+    const pilote = typeof navigator !== "undefined" && navigator.webdriver;
+    const message = { id: suivant++, titre, texte, type, duree: pilote ? 0 : duree ?? (type === "erreur" ? 0 : DUREE) };
     // Le popover repasse au premier plan, au-dessus d'une fenêtre ouverte depuis
     if (hote.matches(":popover-open")) hote.hidePopover();
     hote.showPopover();

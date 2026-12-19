@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import TitleH2 from '@/components/ui/TitleH2';
 import EtatVide from '@/components/ui/EtatVide';
@@ -55,7 +55,7 @@ export default function ZonesCommercialesSection({ ville, dimension, auth, magas
 
     const ouvrirEditeur = () => {
         if (!dimension) {
-            Swal.fire({ icon: 'error', title: 'Carte indisponible', text: 'La dimension de cette ville est inconnue.' });
+            alerte({ icon: 'error', title: 'Carte indisponible', text: 'La dimension de cette ville est inconnue.' });
             return;
         }
         openMapEditor({ dimension, type: 'commerciale', id: ville.id, x: ville.x, z: ville.z });
@@ -65,7 +65,7 @@ export default function ZonesCommercialesSection({ ville, dimension, auth, magas
 
     const enregistrerJours = async (values) => {
         const data = await setJoursMarche(editionJours.zone.id, values.jours || [], values.horaires);
-        Swal.fire({ icon: 'success', title: 'Succès', text: data?.text ?? "C'est fait." });
+        alerte({ icon: 'success', title: 'Succès', text: data?.text ?? "C'est fait." });
         chargerMarches();
     };
 
@@ -74,7 +74,7 @@ export default function ZonesCommercialesSection({ ville, dimension, auth, magas
         const data = editionFoire.foire
             ? await updateFoire(editionFoire.foire.id, corps)
             : await createFoire({ ...corps, ville_id: ville.id });
-        Swal.fire({ icon: 'success', title: 'Succès', text: data?.text ?? "C'est fait." });
+        alerte({ icon: 'success', title: 'Succès', text: data?.text ?? "C'est fait." });
         chargerMarches();
     };
 

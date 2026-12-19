@@ -99,11 +99,11 @@ test("le loueur rompt le contrat depuis sa fiche : la compagnie redevient dispon
   await expect(carte).toContainText(`Guerre des lames ${suffixe}`);
   await carte.getByRole("button", { name: "Rompre le contrat" }).click();
   // SweetAlert réutilise la même fenêtre pour l'alerte de succès : on attend celle-ci plutôt que la fermeture
-  await expect(page.locator(".swal2-popup")).toContainText("Rompre le contrat ?");
-  await page.locator(".swal2-confirm").click();
-  const succes = page.locator(".swal2-popup.swal2-icon-success");
+  await expect(page.locator(".alerte:visible")).toContainText("Rompre le contrat ?");
+  await page.locator(".alerte:visible .alerte-confirm").click();
+  const succes = page.locator(".alerte-success:visible");
   await expect(succes).toContainText("Le contrat est rompu");
-  await succes.locator(".swal2-confirm").click();
+  await succes.locator(".alerte-confirm").click();
   await expect(carte).toContainText("À louer");
   const troupes = (await authGet(`/guerres/${guerreId}/troupes`, defenseur)).troupes.defenseur;
   expect(troupes.map((t) => t.status)).toEqual(["demobilisee"]);

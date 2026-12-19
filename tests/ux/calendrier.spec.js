@@ -84,9 +84,9 @@ test("un joueur s'inscrit sous les traits de son personnage", async ({ page, con
   await page.goto(`/calendrier?mois=${mois}`);
   const carte = main(page).locator("article", { hasText: titre });
   await carte.getByRole("button", { name: "S'inscrire" }).click();
-  await page.locator(".swal2-select").selectOption({ label: `Dame Iseult ${suffixe}` });
-  await page.locator(".swal2-confirm").click();
-  await page.locator(".swal2-popup", { hasText: "Vous êtes inscrit" }).waitFor();
+  await choisir(page.locator(".alerte:visible .alerte-select"), { label: `Dame Iseult ${suffixe}` });
+  await page.locator(".alerte:visible .alerte-confirm").click();
+  await page.locator(".alerte:visible", { hasText: "Vous êtes inscrit" }).waitFor();
   await readAlert(page);
   await expect(carte).toContainText("Inscrit");
   await expect(carte).toContainText(`Sous les traits de Dame Iseult ${suffixe}`);
@@ -102,9 +102,9 @@ test("l'annulation est annoncée, retire l'événement Discord et ferme les insc
   await page.goto(`/calendrier?mois=${mois}`);
   const carte = main(page).locator("article", { hasText: titre });
   await carte.getByRole("button", { name: "Annuler" }).click();
-  await page.locator(".swal2-input").fill("Le prétendant a disparu");
-  await page.locator(".swal2-confirm").click();
-  await page.locator(".swal2-popup", { hasText: "L'événement est annulé" }).waitFor();
+  await page.locator(".alerte:visible .alerte-input").fill("Le prétendant a disparu");
+  await page.locator(".alerte:visible .alerte-confirm").click();
+  await page.locator(".alerte:visible", { hasText: "L'événement est annulé" }).waitFor();
   await readAlert(page);
   await expect(carte).toContainText("Annulé");
   await expect(carte).toContainText("Motif de l'annulation : Le prétendant a disparu");

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
@@ -199,7 +199,7 @@ export default function CivilisationPage() {
     };
 
     const handleMemberDelete = async (member) => {
-        const result = await Swal.fire({
+        const result = await alerte({
             icon: "warning",
             title: "Êtes-vous sûr ?",
             text: "Ce membre sera retiré de la civilisation.",
@@ -212,7 +212,7 @@ export default function CivilisationPage() {
         try {
             await deleteMemberCivilisation(id, member.user_id);
             updateMembers(members.filter((m) => m.user_id !== member.user_id));
-            Swal.fire({ icon: "success", title: "Succès", text: "Membre retiré de la civilisation avec succès." });
+            alerte({ icon: "success", title: "Succès", text: "Membre retiré de la civilisation avec succès." });
         } catch (error) {
             console.error("Erreur lors de la suppression du membre:", error);
             alerteErreur("Retrait du membre impossible", error);
@@ -224,7 +224,7 @@ export default function CivilisationPage() {
         const ville = villes.find((v) => v.is_capital) || villes[0];
         const dimension = dimensions?.find((dim) => dim.id === ville?.dimension_id) || dimensions?.[0];
         if (!dimension) {
-            Swal.fire({ icon: "info", title: "Carte indisponible", text: "Aucune dimension n'est encore configurée : la carte ne peut pas s'ouvrir. Prévenez un administrateur." });
+            alerte({ icon: "info", title: "Carte indisponible", text: "Aucune dimension n'est encore configurée : la carte ne peut pas s'ouvrir. Prévenez un administrateur." });
             return;
         }
         openMapEditor({ dimension, type: "civilisation", id: civilisation.id, x: ville?.x, z: ville?.z });
@@ -234,7 +234,7 @@ export default function CivilisationPage() {
     const moderateur = isModerateur(getSessionUser());
     const changerInactivite = async () => {
         const inactive = !civilisation.is_inactive;
-        const confirmation = await Swal.fire({
+        const confirmation = await alerte({
             icon: inactive ? "warning" : "question",
             title: inactive ? `Rendre ${civilisation.title} inactive ?` : `Réactiver ${civilisation.title} ?`,
             text: inactive
@@ -251,7 +251,7 @@ export default function CivilisationPage() {
             const data = await getCivilisationById(civilisation.id);
             setCivilisation(data.civilisation ?? result.civilisation);
             setVilles(data.villes ?? []);
-            Swal.fire({ icon: "success", title: inactive ? "Civilisation inactive" : "Civilisation réactivée", text: result.text });
+            alerte({ icon: "success", title: inactive ? "Civilisation inactive" : "Civilisation réactivée", text: result.text });
         } catch (error) {
             alerteErreur(error);
         }

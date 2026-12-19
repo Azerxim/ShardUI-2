@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import Navbar from '@/components/layout/Navbar';
 import Skeleton from '@/components/ui/Skeleton';
@@ -388,9 +388,9 @@ export default function LivreDetailPage() {
             const data = await reordonnerChapitres(livre.id, ordre.map((chapitre) => chapitre.id));
             setChapitres(Array.isArray(data?.contents) ? data.contents : ordre);
             setOrdre(null);
-            Swal.fire({ icon: 'success', title: 'Ordre enregistré', text: data?.text ?? "L'ordre des chapitres est enregistré", timer: 2000, showConfirmButton: false });
+            alerte({ icon: 'success', title: 'Ordre enregistré', text: data?.text ?? "L'ordre des chapitres est enregistré", timer: 2000, showConfirmButton: false });
         } catch (error) {
-            Swal.fire({ icon: 'error', title: 'Enregistrement impossible', text: error.message });
+            alerte({ icon: 'error', title: 'Enregistrement impossible', text: error.message });
         } finally {
             setEnregistrement(false);
         }

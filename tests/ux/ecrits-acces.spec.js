@@ -139,8 +139,8 @@ test("citer un chapitre dans les chroniques, et le retrouver des deux côtés", 
   await dialog.locator('input[name="date_rp"]').fill("0003-04-12");
   await dialog.locator('textarea[name="extrait"]').fill("Le gué tint bon.");
   await dialog.getByRole("button", { name: "Citer", exact: true }).click();
-  await expect(page.locator(".swal2-popup")).toContainText("Cité dans les chroniques");
-  await page.locator(".swal2-confirm").click();
+  await expect(page.locator(".alerte:visible")).toContainText("Cité dans les chroniques");
+  await page.locator(".alerte:visible .alerte-confirm").click();
 
   await page.reload();
   const mention = page.getByTestId("mentions-chroniques");

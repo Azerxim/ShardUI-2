@@ -15,13 +15,14 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 // taille : « petite » (confirmation), « normale » (formulaire), « large » (chaînes, cartes).
 // onSubmit : le corps et le pied forment alors un formulaire (le bouton type="submit" du pied l'envoie).
 // erreur : texte affiché en haut du corps ; la fenêtre reste ouverte.
+// classe : classes ajoutées à la boîte (ex. « alerte » pour utils/alerte.jsx).
 // fondFerme : un clic à côté ferme la fenêtre (faux par défaut pour un formulaire, qu'on ne perd pas d'un clic).
 
 const TAILLES = { petite: "max-w-md", normale: "", large: "sm:max-w-2xl" };
 
 export default function Fenetre({
     id, ouverte, onFermer, titre, sousTitre = null, icone = null, ton = "normal", taille = "normale",
-    erreur = null, onSubmit = null, pied = null, fondFerme, children,
+    erreur = null, onSubmit = null, pied = null, fondFerme, classe = "", children,
 }) {
     const ref = useRef(null);
     const pilotee = ouverte !== undefined;
@@ -51,7 +52,7 @@ export default function Fenetre({
             onClose={pilotee ? undefined : onFermer}
             onCancel={pilotee ? (event) => { event.preventDefault(); fermer(); } : undefined}
         >
-            <div className={`modal-box fenetre fenetre-${ton} ${TAILLES[taille] ?? ""}`}>
+            <div className={`modal-box fenetre fenetre-${ton} ${TAILLES[taille] ?? ""} ${classe}`}>
                 <div className="fenetre-tete">
                     {icone ? (
                         <span className="fenetre-pastille" aria-hidden="true"><FontAwesomeIcon icon={icone} /></span>

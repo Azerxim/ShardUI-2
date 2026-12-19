@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import TitleH1 from "@/components/ui/TitleH1";
@@ -70,7 +70,7 @@ export default function AdminPersonnagesPage() {
         const data = item
             ? await apiRequest("PUT", `/personnages/referentiel/${kind.key}/${item.id}`, values)
             : await apiRequest("POST", `/personnages/referentiel/${kind.key}`, values);
-        Swal.fire({ icon: "success", title: "Succès", text: data?.text ?? "C'est fait." });
+        alerte({ icon: "success", title: "Succès", text: data?.text ?? "C'est fait." });
         reload();
     };
 

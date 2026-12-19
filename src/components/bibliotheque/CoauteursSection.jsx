@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import FormModal from '@/components/modals/FormModal';
 import { ajouterCoauteur, getCoauteurs, retirerCoauteur } from '@/services/api';
@@ -39,7 +39,7 @@ export default function CoauteursSection({ ecrit, support = 'livre', gestion = f
 
     const ajouter = async (values) => {
         const data = await ajouterCoauteur(support, ecrit.id, values.username.trim());
-        Swal.fire({ icon: 'success', title: 'Co-auteur ajouté', text: data?.text ?? "C'est fait." });
+        alerte({ icon: 'success', title: 'Co-auteur ajouté', text: data?.text ?? "C'est fait." });
         charger();
     };
 

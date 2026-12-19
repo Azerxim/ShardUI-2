@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
@@ -100,7 +100,7 @@ export default function PersonnagePage() {
 
     const saveEdit = async (values) => {
         const { data, avertissement } = await enregistrerPersonnage(values, personnage);
-        Swal.fire({ icon: avertissement ? "warning" : "success", title: avertissement ? "Fichier refusé" : "Succès", text: avertissement ?? data?.text ?? "Le personnage a été mis à jour" });
+        alerte({ icon: avertissement ? "warning" : "success", title: avertissement ? "Fichier refusé" : "Succès", text: avertissement ?? data?.text ?? "Le personnage a été mis à jour" });
         reload();
     };
 

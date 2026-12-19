@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
@@ -70,10 +70,10 @@ export default function MaisonPage() {
 
     const faireEntrer = async () => {
         if (aFaireEntrer.length === 0) {
-            Swal.fire({ icon: "info", title: "Aucun personnage à faire entrer", text: "Tous vos personnages sont déjà membres de la maison, ou vous n'en avez pas encore." });
+            alerte({ icon: "info", title: "Aucun personnage à faire entrer", text: "Tous vos personnages sont déjà membres de la maison, ou vous n'en avez pas encore." });
             return;
         }
-        const answer = await Swal.fire({
+        const answer = await alerte({
             icon: "question",
             title: `Entrer dans la maison ${maison.title}`,
             text: "Un personnage déjà membre d'une autre maison la quitte.",
@@ -97,7 +97,7 @@ export default function MaisonPage() {
 
     const enregistrer = async (values) => {
         const data = await updateMaison(maison.id, maisonCorps(values));
-        Swal.fire({ icon: "success", title: data.text });
+        alerte({ icon: "success", title: data.text });
         reload();
     };
 

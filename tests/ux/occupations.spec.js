@@ -82,7 +82,7 @@ test("l'attaquant conteste la reprise", async ({ page, context }) => {
   await page.goto(`/guerre/${guerreId}#occupations`);
   await section(page).getByText("Occupations terminées (1)").click();
   await section(page).getByRole("button", { name: "Contester la reprise" }).click();
-  await page.locator(".swal2-textarea").fill("Nos troupes tenaient toujours l'immeuble.");
+  await page.locator(".alerte:visible .alerte-textarea").fill("Nos troupes tenaient toujours l'immeuble.");
   await readAlert(page);
   await expect(section(page).locator("li[data-occupation]").first()).toContainText("Reprise contestée");
 });

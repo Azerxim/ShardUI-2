@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import TitleH2 from '@/components/ui/TitleH2';
 import EtatVide from '@/components/ui/EtatVide';
@@ -28,7 +28,7 @@ export default function DestructiblesSection({ ville, dimension, auth }) {
 
     const ouvrirEditeur = () => {
         if (!dimension) {
-            Swal.fire({ icon: 'error', title: 'Carte indisponible', text: 'La dimension de cette ville est inconnue.' });
+            alerte({ icon: 'error', title: 'Carte indisponible', text: 'La dimension de cette ville est inconnue.' });
             return;
         }
         openMapEditor({ dimension, type: 'destructible', id: ville.id, x: ville.x, z: ville.z });

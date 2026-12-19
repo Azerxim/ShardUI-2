@@ -35,7 +35,7 @@ test("une erreur reste dans la fenêtre, avec ce qui a été saisi", async ({ pa
   // Une forteresse par ville : l'API refuse, la fenêtre reste ouverte et le dit
   await expect(fenetre.getByRole("alert")).toContainText("un seul par ville");
   await expect(fenetre.getByLabel("Nom du bâtiment")).toHaveValue("Second fort");
-  await expect(page.locator(".swal2-popup")).toHaveCount(0);
+  await expect(page.locator(".alerte:visible")).toHaveCount(0);
 
   // Fermée puis rouverte : elle repart vierge, sans l'erreur
   await fenetre.getByRole("button", { name: "Annuler" }).click();
@@ -113,6 +113,6 @@ test("la confirmation s'ouvre par-dessus la fenêtre, qui reste ouverte si l'on 
   // Confirmé : le transfert se fait et la fenêtre se ferme
   await fenetre.getByRole("button", { name: "Transférer", exact: true }).click();
   await page.locator("dialog[open]", { hasText: "Transférer la civilisation ?" }).getByRole("button", { name: "Transférer" }).click();
-  await expect(page.locator(".swal2-popup")).toContainText(`${nomHeritier} est maintenant fondateur`);
+  await expect(page.locator(".alerte:visible")).toContainText(`${nomHeritier} est maintenant fondateur`);
   await expect(fenetre).not.toBeVisible();
 });

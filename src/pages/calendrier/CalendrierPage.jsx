@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import GrimoireHero from "@/components/layout/GrimoireHero";
@@ -316,7 +316,7 @@ export default function CalendrierPage() {
             data = await createEvenement({ ...corps, organisateur_type, organisateur_id: organisateur_id ? Number(organisateur_id) : null });
         }
         const moisEvenement = isoMois(new Date(data.evenement.date_debut));
-        await Swal.fire({ icon: "success", title: data.text, text: "Il est annoncé sur Discord, où il apparaît aussi parmi les événements du serveur." });
+        await alerte({ icon: "success", title: data.text, text: "Il est annoncé sur Discord, où il apparaît aussi parmi les événements du serveur." });
         if (moisEvenement !== mois) setSearchParams({ mois: moisEvenement });
         else reload();
     };
@@ -328,7 +328,7 @@ export default function CalendrierPage() {
         }
         let personnageId = null;
         if (personnages.length > 0) {
-            const answer = await Swal.fire({
+            const answer = await alerte({
                 icon: "question",
                 title: `S'inscrire à « ${evenement.title} »`,
                 text: "Sous quels traits y participez-vous ?",
@@ -352,7 +352,7 @@ export default function CalendrierPage() {
     };
 
     const annuler = async (evenement) => {
-        const answer = await Swal.fire({
+        const answer = await alerte({
             icon: "warning",
             title: `Annuler « ${evenement.title} » ?`,
             text: "L'annulation est annoncée sur Discord et l'événement y est retiré. Les inscrits le verront annulé ici.",

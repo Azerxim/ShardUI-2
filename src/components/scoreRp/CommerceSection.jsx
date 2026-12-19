@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import TitleH2 from "@/components/ui/TitleH2";
 import EtatVide from "@/components/ui/EtatVide";
@@ -274,7 +274,7 @@ export default function CommerceSection({ civilisationId }) {
     const ouvrir = (mode, cession = null) => setModale({ mode, cession, cle: Date.now() });
 
     const renoncer = async (cession) => {
-        const reponse = await Swal.fire({
+        const reponse = await alerte({
             icon: "warning",
             title: "Renoncer à cette cession ?",
             text: "Ce que vous y aviez branché s'arrête aussitôt, et les places ou bonus reviennent à la civilisation qui les a cédés. Elle en est prévenue.",

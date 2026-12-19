@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 import { getUserById, getUsers, transferFounderCivilisation, transferFounderReligion, transferFounderCommerce } from "@/services/api";
 import { messageErreur } from "@/utils/alerteErreur";
 import { confirmer } from "@/utils/fenetres";
@@ -70,7 +70,7 @@ export default function TransferFounderModal({ id, entity = "civilisation", enti
     try {
       const data = await transfer(entityId, target.id, formerRole);
       close();
-      Swal.fire({ icon: "success", title: "Succès", text: `${nameOf(target)} est maintenant fondateur ${of}.` });
+      alerte({ icon: "success", title: "Succès", text: `${nameOf(target)} est maintenant fondateur ${of}.` });
       onTransfer(data.members || []);
     } catch (error) {
       setErreur(`Transfert impossible : ${messageErreur(error)}`);

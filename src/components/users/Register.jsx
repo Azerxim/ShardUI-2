@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import Swal from "sweetalert2"
+import { alerte } from "@/utils/alerte"
 import { getApiURL } from "@/services/api"
 import { getUserToken } from "@/utils/getAuthToken"
 
@@ -31,7 +31,7 @@ export default function Register() {
     const [submitting, setSubmitting] = useState(false)
 
     const update = (name) => (value) => setForm((prev) => ({ ...prev, [name]: value }))
-    const fail = (text) => Swal.fire({ icon: "error", title: "Inscription impossible", text })
+    const fail = (text) => alerte({ icon: "error", title: "Inscription impossible", text })
 
     async function handleRegister(e) {
         e.preventDefault()
@@ -67,7 +67,7 @@ export default function Register() {
             try {
                 token = await getUserToken(data.username, password)
             } catch {
-                await Swal.fire({ icon: "info", title: "Compte créé", text: "Votre compte est prêt : connectez-vous pour commencer." })
+                await alerte({ icon: "info", title: "Compte créé", text: "Votre compte est prêt : connectez-vous pour commencer." })
                 navigate("/login")
                 return
             }

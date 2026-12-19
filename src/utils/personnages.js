@@ -92,7 +92,7 @@ export function groupesPersonnages(fiches, user) {
 export const optionsPersonnages = (fiches, user, valeur = (fiche) => fiche.personnage.id) => groupesPersonnages(fiches, user)
     .flatMap((groupe) => groupe.fiches.map((fiche) => ({ value: valeur(fiche), label: libellePersonnage(fiche, user), groupe: groupe.label })));
 
-// inputOptions d'une alerte SweetAlert2, un <optgroup> par groupe (Map imbriquées : l'ordre des identifiants est gardé) ;
+// inputOptions d'une question (utils/alerte.jsx), un groupe par Map imbriquée (Map imbriquées : l'ordre des identifiants est gardé) ;
 // avant : choix placés en tête, hors groupe ([[valeur, libellé]])
 export const inputOptionsPersonnages = (fiches, user, avant = []) => new Map([
     ...avant,

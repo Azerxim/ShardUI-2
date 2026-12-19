@@ -108,9 +108,9 @@ test("une maison fondée dessine l'arbre de sa lignée", async ({ page, context 
 
   // Le prince entre dans la maison : il apparaît sous ses parents, la reine à côté du roi, en alliée
   await main(page).getByRole("button", { name: "Faire entrer" }).click();
-  await page.locator(".swal2-select").selectOption({ label: nom("Edmond") });
-  await page.locator(".swal2-confirm").click();
-  await page.locator(".swal2-popup", { hasText: "entre dans la maison" }).waitFor();
+  await choisir(page.locator(".alerte:visible .alerte-select"), { label: nom("Edmond") });
+  await page.locator(".alerte:visible .alerte-confirm").click();
+  await page.locator(".alerte:visible", { hasText: "entre dans la maison" }).waitFor();
   await readAlert(page);
   const arbre = main(page).getByRole("list", { name: "Arbre de la maison" });
   const branche = arbre.locator(":scope > li").filter({ hasText: nom("Aldric") });

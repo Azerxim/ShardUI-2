@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import { OAUTH_PROVIDERS } from "@/utils/oauthProviders";
 import { getOAuthProviders, startOAuth } from "@/services/api";
@@ -24,7 +24,7 @@ export default function ExternalLoginButtons({ compact = false }) {
             window.location.assign(await startOAuth(provider, "login"));
         } catch (error) {
             setPending(null);
-            Swal.fire({ icon: "error", title: "Connexion impossible", text: error.message });
+            alerte({ icon: "error", title: "Connexion impossible", text: error.message });
         }
     };
 

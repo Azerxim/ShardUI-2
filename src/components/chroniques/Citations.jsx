@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import FormModal from '@/components/modals/FormModal';
 import { citerDansLesChroniques, getChroniques } from '@/services/api';
@@ -96,7 +96,7 @@ export function CitationModal({ cible, onCite = () => { } }) {
         if (values.fait === 'nouveau') corps.fait = { title: values.title, date_rp: values.date_rp, description: values.description || null };
         else corps.fait_id = Number(values.fait_id);
         const data = await citerDansLesChroniques(corps);
-        Swal.fire({ icon: 'success', title: 'Cité dans les chroniques', text: data?.text ?? "C'est fait." });
+        alerte({ icon: 'success', title: 'Cité dans les chroniques', text: data?.text ?? "C'est fait." });
         onCite(data?.citation);
     };
 

@@ -69,8 +69,8 @@ test("un modérateur RP retient le monument en corrigeant ses points", async ({ 
   const fenetre = page.locator("dialog[open]");
   await fenetre.locator("input[name='UC']").fill("40");
   await fenetre.getByRole("button", { name: "Retenir" }).click();
-  await expect(page.locator(".swal2-popup")).toContainText("Décision enregistrée");
-  await page.locator(".swal2-confirm").click();
+  await expect(page.locator(".alerte:visible")).toContainText("Décision enregistrée");
+  await page.locator(".alerte:visible .alerte-confirm").click();
   await expect(page.locator("#monuments li").filter({ hasText: nomMonument })).toHaveCount(0);
 });
 

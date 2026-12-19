@@ -1,4 +1,4 @@
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 import { checkMemberAuth } from "@/services/authorisation";
 import { getSessionUser } from "@/services/session";
 import { dateRp } from "@/config/chroniques";
@@ -52,7 +52,7 @@ export const toOptions = (entities) => entities
 // Action directe (bouton) : confirmation éventuelle, appel, puis alerte de succès ou d'erreur. Renvoie null si abandon ou échec.
 export async function runAction(request, { confirm = null, success = null } = {}) {
     if (confirm) {
-        const answer = await Swal.fire({
+        const answer = await alerte({
             icon: "warning",
             title: confirm.title,
             text: confirm.text,
@@ -64,10 +64,10 @@ export async function runAction(request, { confirm = null, success = null } = {}
     }
     try {
         const data = await request();
-        Swal.fire({ icon: "success", title: "Succès", text: success ?? data?.text ?? "C'est fait." });
+        alerte({ icon: "success", title: "Succès", text: success ?? data?.text ?? "C'est fait." });
         return data ?? {};
     } catch (error) {
-        Swal.fire({ icon: "error", title: "Action impossible", text: error.message });
+        alerte({ icon: "error", title: "Action impossible", text: error.message });
         return null;
     }
 }

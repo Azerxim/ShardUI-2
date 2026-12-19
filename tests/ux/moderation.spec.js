@@ -55,8 +55,8 @@ test("le modérateur valide une guerre et juge un piège depuis le tableau de bo
   await guerres.getByRole("listitem").filter({ hasText: `Guerre du tableau ${suffixe}` }).getByRole("button", { name: "Valider" }).click();
   await page.locator('dialog[open] textarea[name="note"]').fill("Enjeu : le pont");
   await page.locator('dialog[open] button[type="submit"]').click();
-  await expect(page.locator(".swal2-popup.swal2-icon-success")).toContainText("La guerre est déclarée et commence");
-  await page.locator(".swal2-confirm").click();
+  await expect(page.locator(".alerte-success:visible")).toContainText("La guerre est déclarée et commence");
+  await page.locator(".alerte:visible .alerte-confirm").click();
   await expect(guerres).not.toContainText(`Guerre du tableau ${suffixe}`);
   await expect(main(page).locator("#suivi-guerres")).toContainText(`Guerre du tableau ${suffixe}`);
   // Sans date saisie, la guerre commence à la date du jour dans le RP (config.json « rp »), pas à la date réelle
@@ -68,8 +68,8 @@ test("le modérateur valide une guerre et juge un piège depuis le tableau de bo
   await pieges.getByRole("listitem").filter({ hasText: `Fosse ${suffixe}` }).getByRole("button", { name: "Simple blessure" }).click();
   await page.locator('dialog[open] textarea[name="note"]').fill("La victime n'est jamais passée par le gué");
   await page.locator('dialog[open] button[type="submit"]').click();
-  await expect(page.locator(".swal2-popup.swal2-icon-success")).toContainText("Le piège a été jugé");
-  await page.locator(".swal2-confirm").click();
+  await expect(page.locator(".alerte-success:visible")).toContainText("Le piège a été jugé");
+  await page.locator(".alerte:visible .alerte-confirm").click();
   await expect(pieges).not.toContainText(`Fosse ${suffixe}`);
 
   // Historique, filtrable par rubrique

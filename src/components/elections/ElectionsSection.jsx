@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import TitleH2 from '@/components/ui/TitleH2';
 import FormModal from '@/components/modals/FormModal';
@@ -57,7 +57,7 @@ export default function ElectionsSection({ entityType, entityId, peutOrganiser =
             deux_tours: values.deux_tours === 'oui',
             poste_id: values.poste_id ? Number(values.poste_id) : null,
         });
-        Swal.fire({ icon: 'success', title: 'Succès', text: result?.text ?? "C'est fait." });
+        alerte({ icon: 'success', title: 'Succès', text: result?.text ?? "C'est fait." });
         setVersion((v) => v + 1);
     };
 

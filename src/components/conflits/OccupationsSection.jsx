@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import TitleH2 from "@/components/ui/TitleH2";
 import Modale from "@/components/scoreRp/Modale";
@@ -199,7 +199,7 @@ export default function OccupationsSection({ guerre, reloadKey, onChange }) {
 
     const actions = {
         reprendre: async (o) => {
-            const r = await Swal.fire({
+            const r = await alerte({
                 icon: "question", title: "Déclarer la reprise ?",
                 text: "À déclarer une fois la reprise jouée en RP. L'occupation tombe aussitôt ; l'occupant peut contester, un modérateur RP tranchera.",
                 showCancelButton: true, confirmButtonText: "Repris", cancelButtonText: "Annuler",
@@ -207,14 +207,14 @@ export default function OccupationsSection({ guerre, reloadKey, onChange }) {
             if (r.isConfirmed) agir(o, "reprendre");
         },
         lever: async (o) => {
-            const r = await Swal.fire({
+            const r = await alerte({
                 icon: "warning", title: "Lever l'occupation ?", text: "Le bâtiment ou la connexion rapporte de nouveau tous ses points à son propriétaire.",
                 showCancelButton: true, confirmButtonText: "Lever", cancelButtonText: "Annuler",
             });
             if (r.isConfirmed) agir(o, "lever");
         },
         contester: async (o) => {
-            const r = await Swal.fire({
+            const r = await alerte({
                 icon: "warning", title: "Contester la reprise ?",
                 text: "Une seule contestation par occupation : expliquez pourquoi la reprise n'a pas eu lieu en RP. Un modérateur RP tranchera.",
                 input: "textarea", inputPlaceholder: "Ex. nos troupes tenaient toujours la place lors de la session du 12",

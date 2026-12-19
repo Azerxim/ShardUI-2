@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import GrimoireHero from "@/components/layout/GrimoireHero";
@@ -107,7 +107,7 @@ export default function ChroniquesPage() {
     const enregistrer = async (values) => {
         const corps = { title: values.title, date_rp: values.date_rp, description: values.description || null };
         const data = edition.fait ? await updateFaitChronique(edition.fait.fait_id, corps) : await createFaitChronique(corps);
-        Swal.fire({ icon: "success", title: data.text });
+        alerte({ icon: "success", title: data.text });
         reload();
     };
 

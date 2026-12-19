@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import GrimoireHero from "@/components/layout/GrimoireHero";
@@ -195,7 +195,7 @@ export default function FermesPage() {
             }
         }
         reload();
-        Swal.fire({ icon: texte.includes("n'a pas pu") ? "warning" : "success", title: "Ferme enregistrée", text: texte });
+        alerte({ icon: texte.includes("n'a pas pu") ? "warning" : "success", title: "Ferme enregistrée", text: texte });
     };
 
     const retirer = async (ferme) => {
@@ -207,7 +207,7 @@ export default function FermesPage() {
 
     const decider = async (ferme, status) => {
         const valider = status === "validee";
-        const answer = await Swal.fire({
+        const answer = await alerte({
             icon: valider ? "question" : "warning",
             title: valider ? `Valider « ${ferme.title} » ?` : `Mise en conformité de « ${ferme.title} »`,
             input: valider ? "text" : "textarea",

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import TitleH2 from "@/components/ui/TitleH2";
 import FormModal from "@/components/modals/FormModal";
@@ -44,7 +44,7 @@ export default function ResidentsSection({ type, id, creation = false }) {
 
     const creer = async (values) => {
         const { data, avertissement } = await enregistrerPersonnage(values);
-        Swal.fire({ icon: avertissement ? "warning" : "success", title: "Personnage créé", text: avertissement ?? `${data.personnage.name} s'installe ici.` });
+        alerte({ icon: avertissement ? "warning" : "success", title: "Personnage créé", text: avertissement ?? `${data.personnage.name} s'installe ici.` });
         setVersion((v) => v + 1);
     };
 

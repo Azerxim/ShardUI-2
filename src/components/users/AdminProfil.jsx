@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
 import { clearSession } from '@/services/session';
 import { Link, useNavigate } from "react-router-dom"
-import Swal from "sweetalert2"
+import { alerte } from "@/utils/alerte"
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { getUserById, getApiURL } from "@/services/api"
 
@@ -83,7 +83,7 @@ export default function AdminProfil({ user_id }) {
                 fillForm(updated)
                 setIsEditing(false)
 
-                Swal.fire({
+                alerte({
                     icon: 'success',
                     title: 'Profil mis à jour',
                     text: "Les informations de l'utilisateur ont été mises à jour avec succès",
@@ -95,7 +95,7 @@ export default function AdminProfil({ user_id }) {
             }
         } catch (error) {
             console.error("Erreur:", error)
-            Swal.fire({
+            alerte({
                 icon: 'error',
                 title: 'Erreur',
                 text: 'Impossible de mettre à jour le profil',
@@ -109,7 +109,7 @@ export default function AdminProfil({ user_id }) {
     }
 
     const handleDeleteProfile = async () => {
-        const result = await Swal.fire({
+        const result = await alerte({
             icon: "warning",
             title: "Êtes-vous sûr ?",
             text: `Le profil de ${userData.full_name || userData.username} sera définitivement supprimé.`,
@@ -137,7 +137,7 @@ export default function AdminProfil({ user_id }) {
                 throw new Error(typeof data.detail === "string" ? data.detail : `Erreur ${response.status}: ${response.statusText}`)
             }
 
-            await Swal.fire({
+            await alerte({
                 icon: "success",
                 title: "Profil supprimé",
                 text: "Le profil a été supprimé avec succès.",
@@ -155,7 +155,7 @@ export default function AdminProfil({ user_id }) {
             }
         } catch (error) {
             console.error("Erreur lors de la suppression du profil:", error)
-            Swal.fire({
+            alerte({
                 icon: "error",
                 title: "Erreur",
                 text: error.message || "Impossible de supprimer le profil",

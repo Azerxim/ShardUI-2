@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import FormModal from '@/components/modals/FormModal';
 import PersonnageAvatar from '@/components/personnages/PersonnageAvatar';
@@ -67,7 +67,7 @@ export default function PostesGouvernement({ entityType, entityId, civilisationI
     const enregistrer = async (values) => {
         const corps = { title: values.title, personnage_id: values.personnage_id ? Number(values.personnage_id) : null, is_representant: values.is_representant === 'oui' };
         const result = cible.poste ? await updatePoste(cible.poste.id, corps) : await createPoste({ ...corps, entity_type: entityType, entity_id: entityId });
-        Swal.fire({ icon: 'success', title: 'Succès', text: result?.text ?? "C'est fait." });
+        alerte({ icon: 'success', title: 'Succès', text: result?.text ?? "C'est fait." });
         setVersion((v) => v + 1);
     };
 

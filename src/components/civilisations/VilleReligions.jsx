@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import VilleReligionEditModal from "@/components/civilisations/VilleReligionEditModal";
 import { showModalID } from "@/utils/showModal";
@@ -68,7 +68,7 @@ export default function VilleReligions({ religions = [], ville = null, scope = "
     }
 
     const handleDelete = async (religion) => {
-        const confirm = await Swal.fire({
+        const confirm = await alerte({
             icon: "warning",
             title: "Retirer la religion ?",
             text: `${religion.title} ne sera plus associée à ${ville?.title ?? place.this}.`,
@@ -90,7 +90,7 @@ export default function VilleReligions({ religions = [], ville = null, scope = "
             if (!response.ok || data.erreur || data.error) {
                 throw new Error(data.erreur || data.text || (typeof data.detail === "string" ? data.detail : null) || "Erreur API lors du retrait de la religion.");
             }
-            Swal.fire({ icon: "success", title: "Religion retirée", text: `${religion.title} a été retirée ${place.from}.` });
+            alerte({ icon: "success", title: "Religion retirée", text: `${religion.title} a été retirée ${place.from}.` });
             onDelete(religion);
         } catch (error) {
             console.error(error);

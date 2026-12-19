@@ -80,11 +80,11 @@ test("l'auteur révèle son action : contenu, empreinte intacte et lectures devi
   await expect(carte).toContainText(/Lue 1 fois/);
   await carte.getByRole("button", { name: "Révéler", exact: true }).click();
   // SweetAlert réutilise la même fenêtre pour l'alerte de succès : on attend celle-ci plutôt que la fermeture
-  await expect(page.locator(".swal2-popup")).toContainText(/définitivement/i);
-  await page.locator(".swal2-confirm").click();
-  const succes = page.locator(".swal2-popup.swal2-icon-success");
+  await expect(page.locator(".alerte:visible")).toContainText(/définitivement/i);
+  await page.locator(".alerte:visible .alerte-confirm").click();
+  const succes = page.locator(".alerte-success:visible");
   await expect(succes).toContainText(/révélée/i);
-  await succes.locator(".swal2-confirm").click();
+  await succes.locator(".alerte-confirm").click();
 
   const publique = (await apiGet(`/actions/read/${action.id}`)).action;
   expect(publique).toMatchObject({ revealed: true, reveal_mode: "auteur", title: titre, content: contenu });

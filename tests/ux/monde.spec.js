@@ -189,8 +189,8 @@ test("un administrateur lance la génération de la carte depuis la page", async
   await expect(bloc.getByRole("heading", { name: "Génération de la carte" })).toBeVisible();
   const avant = readMapGenerations().length;
   await bloc.getByRole("button", { name: "Générer la carte" }).click();
-  await expect(page.locator(".swal2-popup")).toContainText("Générer la carte maintenant ?");
-  await page.locator(".swal2-confirm").click();
+  await expect(page.locator(".alerte:visible")).toContainText("Générer la carte maintenant ?");
+  await page.locator(".alerte:visible .alerte-confirm").click();
   // Lancement simulé par l'API de test (SHARD_FAKE_MAP_GENERATION) : rien n'est exécuté
   await expect.poll(() => readMapGenerations().length).toBe(avant + 1);
   expect(readMapGenerations().at(-1).auteur).toBe(admin.account.username);

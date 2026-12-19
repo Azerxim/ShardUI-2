@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 import Piece from '@/components/monnaie/Piece';
 
 import FormModal from '@/components/modals/FormModal';
@@ -75,7 +75,7 @@ export default function CatalogueMagasin({ magasin, auth = false }) {
         const data = edition.article
             ? await updateArticle(edition.article.id, corps)
             : await createArticle({ ...corps, magasin_id: magasin.id });
-        Swal.fire({ icon: 'success', title: 'Succès', text: data?.text ?? "C'est fait." });
+        alerte({ icon: 'success', title: 'Succès', text: data?.text ?? "C'est fait." });
         charger();
     };
 

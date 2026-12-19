@@ -1,5 +1,5 @@
 import { useState } from "react";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { getApiURL } from "@/services/api";
 import { messageErreur } from "@/utils/alerteErreur";
@@ -47,7 +47,7 @@ export default function VilleReligionEditModal({
         throw new Error(data.erreur || data.text || (typeof data.detail === "string" ? data.detail : null) || "Erreur API lors de la mise à jour de la religion.");
       }
       close();
-      Swal.fire({ icon: "success", title: "Succès", text: "Influence mise à jour avec succès." });
+      alerte({ icon: "success", title: "Succès", text: "Influence mise à jour avec succès." });
       onSubmit(data);
     } catch (error) {
       setErreur(`Modification impossible : ${messageErreur(error)}`);

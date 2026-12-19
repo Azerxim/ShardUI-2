@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { getApiURL, getReligions } from "@/services/api";
 import { formatInfluence } from "@/utils/religionColor";
@@ -64,7 +64,7 @@ export default function VilleReligionAddModal({
         throw new Error(data.erreur || data.text || (typeof data.detail === "string" ? data.detail : null) || "Erreur API lors de l'ajout de la religion.");
       }
       close();
-      Swal.fire({ icon: "success", title: "Succès", text: "Religion ajoutée avec succès." });
+      alerte({ icon: "success", title: "Succès", text: "Religion ajoutée avec succès." });
       onSubmit(data);
     } catch (error) {
       setErreur(`Ajout impossible : ${messageErreur(error)}`);

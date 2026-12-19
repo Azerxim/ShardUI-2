@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
@@ -117,7 +117,7 @@ export default function ModerationPage() {
     const decider = (titre, fields, envoyer, options = {}) => setDecision((prev) => ({ titre, fields, envoyer, ...options, n: (prev?.n ?? 0) + 1 }));
     const soumettre = async (values) => {
         const result = await decision.envoyer(values);
-        Swal.fire({ icon: "success", title: "Décision enregistrée", text: result?.text ?? "C'est fait." });
+        alerte({ icon: "success", title: "Décision enregistrée", text: result?.text ?? "C'est fait." });
         setReloadKey((key) => key + 1);
     };
     const note = (requise, placeholder) => ({ name: "note", label: requise ? "Motif" : "Note", type: "textarea", required: requise, placeholder });

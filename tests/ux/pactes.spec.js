@@ -65,11 +65,11 @@ test("le commerce signe le pacte depuis la page : il entre au registre comme une
   await expect(carte).toContainText(noms.commerce);
   await expect(carte).toContainText("En attente de signature");
   await carte.getByRole("button", { name: "Signer le pacte" }).click();
-  await expect(page.locator(".swal2-popup")).toContainText(`Au nom de ${noms.commerce}`);
-  await page.locator(".swal2-confirm").click();
-  const succes = page.locator(".swal2-popup.swal2-icon-success");
+  await expect(page.locator(".alerte:visible")).toContainText(`Au nom de ${noms.commerce}`);
+  await page.locator(".alerte:visible .alerte-confirm").click();
+  const succes = page.locator(".alerte-success:visible");
   await expect(succes).toContainText(/signé et scellé/i);
-  await succes.locator(".swal2-confirm").click();
+  await succes.locator(".alerte-confirm").click();
   await expect(carte).toContainText(`Signé par ${noms.commerce}`);
 
   // Le public n'en voit que l'existence : ni les parties, ni que c'est un pacte
@@ -96,9 +96,9 @@ test("proposer un pacte avec le formulaire, puis le refus et le retrait", async 
   await dialog.locator('input[name="title"]').fill(`Trêve marchande ${suffix}`);
   await dialog.locator('textarea[name="content"]').fill("Aucun péage sur la route du Comptoir pendant un an.");
   await dialog.locator('button[type="submit"]').click();
-  const succes = page.locator(".swal2-popup.swal2-icon-success");
+  const succes = page.locator(".alerte-success:visible");
   await expect(succes).toContainText(/proposé/i);
-  await succes.locator(".swal2-confirm").click();
+  await succes.locator(".alerte-confirm").click();
 
   const [propose] = (await mesActions(proposant)).filter((action) => action.title === `Trêve marchande ${suffix}`);
   expect(propose.pacte).toMatchObject({ statut: "en_attente", partie: { id: commerceId } });
@@ -121,9 +121,9 @@ test("proposer un pacte avec le formulaire, puis le refus et le retrait", async 
   await page.reload();
   const carte = main(page).locator(`article#${retire.code}`);
   await carte.getByRole("button", { name: "Retirer la proposition" }).click();
-  await page.locator(".swal2-confirm").click();
-  await expect(page.locator(".swal2-popup.swal2-icon-success")).toContainText(/retirée/i);
-  await page.locator(".swal2-popup.swal2-icon-success .swal2-confirm").click();
+  await page.locator(".alerte:visible .alerte-confirm").click();
+  await expect(page.locator(".alerte-success:visible")).toContainText(/retirée/i);
+  await page.locator(".alerte-success:visible .alerte-confirm").click();
   await expect(carte).toContainText("Retiré");
   await expect(apiPost(`/actions/${retire.id}/signer`, marchand.token, {})).rejects.toThrow(/400/);
 });

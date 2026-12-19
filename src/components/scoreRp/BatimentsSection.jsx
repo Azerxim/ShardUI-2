@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import TitleH2 from "@/components/ui/TitleH2";
 import EtatVide from "@/components/ui/EtatVide";
@@ -164,7 +164,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
     };
 
     const supprimer = async (batiment) => {
-        const reponse = await Swal.fire({
+        const reponse = await alerte({
             icon: "warning",
             title: `Supprimer « ${batiment.nom} » ?`,
             text: "Ses chaînes disparaissent avec lui : les sources qu'il utilisait sont libérées, les items qu'il donnait ou recevait sont perdus.",
@@ -185,7 +185,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
     const statutConnexion = async (connexion, action) => {
         const confirmation = CONFIRMATIONS[action];
         if (confirmation) {
-            const reponse = await Swal.fire({
+            const reponse = await alerte({
                 icon: "warning", title: confirmation.titre, text: confirmation.texte,
                 showCancelButton: true, confirmButtonText: confirmation.bouton, cancelButtonText: "Annuler",
             });
@@ -202,7 +202,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
 
     const supprimerLien = async (connexion) => {
         const proposition = connexion.status === "proposee";
-        const reponse = await Swal.fire({
+        const reponse = await alerte({
             icon: "warning",
             title: proposition ? "Retirer la proposition ?" : `Supprimer la connexion vers ${connexion.autre.title} ?`,
             text: proposition ? "L'autre civilisation n'aura plus à y répondre." : "Les villes ne sont plus reliées : leurs points ne s'additionnent plus et les chaînes entre elles s'arrêtent.",

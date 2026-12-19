@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import DynamicNavbar from "@/components/layout/DynamicNavbar";
@@ -123,7 +123,7 @@ export default function PersonnagesPage() {
 
     const createPersonnage = async (values) => {
         const { data, avertissement } = await enregistrerPersonnage(values);
-        await Swal.fire({ icon: avertissement ? "warning" : "success", title: "Personnage créé", text: avertissement ?? `${data.personnage.name} est prêt à entrer dans l'histoire.` });
+        await alerte({ icon: avertissement ? "warning" : "success", title: "Personnage créé", text: avertissement ?? `${data.personnage.name} est prêt à entrer dans l'histoire.` });
         navigate(`/personnage/${data.personnage.id}`);
     };
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import GrimoireHero from "@/components/layout/GrimoireHero";
@@ -42,6 +43,7 @@ function MaisonCard({ maison }) {
 }
 
 export default function MaisonsPage() {
+    const navigate = useNavigate();
     const user = getSessionUser();
     const [maisons, setMaisons] = useState(null);
     const [options, setOptions] = useState({ chefs: [], civilisations: [] });
@@ -66,8 +68,9 @@ export default function MaisonsPage() {
 
     const enregistrer = async (values) => {
         const data = await createMaison(maisonCorps(values));
-        await Swal.fire({ icon: "success", title: data.text });
-        window.location.href = `/maison/${data.maison.id}`;
+        alerte({ icon: "success", title: data.text });
+        // Sans recharger la page : le message reste affiché sur la fiche de la maison
+        navigate(`/maison/${data.maison.id}`);
     };
 
     return (

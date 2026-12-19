@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import Swal from "sweetalert2"
+import { alerte } from "@/utils/alerte"
 import ExternalLoginButtons from "@/components/users/ExternalLoginButtons"
 import { alerteErreur } from "@/utils/alerteErreur";
 import { seConnecter, ErreurConnexion, DUREES_SESSION } from "@/services/connexion";
@@ -18,7 +18,7 @@ export default function Login() {
             await seConnecter(email, password, expiryHours)
             navigate("/profil")
         } catch (error) {
-            if (error instanceof ErreurConnexion) Swal.fire({ icon: "error", title: error.titre, text: error.message })
+            if (error instanceof ErreurConnexion) alerte({ icon: "error", title: error.titre, text: error.message })
             else alerteErreur("Connexion impossible", error)
         }
     }

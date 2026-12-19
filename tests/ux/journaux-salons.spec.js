@@ -172,14 +172,14 @@ test("à la suppression, le salon créé par le site est supprimé ou seulement 
     await page.goto(`/bibliotheque/journal/${id}`);
     await page.getByRole("button", { name: "Modifier" }).click();
     await page.locator("dialog[open] .btn-error").click();
-    const question = page.locator(".swal2-popup");
+    const question = page.locator(".alerte:visible");
     await expect(question).toContainText("Supprimer ce journal ?");
     const caseSalon = question.getByRole("checkbox");
     await expect(caseSalon).toBeChecked();
     if (garderSalon) await caseSalon.uncheck();
-    await page.locator(".swal2-confirm").click();
-    await expect(page.locator(".swal2-popup.swal2-icon-success")).toBeVisible();
-    return (await page.locator(".swal2-popup").innerText()).replace(/\s+/g, " ");
+    await page.locator(".alerte:visible .alerte-confirm").click();
+    await expect(page.locator(".alerte-success:visible")).toBeVisible();
+    return (await page.locator(".alerte:visible").innerText()).replace(/\s+/g, " ");
   };
 
   expect(await supprimer(garde.id, true)).toContain("son salon Discord est conservé");

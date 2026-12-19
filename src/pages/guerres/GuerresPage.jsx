@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import Navbar from "@/components/layout/Navbar";
 import DynamicNavbar from "@/components/layout/DynamicNavbar";
@@ -167,7 +167,7 @@ export default function GuerresPage() {
     const declarationEnAttente = useRef(false);
     const declarer = () => {
         if (managedCivs.length === 0 && managedReligions.length === 0) {
-            Swal.fire({
+            alerte({
                 icon: "info",
                 title: "Un camp est nécessaire",
                 text: "Une guerre se déclare au nom d'une civilisation (guerre militaire) ou d'une religion (guerre de religion) dont vous êtes fondateur ou admin.",
@@ -214,7 +214,7 @@ export default function GuerresPage() {
             attaquant_id: Number(values.attaquant_id),
             defenseur_id: Number(values.defenseur_id),
         });
-        await Swal.fire({ icon: "info", title: "Déclaration envoyée", text: "Votre déclaration reste privée jusqu'à sa validation par un modérateur RP. Vous pouvez déjà appeler vos alliés." });
+        await alerte({ icon: "info", title: "Déclaration envoyée", text: "Votre déclaration reste privée jusqu'à sa validation par un modérateur RP. Vous pouvez déjà appeler vos alliés." });
         navigate(`/guerre/${data.guerre.id}`);
     };
 

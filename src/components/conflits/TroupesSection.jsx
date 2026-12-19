@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import TitleH2 from '@/components/ui/TitleH2';
 import FormModal from '@/components/modals/FormModal';
@@ -120,7 +120,7 @@ export default function TroupesSection({ guerre, reloadKey = 0, onChange = () =>
     const reload = () => onChange();
     const submit = async (request, success = null) => {
         const result = await request();
-        Swal.fire({ icon: 'success', title: 'Succès', text: success ?? result?.text ?? "C'est fait." });
+        alerte({ icon: 'success', title: 'Succès', text: success ?? result?.text ?? "C'est fait." });
         reload();
     };
     const ouvrir = (modal, objet) => setCible((prev) => ({ modal, objet, n: (prev?.n ?? 0) + 1 }));
@@ -286,7 +286,7 @@ export default function TroupesSection({ guerre, reloadKey = 0, onChange = () =>
                         if (!secret) return submit(() => deplacerTroupe(guerre.id, cible.objet.id, positionBody(values)));
                         await deplacerTroupe(guerre.id, cible.objet.id, { ...positionBody(values), secret });
                         reload();
-                        const answer = await Swal.fire({
+                        const answer = await alerte({
                             icon: 'success', title: 'Déplacement secret enregistré',
                             text: 'Scellez-le maintenant en action secrète : révélé sans avoir été scellé, il n\'aurait jamais eu lieu.',
                             showCancelButton: true, confirmButtonText: 'Sceller une action secrète', cancelButtonText: 'Plus tard',

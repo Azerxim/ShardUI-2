@@ -159,13 +159,15 @@ export async function signIn(context, session) {
   }, [JSON.stringify(user), session.token]);
 }
 
-// Lit l'alerte SweetAlert affichée puis la ferme (button : "confirm", "deny" ou "cancel")
+// Lit l'alerte affichée puis la ferme : un message en bas de l'écran (toast de utils/fenetres.jsx) ou une question
+// (utils/alerte.jsx, components/ui/Alerte.jsx). button : "confirm" (le message se ferme par sa croix), "deny" ou
+// "cancel". Classes communes : .alerte, .alerte-success|error|info|warning|question, .alerte-confirm|cancel|deny.
 export async function readAlert(page, button = "confirm") {
-  const popup = page.locator(".swal2-popup");
+  const popup = page.locator(".alerte").last();
   await popup.waitFor();
   const text = (await popup.innerText()).replace(/\s+/g, " ").trim();
-  await page.locator(`.swal2-${button}`).click();
-  await popup.waitFor({ state: "hidden" });
+  await popup.locator(`.alerte-${button}`).click();
+  await popup.waitFor({ state: "detached" });
   return text;
 }
 

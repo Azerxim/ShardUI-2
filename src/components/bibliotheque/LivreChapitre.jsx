@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 
 import DynamicModal from '@/components/modals/DynamicModal';
 import MarkdownTextEditor from '@/components/ui/MarkdownTextEditor';
@@ -27,7 +27,7 @@ export default function LivreChapitre({ content, index = 0, authorisation = fals
                 body: JSON.stringify(chapitre),
             });
             if (!response.ok) {
-                Swal.fire({ icon: "error", title: "Enregistrement impossible", text: `${config.error.edit} ${await describeApiError(response)}` });
+                alerte({ icon: "error", title: "Enregistrement impossible", text: `${config.error.edit} ${await describeApiError(response)}` });
             }
         } catch (error) {
             alerteErreur("Enregistrement impossible", error);

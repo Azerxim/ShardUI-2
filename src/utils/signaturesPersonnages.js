@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import Swal from 'sweetalert2';
+import { alerte } from '@/utils/alerte';
 
 import { apiRequest, getLinkedPlatforms } from '@/services/api';
 import { getSessionUser } from '@/services/session';
@@ -82,7 +82,7 @@ export function useSignatures({ cle, cible, chargerLiens }) {
       message_id: String(linkRequest.message.id),
       personnage_id: Number(values.personnage_id),
     });
-    Swal.fire({ icon: "success", title: "Message signé", text: data?.text ?? "Le message est associé à votre personnage." });
+    alerte({ icon: "success", title: "Message signé", text: data?.text ?? "Le message est associé à votre personnage." });
     setLinksKey((key) => key + 1);
   };
 

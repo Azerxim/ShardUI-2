@@ -26,7 +26,7 @@ import { commerceMemberModal, commerceMemberEditModal } from "@/config/modals/me
 import MemberButton from "@/components/membres/MemberButton";
 import JoinHint from "@/components/membres/JoinHint";
 import { getCommerceById, getDimensions, getVilles, deleteMemberCommerce } from "@/services/api";
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 import { alerteErreur } from "@/utils/alerteErreur";
 import { couleurFiche, metalSur } from "@/utils/couleurFiche";
 import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
@@ -193,7 +193,7 @@ export default function CommercePage() {
     };
 
     const handleMemberDelete = async (member) => {
-        const result = await Swal.fire({
+        const result = await alerte({
             icon: "warning",
             title: "Êtes-vous sûr ?",
             text: "Ce membre sera retiré du commerce.",
@@ -206,7 +206,7 @@ export default function CommercePage() {
         try {
             await deleteMemberCommerce(id, member.user_id);
             setMembers((prevMembers) => prevMembers.filter((m) => m.user_id !== member.user_id));
-            Swal.fire({ icon: "success", title: "Succès", text: "Membre retiré du commerce avec succès." });
+            alerte({ icon: "success", title: "Succès", text: "Membre retiré du commerce avec succès." });
         } catch (error) {
             console.error("Erreur lors de la suppression du membre:", error);
             alerteErreur("Retrait du membre impossible", error);

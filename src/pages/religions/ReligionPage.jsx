@@ -31,7 +31,7 @@ import {
     getCivilisations,
     deleteMemberReligion
 } from "@/services/api"
-import Swal from "sweetalert2";
+import { alerte } from "@/utils/alerte";
 import { alerteErreur } from "@/utils/alerteErreur";
 import { metalSur } from "@/utils/couleurFiche";
 import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
@@ -157,7 +157,7 @@ export default function ReligionPage() {
     };
 
     const handleMemberDelete = async (member) => {
-        const result = await Swal.fire({
+        const result = await alerte({
             icon: "warning",
             title: "Êtes-vous sûr ?",
             text: "Ce membre sera retiré de la religion.",
@@ -172,7 +172,7 @@ export default function ReligionPage() {
             const newMembers = members.filter((m) => m.user_id !== member.user_id);
             setMembers(newMembers);
             checkMemberAuth(newMembers, setAuth);
-            Swal.fire({ icon: "success", title: "Succès", text: "Membre retiré de la religion avec succès." });
+            alerte({ icon: "success", title: "Succès", text: "Membre retiré de la religion avec succès." });
         } catch (error) {
             console.error("Erreur lors de la suppression du membre:", error);
             alerteErreur("Retrait du membre impossible", error);
