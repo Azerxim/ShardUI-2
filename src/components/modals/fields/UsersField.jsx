@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getUsers } from "@/services/api";
 import FieldWrapper from "@/components/modals/fields/FieldWrapper";
-import { selectValue } from "@/components/modals/fields/selectValue";
+import Choix from "@/components/ui/Choix";
 
 // Liste déroulante des utilisateurs
 export default function UsersField({ champ, value, onChange }) {
@@ -15,21 +15,16 @@ export default function UsersField({ champ, value, onChange }) {
 
   return (
     <FieldWrapper champ={champ}>
-      <select
-        value={selectValue(value, users.map((user) => user.id))}
-        className="select select-ghost bg-base-100 brightness-98 w-full"
-        onChange={(e) => onChange(champ.name, e.target.value)}
+      <Choix
+        champ={champ.name}
+        label={champ.label}
+        options={users.map((user) => ({ value: user.id, label: user.full_name ? user.full_name : user.username, icone: "fa-solid fa-user" }))}
+        value={value}
         required={champ.required}
-      >
-        <option key="placeholder" value="" disabled={true}>
-          {champ.placeholder}
-        </option>
-        {users.map((user) => (
-          <option key={user.id} value={String(user.id)}>
-            {user.full_name ? user.full_name : user.username}
-          </option>
-        ))}
-      </select>
+        vide="Personne"
+        forme="liste"
+        onChange={(v) => onChange(champ.name, v)}
+      />
     </FieldWrapper>
   );
 }

@@ -4,6 +4,7 @@ import Swal from "sweetalert2";
 
 import TitleH2 from "@/components/ui/TitleH2";
 import Modale from "@/components/scoreRp/Modale";
+import Choix from "@/components/ui/Choix";
 import { iconeBatiment } from "@/config/scoreRp";
 import { actionOccupation, declarerOccupation, getCiblesOccupation, getOccupationsGuerre } from "@/services/api";
 import { alerteErreur } from "@/utils/alerteErreur";
@@ -127,31 +128,40 @@ function DeclarerModal({ ouverte, guerre, occupants, onFermer, onEnregistre }) {
                 propriétaire, qui sera prévenu. Un bâtiment à l'intérieur des remparts ne s'occupe qu'une fois les remparts de sa ville occupés.
             </p>
             {occupants.length > 1 ? (
-                <label className="form-control">
+                <div className="flex flex-col gap-1">
                     <span className="label-text">Au nom de</span>
-                    <select className="select select-bordered w-full" value={occupant ?? ""} onChange={(e) => { setCibles(null); setChoix(""); setOccupant(Number(e.target.value)); }}>
-                        {occupants.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}
-                    </select>
-                </label>
+                    <Choix
+                        label="Au nom de"
+                        name="occupation-occupant"
+                        options={occupants.map((o) => ({ value: o.id, label: o.title, couleur: o.color || null, icone: "fa-solid fa-flag" }))}
+                        value={occupant ?? ""}
+                        required
+                        onChange={(v) => { setCibles(null); setChoix(""); setOccupant(Number(v)); }}
+                    />
+                </div>
             ) : null}
             {cibles === null ? (
                 <span className="loading loading-spinner loading-sm"></span>
             ) : options.length === 0 ? (
                 <p className="italic opacity-70">Aucun bâtiment ni connexion déclaré dans les villes du camp d'en face.</p>
             ) : (
-                <label className="form-control">
+                <div className="flex flex-col gap-1">
                     <span className="label-text">Cible</span>
-                    <select className="select select-bordered w-full" value={choix} onChange={(e) => setChoix(e.target.value)} aria-label="Cible de l'occupation">
-                        <option value="" disabled>Choisissez un bâtiment ou une connexion</option>
-                        {options.map((groupe) => (
-                            <optgroup key={groupe.label} label={groupe.label}>
-                                {groupe.elements.map((e) => (
-                                    <option key={e.valeur} value={e.valeur} disabled={Boolean(e.impossible)}>{e.texte}{e.impossible ? ` (${e.impossible})` : ""}</option>
-                                ))}
-                            </optgroup>
-                        ))}
-                    </select>
-                </label>
+                    <Choix
+                        label="Cible de l'occupation"
+                        name="occupation-cible"
+                        forme="liste"
+                        options={options.flatMap((groupe) => groupe.elements.map((e) => ({
+                            value: e.valeur,
+                            label: e.texte,
+                            aide: e.impossible ? `${groupe.label} · ${e.impossible}` : groupe.label,
+                            disabled: Boolean(e.impossible),
+                        })))}
+                        value={choix}
+                        required
+                        onChange={setChoix}
+                    />
+                </div>
             )}
         </Modale>
     );

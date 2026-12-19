@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { addDiscordChannel, API_URL, setJournalOwner, apiGet, apiPost, blockExternalRequests, createSession, makeAdmin, readAlert, readDiscordChannels, signIn, uniqueSuffix } from "./helpers.js";
+import { addDiscordChannel, API_URL, setJournalOwner, apiGet, apiPost, blockExternalRequests, createSession, makeAdmin, readAlert, readDiscordChannels, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Journaux : catégorie, couleur, et salon Discord créé par le site ou existant lié ; à la suppression, salon supprimé
 // ou seulement délié. Les salons du serveur sont simulés (SHARD_FAKE_DISCORD_CHANNELS), jamais le vrai Discord.
@@ -100,10 +100,10 @@ test("depuis la bibliothèque, un joueur publie un journal classé, coloré et d
   await dialog.locator('[name="title"]').fill(`Chronique du Nord ${suffixe}`);
   await dialog.locator('[name="author"]').fill("Le scribe");
   // Ni « Monde », ni salon existant à lier pour un joueur : le site crée le salon
-  await expect(dialog.getByRole("combobox").first().locator("option", { hasText: "Monde" })).toHaveCount(0);
+  await expect(dialog.locator("[data-champ]").first().getByRole("radio", { name: "Monde", exact: true })).toHaveCount(0);
   await expect(dialog.locator('input[name="salon"]')).toHaveCount(0);
   await expect(dialog.locator('[name="uid"]')).toHaveCount(0);
-  await dialog.getByRole("combobox").first().selectOption({ label: "Chronique" });
+  await choisir(dialog.locator("[data-champ]").first(), { label: "Chronique" });
   await dialog.locator('input[type="color"]').fill("#1f7a55");
   // Date de publication : rien d'office, saisie en date RP
   const date = dialog.locator('input[type="date"]');
@@ -148,7 +148,7 @@ test("depuis la bibliothèque, un administrateur lie un salon existant à un jou
   const dialog = page.locator("dialog[open]");
   await dialog.locator('[name="title"]').fill(`Annales du monde ${suffixe}`);
   await dialog.locator('[name="author"]').fill("Les archivistes");
-  await dialog.getByRole("combobox").first().selectOption({ label: "Monde" });
+  await choisir(dialog.locator("[data-champ]").first(), { label: "Monde" });
   // L'identifiant du salon n'est demandé que pour lier un salon
   await expect(dialog.locator('[name="uid"]')).toHaveCount(0);
   await dialog.locator('input[name="salon"][value="lier"]').check();

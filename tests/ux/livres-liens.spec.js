@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeAdmin, readAlert, refreshSession, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeAdmin, readAlert, refreshSession, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Un livre se lie à une religion, un commerce, une alliance ou un personnage (en plus de sa civilisation) : il figure
 // alors sur leur fiche. Lier demande des droits sur le livre et sur ce qu'on lie ; retirer, l'un ou l'autre.
@@ -43,9 +43,9 @@ test("l'auteur lie son livre à sa religion depuis la fiche du livre", async ({ 
   await main(page).getByRole("button", { name: "Lier" }).click();
   const dialog = page.locator("dialog[open]");
   await dialog.getByLabel("Religion").check();
-  await dialog.locator('select[name="entity_id"]').selectOption({ label: `Culte ${suffixe}` });
+  await choisir(dialog.locator('[data-champ="entity_id"]'), { label: `Culte ${suffixe}` });
   // La religion d'un autre n'est pas proposée
-  await expect(dialog.locator('select[name="entity_id"] option', { hasText: `Hérésie ${suffixe}` })).toHaveCount(0);
+  await expect(dialog.locator('[data-champ="entity_id"] label', { hasText: `Hérésie ${suffixe}` })).toHaveCount(0);
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(/livre est lié/);
   await expect(main(page).getByRole("link", { name: `Culte ${suffixe}` })).toHaveAttribute("href", `/religion/${religionId}`);
@@ -116,7 +116,7 @@ test("un administrateur lie le livre d'un autre à n'importe quel personnage, d'
   await expect(dialog).toContainText("Administrateur : tout est proposé");
   await dialog.getByLabel("Personnage").check();
   // Personnage d'un autre joueur : proposé, avec le nom de son joueur
-  await dialog.locator('select[name="entity_id"]').selectOption({ label: `Berthe ${suffixe} (${autre.account.full_name})` });
+  await choisir(dialog.locator('[data-champ="entity_id"]'), { label: `Berthe ${suffixe} (${autre.account.full_name})` });
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(/livre est lié/);
   expect((await apiGet(`/bibliotheque/livres/liens/${id}`)).map((lien) => lien.entite.id)).toContain(personnageAutre);

@@ -111,7 +111,7 @@ test("le bouton « Action » de la liste des guerres ouvre le formulaire de dép
   await main(page).getByRole("link", { name: "Sceller une action secrète" }).click();
   await page.waitForURL("**/actions-secretes?nouvelle=1");
   await expect(page.locator("dialog[open]")).toContainText("Sceller une action");
-  await expect(page.locator('dialog[open] select[name="auteur"]')).toContainText(personnage.name);
+  await expect(page.locator('dialog[open] [data-champ="auteur"]')).toContainText(personnage.name);
 });
 
 test("révélation par un modérateur RP (motif obligatoire) et révélation automatique à la date fixée", async () => {

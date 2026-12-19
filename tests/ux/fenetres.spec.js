@@ -1,0 +1,88 @@
+import { test, expect } from "@playwright/test";
+import { apiGet, apiPost, blockExternalRequests, createSession, signIn, uniqueSuffix, choisir } from "./helpers.js";
+
+// Fenêtres du site (components/ui/Fenetre.jsx, refonte des modales, étape 1) : une erreur de l'API s'affiche dans la
+// fenêtre, qui reste ouverte avec ce qui a été saisi ; la croix, « Annuler » et le bouton de validation restent
+// visibles même sur un petit écran, où la fenêtre monte depuis le bas.
+test.describe.configure({ mode: "serial" });
+
+let fondateur;
+let civilisationId;
+let ville;
+
+const section = (page) => page.locator("main.container #batiments");
+
+test.beforeAll(async () => {
+  fondateur = await createSession("fenetre");
+  const [dimension] = await apiGet("/cartographie/dimensions/read");
+  civilisationId = (await apiPost("/civilisations/create", fondateur.token, { title: `Fenêtre ${uniqueSuffix()}`, is_public: true })).civilisation.id;
+  ville = await apiPost("/civilisations/villes/create", fondateur.token, {
+    title: `Vitrail ${uniqueSuffix()}`, civilisation_id: civilisationId, dimension_id: dimension?.id ?? 1, x: 0, z: 0, is_capital: false, is_public: true,
+  });
+  await apiPost("/score-rp/batiments", fondateur.token, { ville_id: ville.id, type: "forteresse", nom: "Fort du Val" });
+});
+
+test("une erreur reste dans la fenêtre, avec ce qui a été saisi", async ({ page, context }) => {
+  await blockExternalRequests(page);
+  await signIn(context, fondateur);
+  await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}#batiments`);
+  await section(page).getByRole("button", { name: "Déclarer" }).first().click();
+  const fenetre = page.locator("dialog[open]");
+  await choisir(fenetre.getByLabel("Type de bâtiment"), "forteresse");
+  await fenetre.getByLabel("Nom du bâtiment").fill("Second fort");
+  await fenetre.getByRole("button", { name: "Déclarer" }).click();
+
+  // Une forteresse par ville : l'API refuse, la fenêtre reste ouverte et le dit
+  await expect(fenetre.getByRole("alert")).toContainText("un seul par ville");
+  await expect(fenetre.getByLabel("Nom du bâtiment")).toHaveValue("Second fort");
+  await expect(page.locator(".swal2-popup")).toHaveCount(0);
+
+  // Fermée puis rouverte : elle repart vierge, sans l'erreur
+  await fenetre.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await section(page).getByRole("button", { name: "Déclarer" }).first().click();
+  await expect(page.locator("dialog[open]").getByRole("alert")).toHaveCount(0);
+});
+
+test("sur un petit écran, les boutons restent visibles", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 520 });
+  await blockExternalRequests(page);
+  await signIn(context, fondateur);
+  await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}#batiments`);
+  await section(page).getByRole("button", { name: "Déclarer" }).first().click();
+  const fenetre = page.locator("dialog[open]");
+  await choisir(fenetre.getByLabel("Type de bâtiment"), "paturage");   // le formulaire le plus long
+  for (const bouton of ["Fermer", "Annuler", "Déclarer"]) {
+    await expect(fenetre.getByRole("button", { name: bouton, exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  // La fenêtre monte depuis le bas : son bord inférieur touche celui de l'écran
+  const boite = await fenetre.locator(".modal-box").boundingBox();
+  expect(Math.round(boite.y + boite.height)).toBeGreaterThanOrEqual(519);
+});
+
+test("le type de bâtiment se choisit dans un catalogue, sans liste déroulante", async ({ page, context }) => {
+  await blockExternalRequests(page);
+  await signIn(context, fondateur);
+  await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}#batiments`);
+  await section(page).getByRole("button", { name: "Déclarer" }).first().click();
+  const fenetre = page.locator("dialog[open]");
+  const types = fenetre.getByRole("radiogroup", { name: "Type de bâtiment" });
+  await expect(fenetre.locator("select")).toHaveCount(0);
+
+  // Une catégorie ne montre que ses tuiles ; la recherche traverse toutes les catégories
+  await fenetre.getByRole("group", { name: "Catégories" }).getByRole("button", { name: "Militaires" }).click();
+  await expect(types.getByRole("radio", { name: "Forteresse", exact: true })).toBeAttached();
+  await expect(types.getByRole("radio", { name: "Maison", exact: true })).toHaveCount(0);
+  await fenetre.getByLabel("Rechercher un choix").fill("immeu");
+  await expect(types.getByRole("radio")).toHaveCount(1);
+  await types.locator("label", { hasText: "Immeuble" }).click();
+  await expect(types.getByRole("radio", { name: "Immeuble", exact: true })).toBeChecked();
+  await expect(types.locator("label", { hasText: "Immeuble" })).toContainText("10 UC");
+
+  // Au clavier : les flèches passent d'un choix à l'autre
+  await fenetre.getByLabel("Rechercher un choix").fill("");
+  await fenetre.getByRole("group", { name: "Catégories" }).getByRole("button", { name: "Tous" }).click();
+  await types.getByRole("radio", { name: "Immeuble", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(types.getByRole("radio", { name: "Immeuble", exact: true })).not.toBeChecked();
+});

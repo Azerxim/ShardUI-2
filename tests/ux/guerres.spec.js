@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeModerateur, readAlert, readAnnouncements, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeModerateur, readAlert, readAnnouncements, signIn, uniqueSuffix, choisir, valeurChoisie } from "./helpers.js";
 
 // Déclaration, confidentialité, appel aux armes, modération RP et guerre de religion.
 test.describe.configure({ mode: "serial" });
@@ -50,8 +50,8 @@ test("déclarer une guerre au nom de sa civilisation", async ({ browser }) => {
   const dialog = page.locator("dialog[open]");
   await expect(dialog.getByRole("note")).toContainText(/modérateur RP/);
   await dialog.locator('input[name="title"]').fill(titles.guerre);
-  await dialog.locator('select[name="attaquant_id"]').selectOption({ label: titles.attaquant });
-  await dialog.locator('select[name="defenseur_id"]').selectOption({ label: titles.defenseur });
+  await choisir(dialog.locator('[data-champ="attaquant_id"]'), { label: titles.attaquant });
+  await choisir(dialog.locator('[data-champ="defenseur_id"]'), { label: titles.defenseur });
   await dialog.locator('textarea[name="casus_belli"]').fill("Pillage des greniers de la Horde");
   // Date RP de la déclaration, choisie dans la fenêtre (vide : la date du jour dans le RP)
   await expect(dialog.locator('input[name="date_declaration"]')).toHaveValue("");
@@ -90,7 +90,7 @@ test("le camp attaquant appelle un allié, qui rejoint la guerre", async ({ brow
   const attaque = await openAs(browser, sessions.attaquant);
   await attaque.page.goto(`/guerre/${guerreId}`);
   await main(attaque.page).getByRole("region", { name: "Attaquants" }).getByRole("button", { name: /appeler un allié/i }).click();
-  await attaque.page.locator("dialog[open] select").selectOption({ label: titles.allie });
+  await choisir(attaque.page.locator("dialog[open] [data-champ]"), { label: titles.allie });
   await attaque.page.locator("dialog[open] button[type='submit']").click();
   expect(await readAlert(attaque.page)).toMatch(/appel aux armes/i);
   await expect(main(attaque.page).locator("li", { hasText: titles.allie }).locator(".badge", { hasText: "Appel en attente" })).toBeVisible();
@@ -140,7 +140,7 @@ test("la chronologie retrace la guerre et un chef de camp y raconte une bataille
   await main(attaque.page).getByRole("button", { name: "Raconter" }).click();
   const dialog = attaque.page.locator("dialog[open]");
   await dialog.locator('input[name="title"]').fill(bataille);
-  await dialog.locator('select[name="camp"]').selectOption({ label: "Attaquants" });
+  await choisir(dialog.locator('[data-champ="camp"]'), { label: "Attaquants" });
   await dialog.locator('textarea[name="description"]').fill("La Horde force le passage.");
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(attaque.page)).toMatch(/chronologie/);
@@ -233,7 +233,7 @@ test("depuis une guerre en cours, « Action secrète » ouvre le formulaire avec
   // Le formulaire s'ouvre une fois chargés les auteurs possibles et les guerres en cours (plusieurs listes de l'API)
   const dialog = page.locator("dialog[open]");
   await expect(dialog).toContainText("Sceller une action", { timeout: 20_000 });
-  await expect(dialog.locator('select[name="guerre_id"]')).toHaveValue(String(guerreId));
+  await expect.poll(() => valeurChoisie(dialog.locator('[data-champ="guerre_id"]'))).toBe(String(guerreId));
   await context.close();
 });
 
@@ -241,7 +241,7 @@ test("un modérateur termine la guerre, qui est archivée", async ({ browser }) 
   const { context, page } = await openAs(browser, sessions.moderateur);
   await page.goto(`/guerre/${guerreId}`);
   await main(page).getByRole("button", { name: "Terminer la guerre" }).click();
-  await page.locator("dialog[open] select[name='issue']").selectOption("Paix blanche");
+  await choisir(page.locator('dialog[open] [data-champ="issue"]'), { label: "Paix blanche" });
   await page.locator("dialog[open] button[type='submit']").click();
   expect(await readAlert(page)).toMatch(/terminée/i);
   await expect(main(page).locator(".badge", { hasText: "Terminée" })).toBeVisible();
@@ -258,8 +258,8 @@ test("déclarer une guerre de religion", async ({ browser }) => {
   const dialog = page.locator("dialog[open]");
   await dialog.locator('input[name="title"]').fill(titles.religion);
   await dialog.getByText("Guerre de religion", { exact: true }).click();
-  await dialog.locator('select[name="attaquant_id"]').selectOption({ label: titles.cultes[1] });
-  await dialog.locator('select[name="defenseur_id"]').selectOption({ label: titles.cultes[0] });
+  await choisir(dialog.locator('[data-champ="attaquant_id"]'), { label: titles.cultes[1] });
+  await choisir(dialog.locator('[data-champ="defenseur_id"]'), { label: titles.cultes[0] });
   await dialog.locator('textarea[name="casus_belli"]').fill("Hérésie lunaire");
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(/validation/i);

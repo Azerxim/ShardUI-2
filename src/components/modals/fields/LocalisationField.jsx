@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getDimensions } from "@/services/api";
 import MapEmbedLocalisation from "@/components/carte/MapEmbedLocalisation";
-import { selectValue } from "@/components/modals/fields/selectValue";
+import Choix from "@/components/ui/Choix";
 
 // Dimension + coordonnées X/Z, avec carte de localisation (écrit dimension_id, x et z)
 export default function LocalisationField({ champ, formValues, onChange }) {
@@ -18,26 +18,18 @@ export default function LocalisationField({ champ, formValues, onChange }) {
     <fieldset className="fieldset">
       <legend className="fieldset-legend">{champ.label}</legend>
 
-      <div className="flex flex-row gap-2 w-full bg-base-200 rounded-3xl pr-4 pl-4 pt-1 pb-4">
-        <div className="flex-2">
-          <legend className="fieldset-legend">Dimension</legend>
-
-          <select
-            value={selectValue(formValues?.dimension_id, dimensions.map((dimension) => dimension.id))}
-            className="select select-ghost bg-base-100 brightness-98 w-full"
-            onChange={(e) => onChange("dimension_id", e.target.value)}
-            required={champ.required}
-          >
-            <option key="placeholder" value="" disabled={true}>
-              {champ.placeholder}
-            </option>
-            {dimensions.map((dimension) => (
-              <option key={dimension.id} value={String(dimension.id)}>
-                {dimension.title}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="flex flex-col gap-1 w-full bg-base-200 rounded-3xl pr-4 pl-4 pt-1 pb-4">
+        <legend className="fieldset-legend">Dimension</legend>
+        <Choix
+          champ={"dimension_id"}
+          label="Dimension"
+          options={dimensions.map((dimension) => ({ value: dimension.id, label: dimension.title, icone: "fa-solid fa-earth-europe" }))}
+          value={formValues?.dimension_id}
+          required={champ.required}
+          vide={champ.vide || "Aucune"}
+          onChange={(v) => onChange("dimension_id", v)}
+        />
+      <div className="flex flex-row gap-2 w-full">
         <div className="flex-1">
           <legend className="fieldset-legend">Coordonnées X</legend>
 
@@ -64,6 +56,7 @@ export default function LocalisationField({ champ, formValues, onChange }) {
             required={champ.required}
           />
         </div>
+      </div>
       </div>
 
       <div className="hidden lg:flex">

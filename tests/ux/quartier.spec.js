@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiGet, apiPost, blockExternalRequests, createSession, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { apiGet, apiPost, blockExternalRequests, createSession, readAlert, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Le fondateur d'une civilisation crée et gère un quartier : depuis la ville, puis sur la fiche du quartier.
 test.describe.configure({ mode: "serial" });
@@ -80,7 +80,7 @@ test("ajouter une religion au quartier", async ({ page }) => {
   await page.goto(`/quartier/${quartierId}`);
   await main(page).getByRole("button", { name: "Ajouter", exact: true }).click();
   const dialog = page.locator("dialog[open]");
-  await dialog.locator("select").selectOption({ label: titles.religion });
+  await choisir(dialog.locator("select"), { label: titles.religion });
   await dialog.locator('input[name="influence"]').fill("40");
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(/succès/i);

@@ -58,7 +58,7 @@ test("le joueur crée un personnage avec un portrait et un skin envoyés", async
   const dialog = page.locator("dialog[open]");
   await dialog.locator('input[name="name"]').fill(`Aldric ${suffixe}`);
   // Espèce proposée par défaut : Humain
-  await expect(dialog.locator('select[name="espece_id"] option:checked')).toHaveText("Humain");
+  await expect(dialog.locator('[data-champ="espece_id"] .choix-actif .choix-label')).toHaveText("Humain");
   // Un onglet par source : seuls les champs de l'onglet choisi sont affichés
   const portrait = dialog.getByRole("tablist", { name: "Portrait" });
   const skin = dialog.getByRole("tablist", { name: "Skin" });

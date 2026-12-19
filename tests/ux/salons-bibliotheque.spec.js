@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiPost, blockExternalRequests, createSession, linkDiscordAccount, readAlert, setForumThreads, setJournalMessages, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiPost, blockExternalRequests, createSession, linkDiscordAccount, readAlert, setForumThreads, setJournalMessages, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Salons du serveur lus dans la bibliothèque : la taverne, les rumeurs et le forum de la diplomatie
 // (Shard-API services/salons_lecture.py ; identifiants des salons dans playwright.config.js, SHARD_SALONS_LECTURE).
@@ -105,7 +105,7 @@ async function signer(page, texte) {
   await expect(associer).toHaveCount(1);
   await associer.click();
   const dialog = page.locator("dialog[open]");
-  await dialog.locator('select[name="personnage_id"]').selectOption({ label: nom });
+  await choisir(dialog.locator('[data-champ="personnage_id"]'), { label: nom });
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(new RegExp(`signé par ${nom}`));
   await expect(page.getByRole("link", { name: nom, exact: true })).toBeVisible();

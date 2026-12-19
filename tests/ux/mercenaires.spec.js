@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, creerVille, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, creerVille, createSession, makeModerateur, readAlert, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Compagnies de mercenaires : déclarées par une civilisation sur sa fiche, prises sur l'armée de la ville, engagées par
 // un belligérant depuis la fiche de sa guerre, sans que leur civilisation entre dans un camp.
@@ -51,7 +51,7 @@ test("une civilisation déclare une compagnie sur sa fiche, dans la limite de sa
   const section = main(page).locator("#mercenaires");
   await section.getByRole("button", { name: /Déclarer/ }).click();
   const dialog = page.locator("dialog[open]");
-  await dialog.locator('select[name="ville_id"]').selectOption({ label: `Fort de Condottieri ${suffixe} (15 soldats disponibles)` });
+  await choisir(dialog.locator('[data-champ="ville_id"]'), { label: `Fort de Condottieri ${suffixe} (15 soldats disponibles)` });
   await dialog.locator('input[name="title"]').fill(`Lames grises ${suffixe}`);
   await dialog.locator('input[name="effectif"]').fill("10");
   await dialog.locator('input[name="tarif"]').fill("30 tetras par bataille");

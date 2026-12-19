@@ -59,6 +59,8 @@ export default function AlliancesPage() {
     const user = getSessionUser();
     const [alliances, setAlliances] = useState([]);
     const [civilisations, setCivilisations] = useState([]);
+    // Tant que les civilisations ne sont pas lues, on ne sait pas encore lesquelles l'utilisateur dirige
+    const [civilisationsLues, setCivilisationsLues] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
     const [filtres, changerFiltres] = useFiltresMemorises("alliances-filtres", FILTRES_DEFAUT, { type: TYPES, tri: TRIS, visibilite: VISIBILITES });
@@ -73,6 +75,7 @@ export default function AlliancesPage() {
             .finally(() => setLoading(false));
         getCivilisations()
             .then((data) => setCivilisations(Array.isArray(data) ? data : []))
+            .finally(() => setCivilisationsLues(true))
             .catch((err) => console.error("Error fetching civilisations:", err));
     }, []);
 
@@ -125,7 +128,7 @@ export default function AlliancesPage() {
                         title="Les Alliances de Tetrago"
                         description="Pactes de sang ou traités d'ambassadeurs : les civilisations s'unissent pour se défendre et peser sur le destin du monde. Rejoignez une alliance, ou scellez la vôtre."
                         topRight={
-                            <button onClick={openCreate} className="flex flex-nowrap justify-end gap-2 items-center h-full bg-base-200 hover:bg-base-300 text-base-content rounded-3xl tooltip tooltip-left" data-tip="Nouvelle alliance" style={{ padding: '0.75rem 0.75rem 0.75rem 1.25rem', cursor: 'pointer' }}>
+                            <button onClick={openCreate} disabled={!civilisationsLues} className="flex flex-nowrap justify-end gap-2 items-center h-full bg-base-200 hover:bg-base-300 text-base-content rounded-3xl tooltip tooltip-left" data-tip="Nouvelle alliance" style={{ padding: '0.75rem 0.75rem 0.75rem 1.25rem', cursor: 'pointer' }}>
                                 <span className="flex">Alliance</span>
                                 <FontAwesomeIcon icon="fas fa-plus" />
                             </button>

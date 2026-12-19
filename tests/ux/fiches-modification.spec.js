@@ -117,9 +117,12 @@ test("l'introduction d'une ville se saisit dans sa fenêtre et sa description da
   await expect(main(page).locator("strong", { hasText: "trois bergers" })).toBeVisible();
 
   // Enregistrées en base, sans effacer l'introduction ni la date de fondation
-  const { villes } = await apiGet(`/civilisations/read/${civilisation.id}`);
-  const enregistree = villes.find((item) => item.id === ville.id);
-  expect(enregistree).toMatchObject({
+  // (relue jusqu'à ce que l'enregistrement de la description, lancé par « Sauvegarder », soit fini)
+  await expect.poll(async () => {
+    const { villes } = await apiGet(`/civilisations/read/${civilisation.id}`);
+    const enregistree = villes.find((item) => item.id === ville.id);
+    return { introduction: enregistree.introduction, description: enregistree.description, founded_date: enregistree.founded_date };
+  }).toEqual({
     introduction: "Un hameau de bergers au bord du gué.",
     description: "## Histoire\n\nFondé par **trois bergers**.",
     founded_date: "0042-03-15",

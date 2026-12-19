@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Score RP (Shard-API score_rp, PLAN_SCORE_RP.md lot 4) : les dirigeants déclarent les bâtiments d'une ville, choisissent
 // les sources d'un bâtiment à bonus et répartissent ses items ; le score se calcule aussitôt. Un visiteur voit les
@@ -54,7 +54,7 @@ test("le fondateur déclare un logement et une chaîne depuis la fiche de la vil
   const declarer = async (type, nom, champs = async () => { }) => {
     await section(page).getByRole("button", { name: "Déclarer" }).first().click();
     const fenetre = page.locator("dialog[open]");
-    await fenetre.getByLabel("Type de bâtiment").selectOption(type);
+    await choisir(fenetre.getByLabel("Type de bâtiment"), type);
     await fenetre.getByLabel("Nom du bâtiment").fill(nom);
     await champs(fenetre);
     await fenetre.getByRole("button", { name: "Déclarer" }).click();

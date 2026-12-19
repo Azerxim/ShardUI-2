@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeAdmin, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeAdmin, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Administrateurs du site : événement global au calendrier (au nom de Tetrago), et, à chaque choix de personnage,
 // tous les personnages du site (inscription, action secrète, candidature, poste, maison…).
@@ -42,9 +42,9 @@ test("l'administrateur annonce un événement global, au nom de Tetrago", async 
   await page.goto(`/calendrier?mois=${mois}`);
   await page.locator("main.container").getByRole("button", { name: "Annoncer", exact: true }).click();
   const dialog = page.locator("dialog[open]");
-  await dialog.locator('select[name="organisateur"]').selectOption({ label: "Tetrago · Événement global" });
+  await choisir(dialog.locator('[data-champ="organisateur"]'), { label: "Tetrago · Événement global" });
   await dialog.locator('input[name="title"]').fill(`Fête du serveur ${suffixe}`);
-  await dialog.locator('select[name="type"]').selectOption("fete");
+  await choisir(dialog.locator('[data-champ="type"]'), "fete");
   await dialog.locator('input[name="date_debut"]').fill(dateHeure(dansTroisJours));
   await dialog.getByRole("button", { name: "Annoncer" }).click();
   const succes = page.locator(".swal2-popup.swal2-icon-success");
@@ -67,7 +67,7 @@ test("l'administrateur inscrit n'importe quel personnage, un joueur seulement le
   // Le personnage d'un autre joueur est proposé, avec son joueur
   const choix = page.locator(".swal2-select");
   await expect(choix.locator("option", { hasText: `Iseult ${suffixe}` })).toHaveText(new RegExp(`Iseult ${suffixe} \\(`));
-  await choix.selectOption({ label: await choix.locator("option", { hasText: `Iseult ${suffixe}` }).innerText() });
+  await choisir(choix, { label: await choix.locator("option", { hasText: `Iseult ${suffixe}` }).innerText() });
   await page.locator(".swal2-confirm").click();
   const succes = page.locator(".swal2-popup.swal2-icon-success");
   await expect(succes).toBeVisible();

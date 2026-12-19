@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiGet, apiPost, blockExternalRequests, createSession, signIn, uniqueSuffix } from "./helpers.js";
+import { apiGet, apiPost, blockExternalRequests, createSession, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Connexions du score RP (PLAN_SCORE_RP.md lot 6) : depuis la fiche d'une ville, ses dirigeants la relient à une autre
 // ville de la civilisation (ouverte aussitôt, les points s'additionnent) ou proposent une connexion à une autre
@@ -38,7 +38,7 @@ test("relier deux villes de la civilisation additionne leurs points", async ({ p
   await page.goto(`/civilisation/${civilisationId}/ville/${val.id}#batiments`);
   await section(page).getByRole("button", { name: "Relier à une ville" }).click();
   const fenetre = page.locator("dialog[open]");
-  await fenetre.locator("select").selectOption(String(mont.id));
+  await choisir(fenetre.getByRole("radiogroup", { name: "Vers" }), String(mont.id));
   // La longueur part de la distance à vol d'oiseau
   await expect(fenetre.getByLabel("Longueur (blocs)")).toHaveValue("300");
   await fenetre.getByLabel("Nom (facultatif)").fill("Route du sel");
@@ -64,7 +64,7 @@ test("une connexion vers une autre civilisation est proposée puis acceptée", a
   await page.goto(`/civilisation/${civilisationId}/ville/${val.id}#batiments`);
   await section(page).getByRole("button", { name: "Relier à une ville" }).click();
   const fenetre = page.locator("dialog[open]");
-  await fenetre.locator("select").selectOption(String(nuit.id));
+  await choisir(fenetre.getByRole("radiogroup", { name: "Vers" }), String(nuit.id));
   await expect(fenetre).toContainText("devront accepter");
   await fenetre.getByLabel("Un caravanier la parcourt").check();
   await fenetre.getByRole("button", { name: "Proposer" }).click();

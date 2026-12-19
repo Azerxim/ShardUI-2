@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiPost, blockExternalRequests, createSession, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { apiPost, blockExternalRequests, createSession, readAlert, signIn, uniqueSuffix, valeurChoisie } from "./helpers.js";
 
 // Tuile « Habitants » d'une civilisation : un joueur connecté y crée un personnage qui réside d'office dans la civilisation.
 const suffixe = uniqueSuffix();
@@ -17,7 +17,7 @@ test("un joueur crée depuis la civilisation un personnage qui y réside", async
   await page.reload();
   await page.getByRole("button", { name: "Créer", exact: true }).click();
   const modale = page.locator("dialog[open]");
-  await expect(modale.locator('select[name="civilisation_id"]')).toHaveValue(String(civilisation.id));
+  await expect.poll(() => valeurChoisie(modale.locator('[data-champ="civilisation_id"]'))).toBe(String(civilisation.id));
   await modale.locator('input[name="name"]').fill(`Meunier ${suffixe}`);
   await modale.getByRole("button", { name: "Créer" }).click();
   expect(await readAlert(page)).toContain(`Meunier ${suffixe} s'installe ici`);

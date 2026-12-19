@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, readAnnouncements, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, readAnnouncements, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Pactes secrets : une civilisation, une alliance ou un commerce propose un pacte à une autre partie, qui le signe ou le
 // refuse. Non signé, il n'existe que pour les deux parties ; signé, il est scellé au registre ; chaque partie peut le révéler.
@@ -91,8 +91,8 @@ test("proposer un pacte avec le formulaire, puis le refus et le retrait", async 
   await page.goto("/actions-secretes");
   await main(page).getByRole("button", { name: "Proposer un pacte" }).click();
   const dialog = page.locator("dialog[open]");
-  await dialog.locator('select[name="auteur"]').selectOption({ label: `Civilisation · ${noms.civilisation}` });
-  await dialog.locator('select[name="partie"]').selectOption({ label: `Commerce · ${noms.commerce}` });
+  await choisir(dialog.locator('[data-champ="auteur"]'), { label: `Civilisation · ${noms.civilisation}` });
+  await choisir(dialog.locator('[data-champ="partie"]'), { label: `Commerce · ${noms.commerce}` });
   await dialog.locator('input[name="title"]').fill(`Trêve marchande ${suffix}`);
   await dialog.locator('textarea[name="content"]').fill("Aucun péage sur la route du Comptoir pendant un an.");
   await dialog.locator('button[type="submit"]').click();

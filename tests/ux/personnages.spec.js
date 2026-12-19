@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiPost, blockExternalRequests, createDiscordJournal, createSession, linkDiscordAccount, linkPlatform, makeModerateur, readAlert, setJournalMessages, signIn, uniqueSuffix } from "./helpers.js";
+import { apiPost, blockExternalRequests, createDiscordJournal, createSession, linkDiscordAccount, linkPlatform, makeModerateur, readAlert, setJournalMessages, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Personnages v1 : création libre, profil, et signature des messages de journaux par leur auteur Discord.
 // Les messages du salon sont fournis par tests/ux/.env-api/fake-journal-messages.json (aucun appel à Discord).
@@ -54,7 +54,7 @@ test("un modérateur RP ajoute une espèce, proposée ensuite sur les fiches", a
 
   await page.goto("/personnages");
   await main(page).getByRole("button", { name: "Nouveau personnage" }).click();
-  await expect(page.locator('dialog[open] select[name="espece_id"] option', { hasText: espece })).toHaveCount(1);
+  await expect(page.locator('dialog[open] [data-champ="espece_id"] label', { hasText: espece })).toHaveCount(1);
   await context.close();
 });
 
@@ -73,8 +73,8 @@ test("un joueur crée un personnage, sans validation", async ({ browser }) => {
 
   const dialog = page.locator("dialog[open]");
   await dialog.locator('input[name="name"]').fill(nom);
-  await dialog.locator('select[name="espece_id"]').selectOption({ label: "Elfe" });
-  await dialog.locator('select[name="classe_id"]').selectOption({ label: "Mage" });
+  await choisir(dialog.locator('[data-champ="espece_id"]'), { label: "Elfe" });
+  await choisir(dialog.locator('[data-champ="classe_id"]'), { label: "Mage" });
   await dialog.locator('input[name="grade"]').fill("Chevalier errant");
   await dialog.locator('textarea[name="description"]').fill("Parti de sa forêt natale.");
   await dialog.locator('button[type="submit"]').click();
@@ -97,16 +97,17 @@ test("le personnage prend le skin du compte Minecraft lié", async ({ browser })
     const dialog = page.locator("dialog[open]");
     await dialog.getByRole("tablist", { name: "Skin" }).getByRole("tab", { name: "Compte Minecraft" }).click();
     await dialog.locator('button[type="submit"]').click();
-    return readAlert(page);
+    return dialog;
   };
 
-  // Sans compte Minecraft lié : refus expliqué
-  expect(await modifier()).toMatch(/Liez d'abord un compte Minecraft/);
+  // Sans compte Minecraft lié : refus expliqué dans la fenêtre, qui reste ouverte
+  await expect((await modifier()).getByRole("alert")).toContainText(/Liez d'abord un compte Minecraft/);
   await page.keyboard.press("Escape");
 
   linkPlatform(joueur.user.id, "microsoft", `mc${suffix}`);
   await page.reload();
-  expect(await modifier()).toMatch(/mis à jour/);
+  await modifier();
+  expect(await readAlert(page)).toMatch(/mis à jour/);
   // Requêtes externes bloquées : la texture du rendu 3D (SkinViewer3D) ne se charge pas, la fiche montre le rendu 2D
   await expect(main(page).getByRole("img", { name: `Skin Minecraft de ${nom}` })).toHaveAttribute("src", new RegExp(`mc-heads\\.net/body/mc${suffix}`));
   await context.close();
@@ -135,7 +136,7 @@ test("l'auteur Discord associe son message de journal à son personnage", async 
   await associer.click();
 
   const dialog = page.locator("dialog[open]");
-  await dialog.locator('select[name="personnage_id"]').selectOption({ label: nom });
+  await choisir(dialog.locator('[data-champ="personnage_id"]'), { label: nom });
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(new RegExp(`signé par ${nom}`));
 

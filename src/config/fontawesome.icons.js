@@ -158,6 +158,7 @@ import { definition as fasIdCard } from "@fortawesome/free-solid-svg-icons/faIdC
 import { definition as fasImage } from "@fortawesome/free-solid-svg-icons/faImage";
 import { definition as fasImages } from "@fortawesome/free-solid-svg-icons/faImages";
 import { definition as fasInbox } from "@fortawesome/free-solid-svg-icons/faInbox";
+import { definition as fasInfo } from "@fortawesome/free-solid-svg-icons/faInfo";
 import { definition as fasItalic } from "@fortawesome/free-solid-svg-icons/faItalic";
 import { definition as fasKey } from "@fortawesome/free-solid-svg-icons/faKey";
 import { definition as fasKhanda } from "@fortawesome/free-solid-svg-icons/faKhanda";
@@ -457,6 +458,7 @@ export default [
     fasImage,
     fasImages,
     fasInbox,
+    fasInfo,
     fasItalic,
     fasKey,
     fasKhanda,

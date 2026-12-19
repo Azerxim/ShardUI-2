@@ -3,8 +3,9 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import Modale from "@/components/scoreRp/Modale";
 import { declarerBatiment, getReligions, modifierBatiment } from "@/services/api";
-import { ORDRE_CATEGORIES, UNITES, iconeBatiment } from "@/config/scoreRp";
-import { alerteErreur } from "@/utils/alerteErreur";
+import { ORDRE_CATEGORIES, UNITES, iconeBatiment, pointsTexte } from "@/config/scoreRp";
+import Choix from "@/components/ui/Choix";
+import { messageErreur } from "@/utils/alerteErreur";
 
 // ===== Déclarer ou modifier un bâtiment =====
 // Type choisi dans le catalogue (non modifiable ensuite : maison ou immeuble pour un logement, sans compter les lits),
@@ -48,6 +49,7 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
     } : vide);
     const [religions, setReligions] = useState(null);
     const [occupe, setOccupe] = useState(false);
+    const [erreur, setErreur] = useState(null);
     const edition = Boolean(batiment);
 
     const type = catalogue?.batiments.find((t) => t.type === valeurs.type) ?? null;
@@ -74,13 +76,15 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
         if (champs.includes("animaux")) corps.animaux = Object.fromEntries(Object.entries(valeurs.animaux).filter(([, n]) => n !== "" && n > 0));
         if (remparts) corps.interieur_remparts = valeurs.interieur_remparts;
         setOccupe(true);
+        setErreur(null);
         try {
             const donnees = edition
                 ? await modifierBatiment(batiment.id, corps)
                 : await declarerBatiment({ ...corps, ville_id: villeId, type: valeurs.type });
             onEnregistre(donnees);
         } catch (error) {
-            alerteErreur(edition ? "Modification impossible" : "Déclaration impossible", error);
+            // Dans la fenêtre, qui reste ouverte avec ce qui a été saisi
+            setErreur(`${edition ? "Modification impossible" : "Déclaration impossible"} : ${messageErreur(error)}`);
         } finally {
             setOccupe(false);
         }
@@ -99,24 +103,26 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
             occupe={occupe}
             desactive={incomplet}
             large
+            erreur={erreur}
         >
             <fieldset className="fieldset">
                 <legend className="fieldset-legend">Bâtiment</legend>
-                <select
-                    className="select select-ghost bg-base-100 brightness-98 w-full"
+                <Choix
+                    label="Type de bâtiment"
+                    name="type-batiment"
+                    forme={edition ? "boutons" : "catalogue"}
+                    groupes={catalogue.categories}
+                    options={(edition ? (type ? [type] : []) : parCategorie.flatMap(({ types }) => types)).map((t) => ({
+                        value: t.type,
+                        label: t.label,
+                        groupe: t.categorie,
+                        icone: iconeBatiment(t.type, t.categorie),
+                        detail: pointsTexte(t.points) === "aucun point" ? null : pointsTexte(t.points),
+                    }))}
                     value={valeurs.type}
-                    onChange={(e) => changer("type", e.target.value)}
-                    disabled={edition}
                     required
-                    aria-label="Type de bâtiment"
-                >
-                    <option value="" disabled>Choisissez dans la liste</option>
-                    {parCategorie.map(({ categorie, types }) => (
-                        <optgroup key={categorie} label={catalogue.categories[categorie]}>
-                            {types.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
-                        </optgroup>
-                    ))}
-                </select>
+                    onChange={(v) => changer("type", v)}
+                />
                 {edition ? <p className="label text-xs">Le type ne change pas : supprimez le bâtiment pour en déclarer un autre.</p> : null}
             </fieldset>
 
@@ -139,16 +145,16 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
             {champs.includes("religion") ? (
                 <fieldset className="fieldset">
                     <legend className="fieldset-legend">Religion</legend>
-                    <select
-                        className="select select-ghost bg-base-100 brightness-98 w-full"
-                        value={valeurs.religion_id}
-                        onChange={(e) => changer("religion_id", e.target.value)}
-                        required
-                        aria-label="Religion du bâtiment"
-                    >
-                        <option value="" disabled>{religions === null ? "Chargement…" : "Choisissez une religion"}</option>
-                        {(religions ?? []).map((religion) => <option key={religion.id} value={religion.id}>{religion.title}</option>)}
-                    </select>
+                    {religions === null ? <p className="italic opacity-70">Chargement…</p> : (
+                        <Choix
+                            label="Religion du bâtiment"
+                            name="religion-batiment"
+                            options={religions.map((religion) => ({ value: religion.id, label: religion.title, icone: religion.icon || "fa-solid fa-place-of-worship", couleur: religion.color || null }))}
+                            value={valeurs.religion_id}
+                            required
+                            onChange={(v) => changer("religion_id", v)}
+                        />
+                    )}
                     <p className="label text-xs">Les {UNITES.UR.court} du bâtiment vont à cette religion.</p>
                 </fieldset>
             ) : null}

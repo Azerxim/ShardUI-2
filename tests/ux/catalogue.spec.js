@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, readAlert, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Catalogue des boutiques : chaque magasin publie ses articles et leurs prix en tetras et petits tetras, enregistrés en
 // petits tetras (tenu par le Fondateur et les
@@ -53,7 +53,7 @@ test("le marchand ajoute un article depuis la fiche du commerce", async ({ page,
 
   const dialog = page.locator("dialog[open]");
   await dialog.locator('input[name="title"]').fill(`Flèches ${suffixe}`);
-  await dialog.locator('select[name="categorie"]').selectOption("armes");
+  await choisir(dialog.locator('[data-champ="categorie"]'), "armes");
   await dialog.locator('input[name="prix_tetras"]').fill("1");
   await dialog.locator('input[name="prix_petits"]').fill("4");
   await dialog.locator('input[name="quantite"]').fill("16");

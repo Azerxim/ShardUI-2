@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, creerVille, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, creerVille, createSession, makeModerateur, readAlert, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Occupations du score RP pendant une guerre (PLAN_SCORE_RP.md lot 8) : l'attaquant occupe un immeuble du défenseur
 // depuis la fiche de la guerre (la ville perd la moitié de ses points), le défenseur le déclare repris, l'attaquant
@@ -53,9 +53,10 @@ test("l'attaquant occupe un immeuble depuis la fiche de la guerre", async ({ pag
   const fenetre = page.locator("dialog[open]");
   const cible = fenetre.getByLabel("Cible de l'occupation");
   // La maison derrière les remparts est protégée
-  await expect(cible.locator("option", { hasText: "Maison close" })).toHaveAttribute("disabled", "");
-  await expect(cible.locator("option", { hasText: "Maison close" })).toContainText("protégé par les remparts");
-  await cible.selectOption({ label: "Immeuble 1 · Immeuble" });
+  const close = cible.locator("label", { hasText: "Maison close" });
+  await expect(close.getByRole("radio")).toBeDisabled();
+  await expect(close).toContainText("protégé par les remparts");
+  await choisir(cible, { label: "Immeuble 1 · Immeuble" });
   await fenetre.getByRole("button", { name: "Occuper" }).click();
 
   const ligne = section(page).locator("li[data-occupation]");

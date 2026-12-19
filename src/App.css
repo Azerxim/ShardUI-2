@@ -191,8 +191,269 @@
   min-width: 0;
 }
 
+/* Fenêtre (components/ui/Fenetre.jsx) : en-tête et pied toujours visibles, seul le corps défile. Le liseré du haut dit
+   la nature de l'action : or (ordinaire), gueules (danger), sinople (validation). */
+.modal-box.fenetre {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  max-height: 90dvh;
+  overflow: hidden;
+  border-top: 4px solid var(--color-primary);
+}
+.modal-box.fenetre-danger {
+  border-top-color: var(--color-error);
+}
+.modal-box.fenetre-succes {
+  border-top-color: var(--color-success);
+}
+.fenetre-tete {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 0.75rem 0.75rem 1.25rem;
+}
+.fenetre-pastille {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  background: var(--color-base-200);
+}
+.fenetre-danger .fenetre-pastille {
+  color: var(--color-error);
+  background: color-mix(in oklab, var(--color-error) 14%, var(--color-base-100));
+}
+.fenetre-titre {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.fenetre-forme {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fenetre-corps {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.25rem 1.25rem 1.25rem;
+}
+.fenetre-pied {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+}
+/* Action destructrice (Supprimer) : à gauche, séparée des autres */
+.fenetre-pied .fenetre-pied-gauche {
+  margin-right: auto;
+}
+@media (max-width: 639px) {
+  .modal-box.fenetre {
+    max-height: 92dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .fenetre-pied > .btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* Messages en bas de l'écran (utils/fenetres.jsx, toast) : un popover, pour passer au-dessus d'une fenêtre ouverte */
+.toasts {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  width: min(22.5rem, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.toasts:not(:popover-open) {
+  display: none;
+}
+.toast-message {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 0.75rem 1rem 1rem;
+  border-radius: var(--radius-box);
+  background: var(--color-neutral);
+  color: var(--color-neutral-content);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+.toast-pastille {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+}
+.toast-succes .toast-pastille { background: #45b584; color: #06170f; }
+.toast-info .toast-pastille { background: #6f8ff0; color: #0d1230; }
+.toast-erreur .toast-pastille { background: #e5566b; color: #1a0509; }
+.toast-barre {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  transform-origin: left;
+  animation: toast-temps linear forwards;
+}
+.toast-succes .toast-barre { background: #45b584; }
+.toast-info .toast-barre { background: #6f8ff0; }
+.toast-message:hover .toast-barre {
+  animation-play-state: paused;
+}
+@keyframes toast-temps {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+/* Mouvement réduit : la barre ne se voit plus, mais son temps (qui retire le message) court toujours */
+@media (prefers-reduced-motion: reduce) {
+  .toast-barre { opacity: 0; }
+}
+
 /* Mots cherchés dans le texte d'un livre (utils/surlignage.js, CSS Custom Highlight API) */
 ::highlight(recherche-livre) {
   background-color: color-mix(in oklab, var(--color-warning) 55%, transparent);
   color: inherit;
+}
+
+/* Choix sans liste déroulante (components/ui/Choix.jsx) : boutons, liste filtrable ou catalogue de tuiles */
+.choix-bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.choix-boutons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem;
+}
+.choix-pile,
+.choix-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.choix-liste {
+  max-height: 16rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+.choix-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+.choix-titre-groupe {
+  grid-column: 1 / -1;
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+.choix {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: var(--radius-field);
+  background: var(--color-base-100);
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.choix:hover {
+  border-color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+}
+.choix:has(:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.choix-actif {
+  border-color: var(--color-base-content);
+  box-shadow: inset 0 0 0 1px var(--color-base-content);
+  background: var(--color-base-200);
+}
+.choix-inactif {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.choix-tuile {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.choix-icone {
+  opacity: 0.8;
+  flex: none;
+}
+.choix-blason {
+  flex: none;
+  width: 1.1rem;
+  height: 1.35rem;
+  border-radius: 3px 3px 0.6rem 0.6rem;
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 20%, transparent);
+}
+.choix-texte {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.choix-label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.choix-aide,
+.choix-detail {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.choix-detail {
+  flex: none;
+}
+.choix-tuile .choix-detail {
+  flex: initial;
+}
+.choix-coche {
+  flex: none;
 }

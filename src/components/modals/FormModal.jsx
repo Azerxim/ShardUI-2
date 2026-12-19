@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Swal from "sweetalert2";
 import InputDateRp from "@/components/temps/InputDateRp";
 import IconPicker from "@/components/ui/IconPicker";
 import ColorPicker from "@/components/ui/ColorPicker";
 
 import LocalisationField from "@/components/modals/fields/LocalisationField";
+import Fenetre from "@/components/ui/Fenetre";
+import Choix from "@/components/ui/Choix";
 
 const resolve = (option, values) => (typeof option === "function" ? option(values) : option);
 
 // Modale de formulaire décrite par la page (alliances, guerres…).
 // fields : [{ name, label, type, options, required, placeholder, help, empty, resets }]
-//   options : [{ value, label, groupe? }] ; avec groupe, un select range ses choix en <optgroup>
+//   options : [{ value, label, groupe?, aide?, detail?, icone?, couleur? }] ; un select n'est plus une liste déroulante :
+//     components/ui/Choix.jsx (boutons, liste filtrable, ou catalogue par groupe) ; vide : libellé du choix « aucun »
 //   type : "text" | "textarea" | "select" | "radio" | "checkboxes" | "file" | "date" | "number" | "color" | "icon" (toutes les icônes) | "icons" (choix parmi options)
 //   date : date RP (vide par défaut, calendrier ouvert sur la date du jour RP, components/temps/InputDateRp.jsx),
 //   sauf avec reel: true (date du calendrier réel, ex. jours d'une foire)
@@ -21,11 +23,14 @@ const resolve = (option, values) => (typeof option === "function" ? option(value
 //     l'onglet actif sont affichés (ceux des autres gardent leur valeur : c'est à onSubmit de l'ignorer)
 //   options (select, radio, icons) et empty (texte si aucun choix) : valeur ou fonction (valeurs) => valeur
 //   resets : champs vidés quand celui-ci change (ex. le type de guerre remet à zéro les camps)
-// onSubmit(valeurs) appelle l'API ; une Error levée affiche son message puis rouvre la modale.
+// onSubmit(valeurs) appelle l'API ; une Error levée affiche son message en haut de la fenêtre, qui reste ouverte.
 // Pour repartir de nouvelles valeurs initiales, changer la key du composant.
-export default function FormModal({ id, title, intro = null, fields = [], initialValues = {}, submitLabel = "Valider", submitIcon = "fas fa-check", submitClass = "btn-primary", onSubmit = async () => { } }) {
+// Fenêtre (components/ui/Fenetre.jsx) : sousTitre et icone facultatifs ; le liseré suit le bouton de validation
+// (btn-error : gueules, btn-success : sinople, sinon or).
+export default function FormModal({ id, title, sousTitre = null, icone = null, intro = null, fields = [], initialValues = {}, submitLabel = "Valider", submitIcon = "fas fa-check", submitClass = "btn-primary", onSubmit = async () => { } }) {
     const [values, setValues] = useState(initialValues);
     const [busy, setBusy] = useState(false);
+    const [erreur, setErreur] = useState(null);
 
     const dialog = () => document.getElementById(id);
 
@@ -39,22 +44,24 @@ export default function FormModal({ id, title, intro = null, fields = [], initia
 
     const blocked = fields.some((field) => field.required && ["select", "radio"].includes(field.type) && (resolve(field.options, values) || []).length === 0);
 
+    // Fermée par la croix, Annuler ou Échap : la prochaine ouverture repart des valeurs initiales
     const handleCancel = () => {
         dialog()?.close();
+    };
+    const handleClosed = () => {
         setValues(initialValues);
+        setErreur(null);
     };
 
     const handleSubmit = async (event) => {
         event.preventDefault();
         setBusy(true);
-        // La modale (top layer) masquerait les alertes : on la ferme avant l'appel
-        dialog()?.close();
+        setErreur(null);
         try {
             await onSubmit(values);
-            setValues(initialValues);
+            dialog()?.close();
         } catch (error) {
-            await Swal.fire({ icon: "error", title: "Action impossible", text: error.message });
-            dialog()?.showModal();
+            setErreur(error.message || "L'action n'a pas pu se faire. Réessayez dans un instant.");
         } finally {
             setBusy(false);
         }
@@ -72,19 +79,19 @@ export default function FormModal({ id, title, intro = null, fields = [], initia
                 if (options.length === 0) {
                     return <p className="italic opacity-70">{resolve(field.empty, values) || "Aucun choix disponible."}</p>;
                 }
+                // Pas de liste déroulante : boutons, liste filtrable ou catalogue selon le nombre de choix
                 return (
-                    <select name={field.name} value={options.some((opt) => String(opt.value) === String(value)) ? String(value) : ""} required={field.required} onChange={(e) => setValue(field, e.target.value)} className="select select-ghost bg-base-100 brightness-98 w-full">
-                        {/* Choix facultatif : le libellé vide (« Aucune ») reste sélectionnable */}
-                        <option value="" disabled={field.required}>{field.placeholder || "Choisir…"}</option>
-                        {options.some((opt) => opt.groupe)
-                            // Options rangées par groupe (opt.groupe) : un <optgroup> par groupe, dans l'ordre d'apparition
-                            ? [...new Set(options.map((opt) => opt.groupe ?? ""))].map((groupe) => (
-                                <optgroup key={groupe || "-"} label={groupe || "Autres"}>
-                                    {options.filter((opt) => (opt.groupe ?? "") === groupe).map((opt) => <option key={opt.value} value={String(opt.value)}>{opt.label}</option>)}
-                                </optgroup>
-                            ))
-                            : options.map((opt) => <option key={opt.value} value={String(opt.value)}>{opt.label}</option>)}
-                    </select>
+                    <Choix
+                        label={field.label}
+                        name={`${id}-${field.name}`}
+                        champ={field.name}
+                        options={options}
+                        value={value}
+                        required={field.required}
+                        vide={field.vide || field.placeholder || "Aucun"}
+                        forme={field.forme}
+                        onChange={(v) => setValue(field, v)}
+                    />
                 );
             case "radio":
                 return (
@@ -190,36 +197,35 @@ export default function FormModal({ id, title, intro = null, fields = [], initia
         );
     }
 
+    const ton = submitClass.includes("btn-error") ? "danger" : submitClass.includes("btn-success") ? "succes" : "normal";
+
     return (
-        <dialog id={id} className="modal">
-            <div className="modal-box max-h-[90dvh] overflow-y-auto">
-                <h3 className="flex justify-center w-full font-bold text-2xl pr-8">{title}</h3>
-                <div className="divider divider-neutral"></div>
-                <form onSubmit={handleSubmit}>
-                    <button className="btn btn-md btn-circle btn-ghost absolute right-4 top-4" type="button" aria-label="Fermer" onClick={handleCancel}>
-                        <FontAwesomeIcon icon="fas fa-xmark" size="xl" />
+        <Fenetre
+            id={id}
+            titre={title}
+            sousTitre={sousTitre}
+            icone={icone}
+            ton={ton}
+            erreur={erreur}
+            onFermer={handleClosed}
+            onSubmit={handleSubmit}
+            pied={(
+                <>
+                    <button type="button" className="btn btn-ghost" onClick={handleCancel}>Annuler</button>
+                    <button type="submit" className={`btn gap-2 ${submitClass}`} disabled={busy || blocked}>
+                        {busy ? <span className="loading loading-spinner loading-sm"></span> : <FontAwesomeIcon icon={submitIcon} />}
+                        {submitLabel}
                     </button>
-                    <div className="flex flex-col gap-4">
-                        {intro ? (
-                            <div role="note" className="alert alert-info alert-soft">
-                                <FontAwesomeIcon icon="fa-solid fa-circle-info" />
-                                <span>{intro}</span>
-                            </div>
-                        ) : null}
-                        {fields.map(renderChamp)}
-                    </div>
-                    <div className="modal-action">
-                        <button type="button" className="btn btn-md rounded-3xl" onClick={handleCancel}>Annuler</button>
-                        <button type="submit" className={`btn btn-md rounded-3xl gap-2 ${submitClass}`} disabled={busy || blocked}>
-                            <FontAwesomeIcon icon={submitIcon} />
-                            {submitLabel}
-                        </button>
-                    </div>
-                </form>
-            </div>
-            <form method="dialog" className="modal-backdrop">
-                <button>Close</button>
-            </form>
-        </dialog>
+                </>
+            )}
+        >
+            {intro ? (
+                <div role="note" className="alert alert-info alert-soft">
+                    <FontAwesomeIcon icon="fa-solid fa-circle-info" />
+                    <span>{intro}</span>
+                </div>
+            ) : null}
+            {fields.map(renderChamp)}
+        </Fenetre>
     );
 }

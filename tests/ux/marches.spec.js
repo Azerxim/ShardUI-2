@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, readAlert, readAnnouncements, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, readAlert, readAnnouncements, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Jours de marché des zones commerciales (semaine réelle) et foires datées d'une ville : posés par les dirigeants de la
 // civilisation sur la fiche de la ville (#marches), affichés sur la page des commerces et annoncés sur Discord.
@@ -74,7 +74,7 @@ test("une foire annoncée apparaît sur la fiche, la page des commerces et Disco
   await dialog.locator('input[name="title"]').fill(`Foire aux chevaux ${suffixe}`);
   await dialog.locator('input[name="date_debut"]').fill(iso(3));
   await dialog.locator('input[name="date_fin"]').fill(iso(4));
-  await dialog.locator('select[name="zone_id"]').selectOption({ label: `Halle ${suffixe}` });
+  await choisir(dialog.locator('[data-champ="zone_id"]'), { label: `Halle ${suffixe}` });
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(/foire est annoncée/);
   await expect(section).toContainText(`Foire aux chevaux ${suffixe}`);

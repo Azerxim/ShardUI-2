@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 import TitleH2 from "@/components/ui/TitleH2";
 import EtatVide from "@/components/ui/EtatVide";
 import Modale from "@/components/scoreRp/Modale";
+import Choix from "@/components/ui/Choix";
 import InputDateRp from "@/components/temps/InputDateRp";
 import { annulerCession, cederScoreRp, getCommerceCivilisation, getScoreCatalogue, utiliserCession } from "@/services/api";
 import { iconeBatiment } from "@/config/scoreRp";
@@ -126,24 +127,35 @@ function CederModal({ ouverte, donnees, catalogue, onFermer, onEnregistre }) {
                 Les places ou bonus cédés sont réservés jusqu'à la date choisie : vous ne pourrez ni les reprendre avant, ni supprimer
                 le bâtiment. La civilisation qui les reçoit les branche sur ses propres bâtiments, et peut y renoncer.
             </p>
-            <label className="form-control">
+            <div className="flex flex-col gap-1">
                 <span className="label-text">Ce que vous cédez</span>
-                <select className="select select-bordered w-full" value={offre} onChange={(e) => { setOffre(e.target.value); setNombre(1); }}>
-                    {donnees.offres.map((o) => (
-                        <option key={`${o.nature}-${o.id}`} value={`${o.nature}-${o.id}`}>
-                            {o.nom} ({o.label}, {o.ville}) : {o.nature === "place" ? `${o.nombre} place${o.nombre > 1 ? "s" : ""} libre${o.nombre > 1 ? "s" : ""}` : `${o.nombre} bonus inutilisé${o.nombre > 1 ? "s" : ""}`}
-                            {" · "}{o.items.map((item) => labelItem(catalogue, item).toLowerCase()).join(" ou ")}
-                        </option>
-                    ))}
-                </select>
-            </label>
+                <Choix
+                    label="Ce que vous cédez"
+                    name="commerce-offre"
+                    forme="liste"
+                    options={donnees.offres.map((o) => ({
+                        value: `${o.nature}-${o.id}`,
+                        label: `${o.nom} (${o.label}, ${o.ville})`,
+                        aide: o.items.map((item) => labelItem(catalogue, item).toLowerCase()).join(" ou "),
+                        detail: o.nature === "place" ? `${o.nombre} place${o.nombre > 1 ? "s" : ""} libre${o.nombre > 1 ? "s" : ""}` : `${o.nombre} bonus inutilisé${o.nombre > 1 ? "s" : ""}`,
+                    }))}
+                    value={offre}
+                    required
+                    onChange={(v) => { setOffre(v); setNombre(1); }}
+                />
+            </div>
+            <div className="flex flex-col gap-1">
+                <span className="label-text">À</span>
+                <Choix
+                    label="À"
+                    name="commerce-acheteur"
+                    options={acheteurs.map((p) => ({ value: p.id, label: p.title, couleur: p.color || null, aide: p.vers === "occupee" ? "Liaison occupée" : null }))}
+                    value={acheteur}
+                    required
+                    onChange={setAcheteur}
+                />
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="form-control">
-                    <span className="label-text">À</span>
-                    <select className="select select-bordered w-full" value={acheteur} onChange={(e) => setAcheteur(e.target.value)}>
-                        {acheteurs.map((p) => <option key={p.id} value={p.id}>{p.title}{p.vers === "occupee" ? " (liaison occupée)" : ""}</option>)}
-                    </select>
-                </label>
                 <label className="form-control">
                     <span className="label-text">Nombre</span>
                     <input type="number" className="input input-bordered w-full" min={1} max={choisie?.nombre ?? 1} value={nombre}

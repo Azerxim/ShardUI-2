@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiPost, blockExternalRequests, createSession, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { apiPost, blockExternalRequests, createSession, readAlert, signIn, uniqueSuffix, choisir, valeurChoisie } from "./helpers.js";
 
 // Une civilisation fonde une alliance, en invite une autre qui accepte depuis son profil ; un visiteur comprend comment y entrer.
 test.describe.configure({ mode: "serial" });
@@ -33,7 +33,7 @@ test("fonder une alliance au nom de sa civilisation", async ({ browser }) => {
   await page.goto("/alliances");
   await page.locator('button[data-tip="Nouvelle alliance"]').click();
   const dialog = page.locator("dialog[open]");
-  await expect(dialog.locator('select[name="civilisation_id"]')).toHaveValue(/\d+/);
+  await expect.poll(() => valeurChoisie(dialog.locator('[data-champ="civilisation_id"]'))).toMatch(/\d+/);
   await dialog.locator('input[name="title"]').fill(titles.alliance);
   await dialog.getByText("Diplomatique").click();
   await dialog.locator('button[type="submit"]').click();
@@ -54,7 +54,7 @@ test("inviter une civilisation", async ({ browser }) => {
   const { context, page } = await openAs(browser, fondateur);
   await page.goto(`/alliance/${allianceId}`);
   await main(page).getByRole("button", { name: "Inviter", exact: true }).click();
-  await page.locator("dialog[open] select").selectOption({ label: titles.invitee });
+  await choisir(page.locator("dialog[open] [data-champ]"), { label: titles.invitee });
   await page.locator("dialog[open] button[type='submit']").click();
   expect(await readAlert(page)).toMatch(/succès/i);
   await expect(main(page).getByText("est invitée à rejoindre l'alliance")).toBeVisible();

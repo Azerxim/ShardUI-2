@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getVilles } from "@/services/api";
 import FieldWrapper from "@/components/modals/fields/FieldWrapper";
-import { selectValue } from "@/components/modals/fields/selectValue";
+import Choix from "@/components/ui/Choix";
 
 // Liste déroulante des villes ("Aucune ville" possible si le champ est facultatif)
 export default function VillesField({ champ, value, onChange }) {
@@ -15,21 +15,15 @@ export default function VillesField({ champ, value, onChange }) {
 
   return (
     <FieldWrapper champ={champ}>
-      <select
-        value={selectValue(value, villes.map((ville) => ville.id))}
-        className="select select-ghost bg-base-100 brightness-98 w-full"
-        onChange={(e) => onChange(champ.name, e.target.value)}
+      <Choix
+        champ={champ.name}
+        label={champ.label}
+        options={villes.map((ville) => ({ value: ville.id, label: ville.title, icone: "fa-solid fa-city" }))}
+        value={value}
         required={champ.required}
-      >
-        <option key="placeholder" value="" disabled={champ.required}>
-          {champ.required ? champ.placeholder : "Aucune ville"}
-        </option>
-        {villes.map((ville) => (
-          <option key={ville.id} value={String(ville.id)}>
-            {ville.title}
-          </option>
-        ))}
-      </select>
+        vide="Aucune ville"
+        onChange={(v) => onChange(champ.name, v)}
+      />
     </FieldWrapper>
   );
 }

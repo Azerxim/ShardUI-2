@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiPost, blockExternalRequests, createSession, readAlert, readAnnouncements, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiPost, blockExternalRequests, createSession, readAlert, readAnnouncements, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Lignées et généalogie : liens de parenté depuis la fiche d'un personnage (accord de l'autre joueur quand le personnage
 // n'est pas le sien), maisons nobles avec leur arbre, entrée des mariages et fondations datés dans les chroniques, et
@@ -42,8 +42,8 @@ test("entre ses propres personnages, le lien est établi aussitôt", async ({ pa
   await page.goto(`/personnage/${roi.id}`);
   await main(page).getByRole("button", { name: "Lier", exact: true }).click();
   const dialog = page.locator("dialog[open]");
-  await dialog.locator('select[name="relation"]').selectOption("enfant");
-  await dialog.locator('select[name="autre"]').selectOption(String(prince.id));
+  await choisir(dialog.locator('[data-champ="relation"]'), "enfant");
+  await choisir(dialog.locator('[data-champ="autre"]'), String(prince.id));
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(/lien de parenté est établi/);
   const famille = main(page).locator("#famille");
@@ -58,8 +58,8 @@ test("vers le personnage d'un autre joueur, le lien devient une demande", async 
   await page.goto(`/personnage/${roi.id}`);
   await main(page).getByRole("button", { name: "Lier", exact: true }).click();
   const dialog = page.locator("dialog[open]");
-  await dialog.locator('select[name="relation"]').selectOption("conjoint");
-  await dialog.locator('select[name="autre"]').selectOption(String(reine.id));
+  await choisir(dialog.locator('[data-champ="relation"]'), "conjoint");
+  await choisir(dialog.locator('[data-champ="autre"]'), String(reine.id));
   await dialog.locator('input[name="date_rp"]').fill("0419-06-21");
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(/demande est envoyée/);
@@ -96,7 +96,7 @@ test("une maison fondée dessine l'arbre de sa lignée", async ({ page, context 
   await main(page).getByRole("button", { name: "Fonder une maison" }).first().click();
   const dialog = page.locator("dialog[open]");
   await dialog.locator('input[name="title"]').fill(`Orval ${suffixe}`);
-  await dialog.locator('select[name="chef_id"]').selectOption(String(roi.id));
+  await choisir(dialog.locator('[data-champ="chef_id"]'), String(roi.id));
   await dialog.locator('input[name="devise"]').fill("Plutôt rompre que plier");
   await dialog.locator('input[name="date_fondation"]').fill("0398-03-01");
   await dialog.locator('button[type="submit"]').click();

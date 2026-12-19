@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { test, expect } from "@playwright/test";
-import { API_URL, apiPost, blockExternalRequests, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiPost, blockExternalRequests, createSession, makeModerateur, readAlert, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Déclaration des fermes : le joueur déclare (position, justification RP, photo), un modérateur RP valide ou demande une
 // mise en conformité, y compris pour sa propre ferme. Une déclaration n'est visible que du déclarant et des modérateurs.
@@ -35,9 +35,9 @@ test("le joueur déclare sa ferme avec une photo ; elle attend un modérateur", 
   await main(page).locator("#mes-fermes").getByRole("button", { name: "Déclarer une ferme" }).click();
   const dialog = page.locator("dialog[open]");
   await dialog.locator('input[name="title"]').fill(`Moulin ${suffixe}`);
-  await dialog.locator('select[name="type"]').selectOption("cultures");
+  await choisir(dialog.locator('[data-champ="type"]'), "cultures");
   // Position : même champ que les villes (monde, X, Z et carte de localisation)
-  await dialog.locator("fieldset", { hasText: "Position" }).locator("select").selectOption({ index: 1 });
+  await choisir(dialog.locator('[data-champ="dimension_id"]'), { index: 1 });
   await dialog.locator('input[name="x"]').fill("120");
   await dialog.locator('input[name="z"]').fill("-40");
   await dialog.locator('textarea[name="justification"]').fill("Le meunier nourrit la garnison du bourg");

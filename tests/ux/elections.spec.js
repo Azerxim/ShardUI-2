@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, deplacerScrutin, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, deplacerScrutin, readAlert, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Élections RP : postes du gouvernement, scrutins des civilisations, alliances et religions (candidatures, vote secret
 // ou public, second tour, dépouillement), et l'élu qui prend le poste mis en jeu.
@@ -74,7 +74,7 @@ test("le fondateur ouvre un scrutin qui met le poste de roi en jeu", async ({ pa
   await page.getByRole("button", { name: "Scrutin" }).click();
   const modale = page.locator("dialog[open]");
   await modale.locator('input[name="title"]').fill(`Couronnement ${suffixe}`);
-  await modale.locator('select[name="poste_id"]').selectOption({ label: "Roi" });
+  await choisir(modale.locator('[data-champ="poste_id"]'), { label: "Roi" });
   await modale.locator('input[name="vote_debut"]').fill(champHeure(60));
   await modale.locator('input[name="vote_fin"]').fill(champHeure(120));
   await modale.locator('input[name="date_rp"]').fill("0412-06-21");

@@ -169,6 +169,30 @@ export async function readAlert(page, button = "confirm") {
   return text;
 }
 
+// Choisit une option dans un champ de choix (components/ui/Choix.jsx : boutons radio, plus de liste déroulante).
+// cible : le bloc du champ (ex. dialog.locator('[data-champ="type"]')) ou son groupe de radios ; un <select> restant
+// (filtres des pages, fenêtres écrites à la main) passe par selectOption.
+// option : valeur (texte), { label } (libellé exact) ou { index } (n-ième choix réel, compté à partir de 1 comme sous
+// l'invite d'un <select>)
+export async function choisir(cible, option) {
+  await cible.first().waitFor();
+  const balise = await cible.first().evaluate((el) => el.tagName);
+  if (balise === "SELECT") return cible.selectOption(option);
+  let radio;
+  if (typeof option === "string") radio = cible.locator(`input[type="radio"][value="${option}"]`);
+  else if (option.label !== undefined) radio = cible.getByRole("radio", { name: option.label, exact: true });
+  else radio = cible.locator('input[type="radio"]:not([value=""]):not(:disabled)').nth(option.index - 1);
+  await radio.locator("xpath=ancestor::label[1]").click();
+  await radio.waitFor({ state: "attached" });
+  if (!(await radio.isChecked())) throw new Error(`choisir : « ${JSON.stringify(option)} » n'a pas été coché`);
+}
+
+// Valeur choisie d'un champ de choix ("" si aucune)
+export async function valeurChoisie(cible) {
+  const coche = cible.locator('input[type="radio"]:checked');
+  return (await coche.count()) ? coche.first().inputValue() : "";
+}
+
 // Renseigne le titre de la modale ouverte (seul champ obligatoire à remplir), l'envoie et renvoie l'alerte obtenue
 export async function submitOpenModal(page, title) {
   const dialog = page.locator("dialog[open]");

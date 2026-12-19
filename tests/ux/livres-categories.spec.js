@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeAdmin, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, makeAdmin, readAlert, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Livres : catégorie (Shard-API services/categories_livres.py), « Textes officiels » réservée aux administrateurs et
 // toujours en tête ; filtre et étagères par catégorie dans la bibliothèque, catégorie sur la fiche du livre.
@@ -50,10 +50,10 @@ test("depuis la bibliothèque, un joueur écrit un livre classé, filtré et ran
   const dialog = page.locator("dialog[open]");
   await dialog.locator('[name="title"]').fill(`Traité du gué ${suffixe}`);
   await dialog.locator('[name="author"]').fill("Le chancelier");
-  const choix = dialog.getByRole("combobox").first();
+  const choix = dialog.locator("[data-champ]").first();
   // « Textes officiels » n'est pas proposée à un joueur
-  await expect(choix.locator("option", { hasText: "Textes officiels" })).toHaveCount(0);
-  await choix.selectOption({ label: "Traités" });
+  await expect(choix.getByRole("radio", { name: "Textes officiels", exact: true })).toHaveCount(0);
+  await choisir(choix, { label: "Traités" });
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toContain("Livre créé");
 
@@ -68,10 +68,10 @@ test("depuis la bibliothèque, un joueur écrit un livre classé, filtré et ran
   await expect(page.locator('section[aria-label="Traités"]').getByRole("link", { name: new RegExp(`Traité du gué ${suffixe}`) })).toBeVisible();
 
   // Filtre « Catégorie »
-  await page.getByLabel("Catégorie").selectOption({ label: "Traités" });
+  await page.getByRole("combobox", { name: "Catégorie" }).selectOption({ label: "Traités" });
   await expect(page.getByRole("link", { name: new RegExp(`Traité du gué ${suffixe}`) })).toBeVisible();
   await expect(page.getByRole("link", { name: new RegExp(`Code des marchands ${suffixe}`) })).toHaveCount(0);
-  await page.getByLabel("Catégorie").selectOption({ label: "Toutes les catégories de livre" });
+  await page.getByRole("combobox", { name: "Catégorie" }).selectOption({ label: "Toutes les catégories de livre" });
   await page.getByLabel("Afficher").selectOption({ label: "Journaux, livres et salons" });
 
   // Fiche du livre

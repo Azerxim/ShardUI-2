@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, readAlert, readAnnouncements, readDiscordEvents, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, readAlert, readAnnouncements, readDiscordEvents, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Calendrier des événements RP : annoncés au nom d'un joueur ou d'une entité qu'il dirige, inscriptions sous les traits
 // d'un personnage, annonce Discord et événement programmé du serveur Discord (simulés par l'API de test).
@@ -53,12 +53,12 @@ test("le dirigeant annonce un couronnement au nom de sa civilisation", async ({ 
   await page.goto(`/calendrier?mois=${mois}`);
   await main(page).getByRole("button", { name: "Annoncer", exact: true }).click();
   const dialog = page.locator("dialog[open]");
-  await dialog.locator('select[name="organisateur"]').selectOption({ label: `Civilisation · Royaume ${suffixe}` });
+  await choisir(dialog.locator('[data-champ="organisateur"]'), { label: `Civilisation · Royaume ${suffixe}` });
   await dialog.locator('input[name="title"]').fill(titre);
-  await dialog.locator('select[name="type"]').selectOption("couronnement");
+  await choisir(dialog.locator('[data-champ="type"]'), "couronnement");
   await dialog.locator('input[name="date_debut"]').fill(dateHeure(dansTroisJours));
   await dialog.locator('input[name="lieu"]').fill("Grande salle du château");
-  await dialog.locator('select[name="ville_id"]').selectOption({ label: `Sacreville ${suffixe}` });
+  await choisir(dialog.locator('[data-champ="ville_id"]'), { label: `Sacreville ${suffixe}` });
   await dialog.locator('input[name="places"]').fill("2");
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(/événement est annoncé/);

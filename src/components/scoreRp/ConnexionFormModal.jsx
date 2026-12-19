@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import Modale from "@/components/scoreRp/Modale";
+import Choix from "@/components/ui/Choix";
 import { declarerConnexion, getDestinationsConnexion, modifierConnexion } from "@/services/api";
 import { alerteErreur } from "@/utils/alerteErreur";
 
@@ -83,7 +84,6 @@ export default function ConnexionFormModal({ ouverte, connexion = null, villeId,
 
     const memes = (destinations ?? []).filter((v) => v.meme_civilisation);
     const autres = (destinations ?? []).filter((v) => !v.meme_civilisation);
-    const libelleVille = (v) => `${v.title}${v.meme_civilisation ? "" : ` (${v.civilisation.title})`}${v.distance != null ? ` · ${v.distance} blocs` : ""}`;
     const incomplet = !longueur || longueur < 1 || (!edition && !valeurs.autre) || (maritime && !valeurs.bateau_ici && !valeurs.bateau_la);
 
     return (
@@ -114,26 +114,30 @@ export default function ConnexionFormModal({ ouverte, connexion = null, villeId,
             ) : null}
 
             {!edition ? (
-                <label className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1">
                     <span className="text-sm font-semibold">Vers</span>
                     {destinations === null ? (
                         <span className="loading loading-spinner loading-sm"></span>
                     ) : (
-                        <select className="select w-full" value={valeurs.autre} onChange={(e) => choisirVille(e.target.value)} required>
-                            <option value="">Choisir une ville</option>
-                            {memes.length ? (
-                                <optgroup label="Votre civilisation">
-                                    {memes.map((v) => <option key={v.id} value={v.id}>{libelleVille(v)}</option>)}
-                                </optgroup>
-                            ) : null}
-                            {autres.length ? (
-                                <optgroup label="Autres civilisations">
-                                    {autres.map((v) => <option key={v.id} value={v.id}>{libelleVille(v)}</option>)}
-                                </optgroup>
-                            ) : null}
-                        </select>
+                        // Villes de la civilisation d'abord, puis celles des autres
+                        <Choix
+                            label="Vers"
+                            name="connexion-vers"
+                            forme="liste"
+                            options={[...memes, ...autres].map((v) => ({
+                                value: v.id,
+                                label: v.title,
+                                aide: v.meme_civilisation ? "Votre civilisation" : v.civilisation.title,
+                                couleur: v.civilisation?.color || null,
+                                icone: "fa-solid fa-city",
+                                detail: v.distance != null ? `${v.distance} blocs` : null,
+                            }))}
+                            value={valeurs.autre}
+                            required
+                            onChange={choisirVille}
+                        />
                     )}
-                </label>
+                </div>
             ) : null}
 
             <label className="flex flex-col gap-1">

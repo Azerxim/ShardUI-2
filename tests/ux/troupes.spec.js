@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, creerVille, createSession, makeModerateur, readAlert, signIn, uniqueSuffix } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, creerVille, createSession, makeModerateur, readAlert, signIn, uniqueSuffix, choisir } from "./helpers.js";
 
 // Troupes d'une guerre : levées ville par ville (un soldat par unité militaire du score RP, toutes guerres en cours confondues),
 // toujours sur un champ de bataille (zone de conflit de la guerre) ou en mouvement ; chaque camp ne voit que les siennes.
@@ -79,7 +79,7 @@ test("le fondateur lève une troupe dans sa ville et la déplace", async ({ page
   const dialog = page.locator("dialog[open]");
   await dialog.locator('input[name="title"]').fill(`Légion ${suffixe}`);
   await dialog.locator('input[name="effectif"]').fill("8");
-  await dialog.locator('select[name="zone_id"]').selectOption({ label: `Plaine du Gué ${suffixe}` });
+  await choisir(dialog.locator('[data-champ="zone_id"]'), { label: `Plaine du Gué ${suffixe}` });
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toContain("La troupe est levée");
 
@@ -102,7 +102,7 @@ test("le fondateur lève une troupe dans sa ville et la déplace", async ({ page
 
   // En route vers le champ de bataille : flèche en pointillés depuis la ville d'origine
   await carte.getByRole("button", { name: "Déplacer" }).click();
-  await page.locator('dialog[open] select[name="destination_id"]').selectOption({ label: `Plaine du Gué ${suffixe}` });
+  await choisir(page.locator('dialog[open] [data-champ="destination_id"]'), { label: `Plaine du Gué ${suffixe}` });
   await page.locator('dialog[open] button[type="submit"]').click();
   expect(await readAlert(page)).toContain("La troupe a changé de position");
   await expect(carte).toContainText(`En mouvement vers Plaine du Gué ${suffixe}`);

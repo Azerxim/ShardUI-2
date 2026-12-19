@@ -82,7 +82,12 @@ test("une session expirée est expliquée au lieu d'une erreur générique", asy
   const token = await page.evaluate(() => localStorage.getItem("token"));
   await page.evaluate(() => localStorage.setItem("token", "jeton-expire"));
   await page.locator('button[data-tip="Nouvelle Religion"]').first().click();
-  expect(await submitOpenModal(page, `Refusée ${suffix}`)).toMatch(/connecté/i);
+  // L'erreur s'affiche dans la fenêtre, qui reste ouverte
+  const dialog = page.locator("dialog[open]");
+  await dialog.locator('input[type="text"]').first().fill(`Refusée ${suffix}`);
+  await dialog.locator('button[type="submit"]').click();
+  await expect(dialog.getByRole("alert")).toContainText(/connecté/i);
+  await dialog.getByRole("button", { name: "Annuler" }).click();
   await page.evaluate((value) => localStorage.setItem("token", value), token);
 });
 

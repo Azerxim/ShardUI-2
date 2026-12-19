@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getCommerces } from "@/services/api";
 import FieldWrapper from "@/components/modals/fields/FieldWrapper";
-import { selectValue } from "@/components/modals/fields/selectValue";
+import Choix from "@/components/ui/Choix";
 
 // Interrupteur "commerce dirigeant" ; sinon, choix du commerce dirigeant (écrit dirigeant_commerce_id).
 // Seuls les commerces dirigeants, autres que celui édité, peuvent être choisis.
@@ -39,21 +39,14 @@ export default function CommerceDirigeantField({ champ, value, formValues, onCha
 
       {value == false && (
         choices.length > 0 ? (
-          <select
-            value={selectValue(formValues?.dirigeant_commerce_id, choices.map((commerce) => commerce.id))}
-            className="select select-ghost bg-base-100 brightness-98 w-full"
-            onChange={(e) => onChange("dirigeant_commerce_id", e.target.value)}
+          <Choix
+            champ={"dirigeant_commerce_id"}
+            label={champ.placeholder || "Commerce dirigeant"}
+            options={choices.map((commerce) => ({ value: commerce.id, label: commerce.title }))}
+            value={formValues?.dirigeant_commerce_id}
             required
-          >
-            <option key="placeholder" value="" disabled={true}>
-              {champ.placeholder}
-            </option>
-            {choices.map((commerce) => (
-              <option key={commerce.id} value={String(commerce.id)}>
-                {commerce.title}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => onChange("dirigeant_commerce_id", v)}
+          />
         ) : (
           <span className="label">Aucun commerce dirigeant disponible.</span>
         )
