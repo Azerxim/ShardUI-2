@@ -14,10 +14,12 @@ import { plural } from "@/utils/plural";
 import { dateDeclaration, formatDate } from "@/utils/conflits";
 import { dateRp } from "@/config/chroniques";
 import { getSessionUser } from "@/services/session";
-import { apiRequest, deciderFerme, deciderPiege, getTableauModeration, photoFermeUrl } from "@/services/api";
+import { actionOccupation, apiRequest, deciderFerme, deciderPiege, getTableauModeration, photoFermeUrl, trancherMonument } from "@/services/api";
+import { pointsTexte } from "@/config/scoreRp";
 
 // ===== Tableau de bord des modérateurs RP =====
-// Tout ce qui attend une décision (déclarations de guerre, fermes, pièges révélés), ce qui
+// Tout ce qui attend une décision (déclarations de guerre, fermes, pièges révélés, reprises contestées, monuments
+// proposés), ce qui
 // reste à suivre, et l'historique des décisions et lectures tracées (Shard-API crud_moderation). Chaque décision passe
 // par la route de son domaine ; un modérateur tranche aussi ses propres demandes et pièges.
 
@@ -29,6 +31,8 @@ const CATEGORIES = {
     fermes: { label: "Fermes", icon: "fa-solid fa-wheat-awn" },
     actions: { label: "Actions secrètes", icon: "fa-solid fa-user-secret" },
     chroniques: { label: "Chroniques", icon: "fa-solid fa-timeline" },
+    occupations: { label: "Occupations", icon: "fa-solid fa-flag" },
+    monuments: { label: "Monuments", icon: "fa-solid fa-crown" },
 };
 
 const formatDateHeure = (date) => (date ? new Date(date).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "");
@@ -118,15 +122,17 @@ export default function ModerationPage() {
     };
     const note = (requise, placeholder) => ({ name: "note", label: requise ? "Motif" : "Note", type: "textarea", required: requise, placeholder });
 
-    const aTraiter = data?.a_traiter ?? { guerres: [], fermes: [], pieges: [] };
+    const aTraiter = { guerres: [], fermes: [], pieges: [], occupations: [], monuments: [], ...(data?.a_traiter ?? {}) };
     const suivi = { guerres: [], fermes: [], actions_scellees: [], civilisations_inactives: [], ...(data?.suivi ?? {}) };
     const historique = (data?.historique ?? []).filter((entree) => !categorie || entree.categorie === categorie);
-    const total = aTraiter.guerres.length + aTraiter.fermes.length + aTraiter.pieges.length;
+    const total = aTraiter.guerres.length + aTraiter.fermes.length + aTraiter.pieges.length + aTraiter.occupations.length + aTraiter.monuments.length;
 
     const compteurs = [
         { id: "guerres", label: "Guerres", icon: "fa-solid fa-shield-halved", n: aTraiter.guerres.length },
         { id: "fermes", label: "Fermes", icon: "fa-solid fa-wheat-awn", n: aTraiter.fermes.length },
         { id: "pieges", label: "Pièges", icon: "fa-solid fa-skull", n: aTraiter.pieges.length },
+        { id: "occupations", label: "Occupations", icon: "fa-solid fa-flag", n: aTraiter.occupations.length },
+        { id: "monuments", label: "Monuments", icon: "fa-solid fa-crown", n: aTraiter.monuments.length },
     ];
 
     return (
@@ -239,6 +245,70 @@ export default function ModerationPage() {
                                         </Carte>
                                     ))}
                                 </Groupe>
+
+                                <Groupe id="occupations" titre="Reprises contestées" icon="fa-solid fa-flag" elements={aTraiter.occupations} vide="Aucune reprise contestée.">
+                                    {aTraiter.occupations.map((o) => {
+                                        const cible = o.cible.type === "connexion"
+                                            ? `${o.cible.label} ${o.cible.villes?.map((v) => v.title).join(" – ") ?? ""}`
+                                            : `${o.cible.nom} (${o.cible.label}${o.cible.ville ? `, ${o.cible.ville.title}` : ""})`;
+                                        const trancher = (decision, titre, classe) => decider(titre, [note(false, "Facultatif : ce qui a fait pencher la décision")],
+                                            async (values) => { await actionOccupation(o.id, "trancher", { decision, note: values.note }); return { text: "Les deux civilisations sont prévenues." }; },
+                                            { submitLabel: "Trancher", submitClass: classe });
+                                        return (
+                                            <Carte
+                                                key={o.id}
+                                                icon="fa-solid fa-flag"
+                                                titre={cible}
+                                                lien={`/guerre/${o.guerre?.id}#occupations`}
+                                                sousTitre={`${o.guerre?.title ?? "Guerre"} · occupé par ${o.occupant?.title ?? "?"}, repris par ${o.proprietaire?.title ?? "?"}, contesté le ${formatDateHeure(o.contestee_at)}`}
+                                                actions={(
+                                                    <>
+                                                        <button type="button" className="btn btn-sm btn-warning" onClick={() => trancher("occupant", `Maintenir l'occupation par ${o.occupant?.title ?? "l'occupant"}`, "btn-warning")}>L'occupation tient</button>
+                                                        <button type="button" className="btn btn-sm btn-ghost bg-base-100" onClick={() => trancher("proprietaire", `Confirmer la reprise par ${o.proprietaire?.title ?? "la civilisation"}`, "btn-success")}>La reprise est confirmée</button>
+                                                    </>
+                                                )}
+                                            >
+                                                <p className="text-sm whitespace-pre-line bg-base-100 rounded-xl p-3"><strong>Motif de l'occupant :</strong> {o.contestation}</p>
+                                            </Carte>
+                                        );
+                                    })}
+                                </Groupe>
+
+                                <Groupe id="monuments" titre="Monuments proposés" icon="fa-solid fa-crown" elements={aTraiter.monuments} vide="Aucun monument proposé.">
+                                    {aTraiter.monuments.map((m) => {
+                                        const retenir = () => decider(`Retenir « ${m.title} »`, [
+                                            { name: "title", label: "Nom", type: "text", required: true },
+                                            { name: "UC", label: "UC (habitants)", type: "number" },
+                                            { name: "UM", label: "UM (soldats)", type: "number" },
+                                            { name: "UR", label: "UR (religion)", type: "number" },
+                                            note(false, "Facultatif : un mot pour la civilisation"),
+                                        ], async (values) => {
+                                            const points = Object.fromEntries(["UC", "UM", "UR"].map((u) => [u, Number(values[u]) || 0]));
+                                            await trancherMonument(m.id, { decision: "retenir", title: values.title, points, motif: values.note || null });
+                                            return { text: "Il s'ajoute à la liste des monuments pour toutes les civilisations." };
+                                        }, { submitLabel: "Retenir", submitClass: "btn-success", initialValues: { title: m.title, UC: m.points.UC ?? 0, UM: m.points.UM ?? 0, UR: m.points.UR ?? 0 } });
+                                        const refuser = () => decider(`Refuser « ${m.title} »`, [note(true, "Ce qui ne va pas : la civilisation le lira")],
+                                            async (values) => { await trancherMonument(m.id, { decision: "refuser", motif: values.note }); return { text: "La civilisation est prévenue." }; },
+                                            { submitLabel: "Refuser", submitClass: "btn-error" });
+                                        return (
+                                            <Carte
+                                                key={m.id}
+                                                icon="fa-solid fa-crown"
+                                                titre={m.title}
+                                                lien={m.civilisation ? `/civilisation/${m.civilisation.id}#monuments` : null}
+                                                sousTitre={`${m.civilisation?.title ?? "?"} · ${pointsTexte(m.points)} · proposé le ${formatDateHeure(m.created_at)} par ${nom(m.auteur)}`}
+                                                actions={(
+                                                    <>
+                                                        <button type="button" className="btn btn-sm btn-success" onClick={retenir}>Retenir</button>
+                                                        <button type="button" className="btn btn-sm btn-ghost bg-base-100" onClick={refuser}>Refuser</button>
+                                                    </>
+                                                )}
+                                            >
+                                                <p className="text-sm whitespace-pre-line bg-base-100 rounded-xl p-3">{m.description}</p>
+                                            </Carte>
+                                        );
+                                    })}
+                                </Groupe>
                             </section>
 
                             <section id="suivi" aria-label="Suivi" className="flex flex-col gap-6 w-full mt-6 scroll-mt-28">
@@ -318,6 +388,7 @@ export default function ModerationPage() {
                             id={MODAL_ID}
                             title={decision.titre}
                             fields={decision.fields}
+                            initialValues={decision.initialValues ?? {}}
                             submitLabel={decision.submitLabel ?? "Enregistrer"}
                             submitIcon="fas fa-gavel"
                             submitClass={decision.submitClass ?? "btn-primary"}

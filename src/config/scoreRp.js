@@ -23,7 +23,8 @@ export const CATEGORIE_ICONES = {
 export const ORDRE_CATEGORIES = ["monument", "civil", "militaire", "religieux", "bonus", "source", "special", "connexion"];
 
 const TYPE_ICONES = {
-    logement: "fa-solid fa-house",
+    maison: "fa-solid fa-house",
+    immeuble: "fa-solid fa-building",
     caserne: "fa-solid fa-shield-halved",
     tour: "fa-solid fa-tower-observation",
     forteresse: "fa-solid fa-chess-rook",
@@ -96,3 +97,9 @@ export const itemsProduits = (batiment, catalogue) => {
         .filter((espece) => (batiment.animaux?.[espece.espece] ?? 0) >= minimum)
         .flatMap((espece) => espece.items))];
 };
+
+// { UC: 20, UM: 20 } (points d'un type du catalogue ou d'un monument proposé) → « 20 UC, 20 UM »
+export const pointsTexte = (points) => ["UC", "UM", "UR"]
+    .filter((unite) => points?.[unite])
+    .map((unite) => `${nombre(points[unite])} ${unite}`)
+    .join(", ") || "aucun point";

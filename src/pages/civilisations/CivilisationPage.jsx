@@ -27,6 +27,8 @@ import EtagereLivres from "@/components/bibliotheque/EtagereLivres";
 import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
 import HistoriqueSection from "@/components/ui/HistoriqueSection";
 import ScoreCivilisationSection from "@/components/scoreRp/ScoreCivilisationSection";
+import CommerceSection from "@/components/scoreRp/CommerceSection";
+import MonumentsSection from "@/components/scoreRp/MonumentsSection";
 import MarkdownTextEditor from "@/components/ui/MarkdownTextEditor";
 import DescriptionLongue from "@/components/ui/DescriptionLongue";
 import Ville from "@/components/civilisations/Ville";
@@ -347,6 +349,8 @@ export default function CivilisationPage() {
                 )}
 
                 <ScoreCivilisationSection civilisationId={civilisation.id} />
+                <CommerceSection civilisationId={civilisation.id} />
+                <MonumentsSection civilisationId={civilisation.id} />
 
                 {dirigees.length > 0 ? (
                     <>

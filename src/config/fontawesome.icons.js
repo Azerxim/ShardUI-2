@@ -217,6 +217,7 @@ import { definition as fasPersonWalking } from "@fortawesome/free-solid-svg-icon
 import { definition as fasPersonWalkingArrowRight } from "@fortawesome/free-solid-svg-icons/faPersonWalkingArrowRight";
 import { definition as fasPlaceOfWorship } from "@fortawesome/free-solid-svg-icons/faPlaceOfWorship";
 import { definition as fasPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
+import { definition as fasPlug } from "@fortawesome/free-solid-svg-icons/faPlug";
 import { definition as fasPlugCircleXmark } from "@fortawesome/free-solid-svg-icons/faPlugCircleXmark";
 import { definition as fasPlus } from "@fortawesome/free-solid-svg-icons/faPlus";
 import { definition as fasPrint } from "@fortawesome/free-solid-svg-icons/faPrint";
@@ -515,6 +516,7 @@ export default [
     fasPersonWalkingArrowRight,
     fasPlaceOfWorship,
     fasPlay,
+    fasPlug,
     fasPlugCircleXmark,
     fasPlus,
     fasPrint,

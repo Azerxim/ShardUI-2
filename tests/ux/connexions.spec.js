@@ -29,7 +29,7 @@ test.beforeAll(async () => {
   val = await ville(fondateur.token, "Val", civilisationId, 0);
   mont = await ville(fondateur.token, "Mont", civilisationId, 300);
   nuit = await ville(voisin.token, "Nuit", autreId, 2000);
-  await apiPost("/score-rp/batiments", fondateur.token, { ville_id: mont.id, type: "logement", nom: "Maison", lits: 8 });
+  await apiPost("/score-rp/batiments", fondateur.token, { ville_id: mont.id, type: "immeuble", nom: "Maison" });
 });
 
 test("relier deux villes de la civilisation additionne leurs points", async ({ page, context }) => {

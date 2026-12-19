@@ -45,6 +45,22 @@ export const GLOSSAIRE = {
         terme: "Score RP",
         definition: "Ce que pèse une ville, calculé à partir des bâtiments que ses dirigeants déclarent : unités civiles (UC, les habitants, tirées des logements), militaires (UM, les soldats, tirées des casernes, tours et forteresses, jamais plus de 75 % des UC) et religieuses (UR, la puissance de chaque religion, tirée des lieux de culte). Sources et ateliers forment des chaînes qui renforcent ces bâtiments : une mine alimente une forge, qui arme les casernes. Les villes reliées par une route ou un port additionnent leurs points.",
     },
+    occupation: {
+        terme: "Occupation",
+        definition: "Pendant une guerre, une civilisation engagée déclare sur la fiche de la guerre les bâtiments ou les connexions qu'elle tient en RP dans le camp d'en face. Un bâtiment occupé ne rapporte plus que la moitié de ses points, ses items ne valent que +1 ; une connexion occupée ne partage plus que la moitié des points. Les bâtiments à l'intérieur des remparts sont protégés tant que les remparts tiennent. La civilisation occupée déclare la reprise ; l'occupant peut la contester une fois, et un modérateur RP tranche. La fin de la guerre lève toutes les occupations.",
+    },
+    monument: {
+        terme: "Monument",
+        definition: "Bâtiment exceptionnel du score RP (palais, grande forteresse, grande bibliothèque…), qui rapporte beaucoup de points : chacun ne se déclare qu'une fois par civilisation. Les dirigeants d'une civilisation peuvent proposer un nouveau monument (60 points au plus en tout) ; s'il est retenu par un modérateur RP, il s'ajoute à la liste pour tout le monde. La fondation d'un monument entre dans les chroniques.",
+    },
+    entrepot: {
+        terme: "Entrepôt",
+        definition: "Bâtiment spécial du score RP. Quand une connexion entre deux villes d'une même civilisation est coupée, les items qui passaient par elle s'arrêtent ; l'entrepôt de la ville qui les reçoit les garde encore 7 jours RP.",
+    },
+    commerce_score_rp: {
+        terme: "Commerce (score RP)",
+        definition: "Deux civilisations reliées par une liaison commerciale (une route avec caravanier, ou une liaison maritime avec un bateau dans le port de celle qui cède) peuvent se céder les places libres de leurs sources et les bonus inutilisés de leurs ateliers. Celle qui cède fixe la date RP de fin : d'ici là, ces places ou bonus lui sont réservés pour l'autre, qui les branche sur ses propres bâtiments et peut y renoncer. Sans liaison ouverte, rien ne passe ; occupée, chaque item ne rapporte que +1.",
+    },
     commerciale: {
         terme: "Zone commerciale",
         definition: "Marché ou quartier marchand d'une ville, tracé sur la carte par les dirigeants de la civilisation. Ses boutiques sont les magasins situés à l'intérieur.",

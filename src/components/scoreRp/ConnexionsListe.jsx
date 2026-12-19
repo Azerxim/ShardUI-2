@@ -22,8 +22,16 @@ function details(c) {
         const bateaux = [c.bateau_ici ? "ici" : null, c.bateau_la ? "en face" : null].filter(Boolean);
         morceaux.push(bateaux.length === 2 ? "bateaux dans les deux ports" : `bateau ${bateaux[0] ?? "manquant"}`);
     }
-    morceaux.push(c.entre_civilisations ? "commerce" : "points partagés");
+    morceaux.push(c.entre_civilisations ? commerce(c) : "points partagés");
     return morceaux.join(" · ");
+}
+
+// Liaison commerciale (lot 7) : une route avec caravanier dans les deux sens, une liaison maritime dans le sens de ses
+// bateaux (le bateau d'un port envoie)
+function commerce(c) {
+    if (c.type === "route") return c.caravanier ? "commerce dans les deux sens" : "pas de commerce sans caravanier";
+    if (c.bateau_ici && c.bateau_la) return "commerce dans les deux sens";
+    return c.bateau_ici ? "commerce : vous pouvez céder" : "commerce : vous pouvez recevoir";
 }
 
 function statut(c) {
@@ -31,7 +39,11 @@ function statut(c) {
         if (c.peut_accepter) return { texte: "À accepter", classe: "badge-info" };
         return { texte: c.propose_par_nous ? "Proposée" : "En attente", classe: "badge-info" };
     }
-    if (c.status === "coupee") return { texte: c.coupe_par_nous ? "Coupée par vous" : "Coupée", classe: "badge-neutral" };
+    if (c.status === "coupee") {
+        // Un entrepôt garde encore les items qui passaient par elle (lot 9)
+        const garde = c.garde_jusqu_a ? ` · entrepôt jusqu'à ${new Date(c.garde_jusqu_a).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "";
+        return { texte: `${c.coupe_par_nous ? "Coupée par vous" : "Coupée"}${garde}`, classe: "badge-neutral" };
+    }
     return STATUTS[c.status] ?? { texte: c.status, classe: "badge-ghost" };
 }
 

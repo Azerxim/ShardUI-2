@@ -31,8 +31,8 @@ export default function ActionsEnAttente({ className = '' }) {
         getTableauModeration()
             .then((data) => {
                 if (annule || !data?.a_traiter) return;
-                const { guerres, fermes, pieges } = data.a_traiter;
-                setModeration({ guerres: guerres.length, fermes: fermes.length, pieges: pieges.length });
+                const { guerres, fermes, pieges, occupations = [], monuments = [] } = data.a_traiter;
+                setModeration({ guerres: guerres.length, fermes: fermes.length, pieges: pieges.length, occupations: occupations.length, monuments: monuments.length });
             })
             .catch(() => { });
         return () => { annule = true; };
@@ -41,7 +41,7 @@ export default function ActionsEnAttente({ className = '' }) {
     const appels = mine?.appels?.length || 0;
     const enAttente = mine?.mes_guerres?.length || 0;
     const aValider = mine?.a_valider?.length || 0;
-    const decisions = moderation ? moderation.guerres + moderation.fermes + moderation.pieges : 0;
+    const decisions = moderation ? moderation.guerres + moderation.fermes + moderation.pieges + moderation.occupations + moderation.monuments : 0;
     if (!appels && !enAttente && !decisions && !votes.length) return null;
 
     const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -77,6 +77,8 @@ export default function ActionsEnAttente({ className = '' }) {
                                 moderation.guerres && pluriel(moderation.guerres, 'déclaration') + ' de guerre',
                                 moderation.fermes && pluriel(moderation.fermes, 'ferme'),
                                 moderation.pieges && pluriel(moderation.pieges, 'piège'),
+                                moderation.occupations && pluriel(moderation.occupations, 'reprise') + ' contestée' + (moderation.occupations > 1 ? 's' : ''),
+                                moderation.monuments && pluriel(moderation.monuments, 'monument') + ' proposé' + (moderation.monuments > 1 ? 's' : ''),
                             ].filter(Boolean).join(' · ')}
                         </span>
                     </span>

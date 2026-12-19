@@ -7,12 +7,12 @@ import { ORDRE_CATEGORIES, UNITES, iconeBatiment } from "@/config/scoreRp";
 import { alerteErreur } from "@/utils/alerteErreur";
 
 // ===== Déclarer ou modifier un bâtiment =====
-// Type choisi dans le catalogue (non modifiable ensuite), nom libre, puis seulement les champs utiles au type : lits
-// d'un logement (maison ou immeuble selon leur nombre), religion d'un bâtiment religieux, animaux d'un pâturage, et
+// Type choisi dans le catalogue (non modifiable ensuite : maison ou immeuble pour un logement, sans compter les lits),
+// nom libre, puis seulement les champs utiles au type : religion d'un bâtiment religieux, animaux d'un pâturage, et
 // « dans les remparts » si la ville en a. L'API refuse ce qui enfreint une règle (limite par ville…) : son message
 // s'affiche tel quel. onEnregistre(score de la ville recalculé).
 
-const vide = { type: "", nom: "", lits: "", religion_id: "", animaux: {}, interieur_remparts: false };
+const vide = { type: "", nom: "", religion_id: "", animaux: {}, interieur_remparts: false };
 
 function ResumeType({ type, catalogue }) {
     if (!type) return null;
@@ -22,7 +22,6 @@ function ResumeType({ type, catalogue }) {
     const lignes = [];
     const points = Object.entries(type.points || {}).filter(([, v]) => v);
     if (points.length) lignes.push(`Rapporte ${points.map(([u, v]) => `${v} ${u}`).join(" et ")}.`);
-    if (type.type === "logement") lignes.push(catalogue.logements.map((l) => `${l.label} : ${l.points.UC} UC`).join(" · ") + ` (immeuble à partir de ${catalogue.constantes.seuil_immeuble} lits).`);
     if (type.categorie === "source") lignes.push(`Produit ${type.type === "paturage" ? "selon ses animaux" : type.produit.map((i) => bruts[i]).join(", ")} pour ${catalogue.constantes.places_par_source} bâtiments à bonus au plus.`);
     if (type.categorie === "bonus") lignes.push(`Transforme ${type.accepte.map((i) => bruts[i]).join(", ")} en ${items[type.item]?.label} : +${catalogue.constantes.points_par_item} ${items[type.item]?.unite} par source, pour ${type.renforce.map(libelle).join(", ")}.`);
     if (type.sans_source) lignes.push(`Produit 1 ${items[type.item]?.label} sans source : +${catalogue.constantes.points_par_item} ${items[type.item]?.unite} pour ${type.renforce.map(libelle).join(", ")}.`);
@@ -43,7 +42,6 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
     const [valeurs, setValeurs] = useState(() => batiment ? {
         type: batiment.type,
         nom: batiment.nom,
-        lits: batiment.lits ?? "",
         religion_id: batiment.religion?.id ?? "",
         animaux: batiment.animaux ?? {},
         interieur_remparts: Boolean(batiment.interieur_remparts),
@@ -70,12 +68,8 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
     const changer = (cle, valeur) => setValeurs((prev) => ({ ...prev, [cle]: valeur }));
     const changerAnimal = (espece, valeur) => setValeurs((prev) => ({ ...prev, animaux: { ...prev.animaux, [espece]: valeur === "" ? "" : Math.max(0, Number.parseInt(valeur, 10) || 0) } }));
 
-    const lits = Number.parseInt(valeurs.lits, 10) || 0;
-    const seuil = catalogue?.constantes.seuil_immeuble ?? 6;
-
     const enregistrer = async () => {
         const corps = { nom: valeurs.nom.trim() };
-        if (champs.includes("lits")) corps.lits = lits;
         if (champs.includes("religion")) corps.religion_id = Number(valeurs.religion_id) || null;
         if (champs.includes("animaux")) corps.animaux = Object.fromEntries(Object.entries(valeurs.animaux).filter(([, n]) => n !== "" && n > 0));
         if (remparts) corps.interieur_remparts = valeurs.interieur_remparts;
@@ -93,7 +87,6 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
     };
 
     const incomplet = !valeurs.type || !valeurs.nom.trim()
-        || (champs.includes("lits") && lits < 1)
         || (champs.includes("religion") && !valeurs.religion_id);
 
     return (
@@ -120,7 +113,7 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
                     <option value="" disabled>Choisissez dans la liste</option>
                     {parCategorie.map(({ categorie, types }) => (
                         <optgroup key={categorie} label={catalogue.categories[categorie]}>
-                            {types.map((t) => <option key={t.type} value={t.type}>{t.type === "logement" ? "Logement (maison, immeuble)" : t.label}</option>)}
+                            {types.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
                         </optgroup>
                     ))}
                 </select>
@@ -142,28 +135,6 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
                     aria-label="Nom du bâtiment"
                 />
             </fieldset>
-
-            {champs.includes("lits") ? (
-                <fieldset className="fieldset">
-                    <legend className="fieldset-legend">Lits</legend>
-                    <div className="flex items-center gap-3">
-                        <input
-                            type="number"
-                            min={1}
-                            className="input input-ghost bg-base-100 brightness-98 w-32"
-                            value={valeurs.lits}
-                            onChange={(e) => changer("lits", e.target.value)}
-                            required
-                            aria-label="Nombre de lits"
-                        />
-                        {lits >= 1 ? (
-                            <span className="badge badge-soft badge-primary">
-                                {lits >= seuil ? "Immeuble" : "Maison"} · {lits >= seuil ? catalogue.logements[1].points.UC : catalogue.logements[0].points.UC} UC
-                            </span>
-                        ) : null}
-                    </div>
-                </fieldset>
-            ) : null}
 
             {champs.includes("religion") ? (
                 <fieldset className="fieldset">

@@ -29,7 +29,8 @@ function NomBatiment({ batiment, villeId }) {
 export function SourcesModal({ ouverte, bonus, tous, villeId, catalogue, onFermer, onEnregistre }) {
     const [choix, setChoix] = useState(() => bonus.sources ?? []);
     const [occupe, setOccupe] = useState(false);
-    const maximum = catalogue?.constantes.items_bruts_max_par_bonus ?? 3;
+    // Les places de source achetées (commerce de la civilisation) comptent parmi les 3
+    const maximum = Math.max(0, (catalogue?.constantes.items_bruts_max_par_bonus ?? 3) - (bonus.sources_achetees ?? 0));
 
     const type = typeDe(catalogue, bonus.type);
     const item = type?.accepte[0];
@@ -87,7 +88,8 @@ export function ItemsModal({ ouverte, producteur, tous, villeId, catalogue, onFe
 
     const type = typeDe(catalogue, producteur.type);
     const item = catalogue?.items_finis.find((i) => i.item === producteur.item);
-    const capacite = type?.sans_source ? 1 : (producteur.sources ?? []).length;
+    // Production : un item par source (propre ou achetée), moins les bonus cédés à une autre civilisation
+    const capacite = Math.max(0, (type?.sans_source ? 1 : (producteur.sources ?? []).length + (producteur.sources_achetees ?? 0)) - (producteur.bonus_cedes ?? 0));
     const donnes = Object.values(nombres).reduce((total, n) => total + (n || 0), 0);
     const receveurs = tous.filter((b) => item?.donne_a.includes(b.type) && b.actif);
     const deja = Object.fromEntries((producteur.items ?? []).map((i) => [i.receveur_id, i.nombre]));

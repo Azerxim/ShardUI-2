@@ -19,6 +19,7 @@ import ActionCard from "@/components/actions/ActionCard";
 import MapEmbed from "@/components/carte/MapEmbed";
 import CiblesSection from "@/components/conflits/CiblesSection";
 import TroupesSection from "@/components/conflits/TroupesSection";
+import OccupationsSection from "@/components/conflits/OccupationsSection";
 import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
 
 import { showModalID } from "@/utils/showModal";
@@ -46,7 +47,7 @@ const MODAL_IDS = {
 const ETAPES_DATEES = { declaration: "la date de déclaration", validation: "la date de début", fin: "la date de fin" };
 const callModalId = (camp) => `guerre-appel-${camp}-modal`;
 
-// Chronologie : les sept premiers types sont inscrits automatiquement par l'API, les autres sont racontés
+// Chronologie : les neuf premiers types sont inscrits automatiquement par l'API, les autres sont racontés
 const EVENEMENT_TYPES = {
     declaration: { label: "Déclaration", icon: "fa-solid fa-scroll" },
     validation: { label: "Début", icon: "fa-solid fa-gavel" },
@@ -55,6 +56,8 @@ const EVENEMENT_TYPES = {
     retrait: { label: "Retrait", icon: "fa-solid fa-person-walking-arrow-right" },
     fin: { label: "Fin", icon: "fa-solid fa-flag-checkered" },
     deplacement: { label: "Déplacement", icon: "fa-solid fa-route" },
+    occupation: { label: "Occupation", icon: "fa-solid fa-flag" },
+    reprise: { label: "Reprise", icon: "fa-solid fa-flag-checkered" },
     bataille: { label: "Bataille", icon: "fa-solid fa-khanda" },
     siege: { label: "Siège", icon: "fa-solid fa-chess-rook" },
     traite: { label: "Traité", icon: "fa-solid fa-file-signature" },
@@ -536,6 +539,8 @@ export default function GuerrePage() {
                     ) : null}
 
                     {publique ? <TroupesSection guerre={guerre} reloadKey={reloadKey} onChange={reload} onData={setTroupesData} /> : null}
+
+                    {publique ? <OccupationsSection guerre={guerre} reloadKey={reloadKey} onChange={reload} /> : null}
 
                     {publique ? <CiblesSection guerre={guerre} dimensions={dimensions} /> : null}
 

@@ -1217,3 +1217,27 @@ export const modifierConnexion = (connexionId, champs) => apiRequest("PUT", `/sc
 export const supprimerConnexion = (connexionId, depuis) => apiRequest("DELETE", `/score-rp/connexions/${connexionId}?depuis=${depuis}`);
 // action : accepter, refuser, couper, rouvrir
 export const actionConnexion = (connexionId, action, depuis) => apiRequest("POST", `/score-rp/connexions/${connexionId}/${action}?depuis=${depuis}`);
+
+// Commerce (lot 7) : cessions de places de source et de bonus entre civilisations reliées par une liaison commerciale.
+// { civilisation, peut_modifier, date_rp_du_jour, partenaires: [{ id, title, vers, depuis }], offres, donnees, recues,
+//   closes, candidats } ; réservé aux membres de la civilisation. Les modifications renvoient ce même commerce.
+export const getCommerceCivilisation = (civilisationId) => apiRequest("GET", `/score-rp/civilisation/${civilisationId}/commerce`);
+// { batiment_id, acheteur_id, nombre, fin_rp: "0012-03-01" }
+export const cederScoreRp = (cession) => apiRequest("POST", "/score-rp/cessions", cession);
+// cibles : [{ batiment_id, nombre }] (bâtiments de l'acheteur)
+export const utiliserCession = (cessionId, cibles) => apiRequest("PUT", `/score-rp/cessions/${cessionId}/usage`, { cibles });
+// Occupations (lot 8) pendant une guerre : { occupations, occupants } ; les modifications renvoient le même format
+export const getOccupationsGuerre = (guerreId) => publicGet(`/score-rp/guerres/${guerreId}/occupations`);
+// { occupant, adversaires: [{ civilisation, villes: [{ id, title, remparts, batiments, connexions }] }] }
+export const getCiblesOccupation = (guerreId, occupantId) => apiRequest("GET", `/score-rp/guerres/${guerreId}/cibles/${occupantId}`);
+// { guerre_id, occupant_id, batiment_id | connexion_id }
+export const declarerOccupation = (occupation) => apiRequest("POST", "/score-rp/occupations", occupation);
+// action : reprendre, lever, contester ({ motif }), trancher ({ decision: "occupant" | "proprietaire", note })
+export const actionOccupation = (occupationId, action, corps = {}) => apiRequest("POST", `/score-rp/occupations/${occupationId}/${action}`, corps);
+// Monuments proposés (lot 9) : { liste, propositions, peut_proposer, points_max }
+export const getMonumentsCivilisation = (civilisationId) => publicGet(`/score-rp/civilisation/${civilisationId}/monuments`);
+// { civilisation_id, title, description, points: { UC, UM, UR } } ; renvoie le même format que getMonumentsCivilisation
+export const proposerMonument = (monument) => apiRequest("POST", "/score-rp/monuments", monument);
+// { decision: "retenir" | "refuser", motif, title, points } (modérateurs RP)
+export const trancherMonument = (monumentId, decision) => apiRequest("POST", `/score-rp/monuments/${monumentId}/trancher`, decision);
+export const annulerCession = (cessionId, depuis) => apiRequest("POST", `/score-rp/cessions/${cessionId}/annuler?depuis=${depuis}`);

@@ -60,8 +60,8 @@ test("le fondateur déclare un logement et une chaîne depuis la fiche de la vil
     await fenetre.getByRole("button", { name: "Déclarer" }).click();
     await expect(ligne(page, nom)).toBeVisible();
   };
-  await declarer("logement", "Maison Dupré", (fenetre) => fenetre.getByLabel("Nombre de lits").fill("8"));
-  await expect(ligne(page, "Maison Dupré")).toContainText("Immeuble, 8 lits");
+  await declarer("immeuble", "Maison Dupré");
+  await expect(ligne(page, "Maison Dupré")).toContainText("Immeuble");
   await expect(ligne(page, "Maison Dupré")).toContainText("+10 UC");
   await declarer("caserne", "Caserne Est");
 

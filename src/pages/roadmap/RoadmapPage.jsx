@@ -37,16 +37,6 @@ const SECTIONS = [
         dek: "Les chantiers suivants, dans le désordre : l'ordre se décidera avec vous.",
         fonctionnalites: [
             {
-                titre: "Score RP : commerce et occupations",
-                categorie: "civilisations",
-                icon: "fa-solid fa-ranking-star",
-                texte: "La suite du score RP : échanger avec les autres civilisations par les routes et les ports qui les relient, et ce qu'une guerre change aux bâtiments.",
-                details: [
-                    "La cession des bonus inutilisés et des places libres des sources à une autre civilisation, pour une durée choisie, et l'entrepôt qui garde les items une semaine RP.",
-                    "Les bâtiments et les connexions occupés pendant une guerre, qui ne rapportent plus que la moitié de leurs points.",
-                ],
-            },
-            {
                 titre: "Calque « Vie RP »",
                 categorie: "carte",
                 icon: "fa-solid fa-masks-theater",
@@ -170,8 +160,46 @@ const SECTIONS = [
                 details: [
                     "La longueur part de la distance à vol d'oiseau entre les deux villes, à corriger selon le tracé réel.",
                     "Au-delà de 500 blocs sans relais, il faut un cartographe dans l'une des deux villes. Une liaison maritime demande un port à chaque bout et un bateau à quai ; un phare permet à un port de se relier à deux ports de plus.",
-                    "Relier une ville d'une autre civilisation se propose : ses dirigeants sont prévenus et acceptent ou refusent depuis la fiche de leur ville. Ces connexions serviront au commerce.",
+                    "Relier une ville d'une autre civilisation se propose : ses dirigeants sont prévenus et acceptent ou refusent depuis la fiche de leur ville.",
                     "Chaque côté peut couper une connexion ; seul celui qui l'a coupée peut la rouvrir.",
+                ],
+            },
+            {
+                titre: "Monuments proposés par les joueurs",
+                categorie: "civilisations",
+                icon: "fa-solid fa-crown",
+                lien: "/codex#royaumes",
+                texte: "Les dirigeants d'une civilisation proposent un nouveau monument depuis la section « Monuments » de sa fiche : son nom, ce qu'il est, ses points.",
+                details: [
+                    "Un modérateur RP le retient, en corrigeant ses points s'il le faut, ou le refuse en expliquant pourquoi.",
+                    "Retenu, il s'ajoute à la liste des monuments pour toutes les civilisations, une fois chacune.",
+                    "La fondation d'un monument entre dans les chroniques.",
+                    "Les derniers bâtiments du score RP prennent effet : l'entrepôt garde une semaine RP les items d'une route coupée.",
+                ],
+            },
+            {
+                titre: "Occupations pendant les guerres",
+                categorie: "guerres",
+                icon: "fa-solid fa-flag",
+                lien: "/codex#guerres",
+                texte: "Sur la fiche d'une guerre, une civilisation engagée déclare les bâtiments et les routes ennemis qu'elle tient en RP : ils ne rapportent plus que la moitié de leurs points.",
+                details: [
+                    "Ce qui est à l'intérieur des remparts reste à l'abri tant que les remparts de la ville tiennent.",
+                    "La civilisation occupée déclare la reprise ; l'occupant peut la contester une fois, et un modérateur RP tranche depuis son tableau de bord.",
+                    "Chaque occupation et chaque reprise s'inscrit dans la chronologie de la guerre ; la paix les lève toutes.",
+                ],
+            },
+            {
+                titre: "Commerce entre civilisations",
+                categorie: "civilisations",
+                icon: "fa-solid fa-scale-balanced",
+                lien: "/codex#royaumes",
+                texte: "Deux civilisations reliées par une route avec caravanier, ou par une liaison maritime, se cèdent les places libres de leurs sources et les bonus inutilisés de leurs ateliers, depuis la nouvelle section « Commerce » de leur fiche.",
+                details: [
+                    "Celle qui cède choisit la date RP de fin ; d'ici là, ce qu'elle a cédé lui est réservé pour l'autre, et revient tout seul à la date prévue.",
+                    "Celle qui reçoit branche les places sur ses ateliers et les bonus sur ses bâtiments, et peut y renoncer à tout moment.",
+                    "Par mer, le commerce va dans le sens des bateaux : le bateau d'un port envoie. Une liaison coupée ne laisse plus rien passer.",
+                    "Les deux civilisations sont prévenues à chaque cession, renonciation et fin de cession.",
                 ],
             },
             {

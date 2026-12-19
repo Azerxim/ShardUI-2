@@ -54,25 +54,35 @@ function Points({ batiment }) {
     );
 }
 
+const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
+
 function Chaine({ batiment, parId, catalogue }) {
     const lignes = [];
     const nom = (id) => parId[id]?.nom ?? "bâtiment retiré";
     if (batiment.categorie === "source" && batiment.places !== undefined) {
         const utilisateurs = Object.values(parId).filter((b) => (b.sources ?? []).includes(batiment.id)).map((b) => b.nom);
-        lignes.push(`${utilisateurs.length ? `Alimente ${utilisateurs.join(", ")} · ` : ""}${batiment.places_libres} place${batiment.places_libres > 1 ? "s" : ""} libre${batiment.places_libres > 1 ? "s" : ""} sur ${batiment.places}`);
+        const cedees = batiment.places_cedees ? ` · ${pluriel(batiment.places_cedees, "place cédée", "places cédées")}` : "";
+        lignes.push(`${utilisateurs.length ? `Alimente ${utilisateurs.join(", ")} · ` : ""}${batiment.places_libres} place${batiment.places_libres > 1 ? "s" : ""} libre${batiment.places_libres > 1 ? "s" : ""} sur ${batiment.places}${cedees}`);
     }
     if (batiment.categorie === "bonus") {
         const sources = batiment.sources ?? [];
-        lignes.push(sources.length ? `Sources : ${sources.map(nom).join(", ")} (${sources.length}/${catalogue.constantes.items_bruts_max_par_bonus})` : "Aucune source : ne produit rien");
+        const achetees = batiment.sources_achetees ?? 0;
+        const total = sources.length + achetees;
+        const morceaux = [sources.length ? sources.map(nom).join(", ") : null, achetees ? pluriel(achetees, "place achetée", "places achetées") : null].filter(Boolean);
+        lignes.push(total ? `Sources : ${morceaux.join(", ")} (${total}/${catalogue.constantes.items_bruts_max_par_bonus})` : "Aucune source : ne produit rien");
     }
     if (batiment.items) {
         const item = catalogue.items_finis.find((i) => i.item === batiment.item);
         const donnes = batiment.items.map((i) => `${i.nombre > 1 ? `${i.nombre} × ` : ""}${nom(i.receveur_id)}`);
         const reste = batiment.bonus_inutilises ? `${batiment.bonus_inutilises} bonus inutilisé${batiment.bonus_inutilises > 1 ? "s" : ""}` : null;
-        if (donnes.length || reste) lignes.push([donnes.length ? `${item?.label ?? "Items"} → ${donnes.join(", ")}` : null, reste].filter(Boolean).join(" · "));
+        const cedes = batiment.bonus_cedes ? `${batiment.bonus_cedes} bonus cédé${batiment.bonus_cedes > 1 ? "s" : ""}` : null;
+        if (donnes.length || reste || cedes) lignes.push([donnes.length ? `${item?.label ?? "Items"} → ${donnes.join(", ")}` : null, cedes, reste].filter(Boolean).join(" · "));
     }
     if (batiment.items_recus) {
-        lignes.push(`${batiment.items_recus} item${batiment.items_recus > 1 ? "s" : ""} reçu${batiment.items_recus > 1 ? "s" : ""} sur ${catalogue.constantes.items_finis_max_par_batiment}`);
+        const achetes = batiment.items_achetes ? ` (dont ${batiment.items_achetes} acheté${batiment.items_achetes > 1 ? "s" : ""})` : "";
+        lignes.push(`${batiment.items_recus} item${batiment.items_recus > 1 ? "s" : ""} reçu${batiment.items_recus > 1 ? "s" : ""} sur ${catalogue.constantes.items_finis_max_par_batiment}${achetes}`);
+        // Connexion coupée depuis peu : l'entrepôt de la ville garde encore ces items
+        if (batiment.items_gardes) lignes.push(`${batiment.items_gardes} item${batiment.items_gardes > 1 ? "s" : ""} gardé${batiment.items_gardes > 1 ? "s" : ""} par l'entrepôt malgré la coupure`);
     }
     if (!lignes.length && !batiment.anomalies) return null;
     return (
@@ -88,7 +98,7 @@ function Chaine({ batiment, parId, catalogue }) {
 function LigneBatiment({ batiment, parId, catalogue, details, peutModifier, actions }) {
     const type = catalogue.batiments.find((t) => t.type === batiment.type);
     const infos = [
-        batiment.type === "logement" ? `${batiment.label}, ${batiment.lits} lit${batiment.lits > 1 ? "s" : ""}` : batiment.label,
+        batiment.label,
         batiment.religion?.title,
         batiment.animaux ? Object.entries(batiment.animaux).map(([e, n]) => `${n} ${catalogue.especes.find((x) => x.espece === e)?.label.toLowerCase() ?? e}`).join(", ") : null,
         batiment.interieur_remparts ? "dans les remparts" : null,
@@ -100,7 +110,7 @@ function LigneBatiment({ batiment, parId, catalogue, details, peutModifier, acti
                 <span className="flex-1 min-w-0">
                     <span className="font-semibold break-words">{batiment.nom}</span>
                     <span className="text-sm opacity-70"> · {infos.join(" · ")}</span>
-                    {batiment.occupe ? <span className="badge badge-sm badge-warning ml-2">Occupé</span> : null}
+                    {batiment.occupe ? <span className="badge badge-sm badge-warning ml-2" title="Ne rapporte plus que la moitié de ses points ; ses items ne valent que +1">Occupé{batiment.occupe_par ? ` par ${batiment.occupe_par.title}` : ""}</span> : null}
                     {type?.effet && !pointsListe(batiment.points).length ? <span className="block text-xs opacity-60">{type.effet}</span> : null}
                 </span>
                 <Points batiment={batiment} />
@@ -304,7 +314,8 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
                                 À céder : {[
                                     ...donnees.inventaire.places_libres.map((p) => `${p.nombre} place${p.nombre > 1 ? "s" : ""} de ${parId[p.source_id]?.nom}`),
                                     ...donnees.inventaire.bonus_inutilises.map((p) => `${p.nombre} ${(catalogue.items_finis.find((i) => i.item === p.item)?.label ?? p.item).toLowerCase()} de ${parId[p.producteur_id]?.nom}`),
-                                ].join(", ")}.
+                                ].join(", ")}.{" "}
+                                <a href={`/civilisation/${donnees.ville.civilisation_id}#commerce`} className="link">Céder à une civilisation voisine</a>
                             </span>
                         </p>
                     ) : null}

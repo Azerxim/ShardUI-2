@@ -17,6 +17,11 @@ const TYPES = {
     guerre: { icon: 'fa-solid fa-shield-halved', classe: 'text-error' },
     election: { icon: 'fa-solid fa-check-to-slot', classe: 'text-info' },
     coauteur: { icon: 'fa-solid fa-feather-pointed', classe: 'text-secondary' },
+    // Score RP
+    connexion: { icon: 'fa-solid fa-route', classe: 'text-info' },
+    commerce: { icon: 'fa-solid fa-handshake', classe: 'text-success' },
+    occupation: { icon: 'fa-solid fa-flag', classe: 'text-error' },
+    monument: { icon: 'fa-solid fa-crown', classe: 'text-warning' },
 };
 const TYPE_PAR_DEFAUT = { icon: 'fa-solid fa-bell', classe: 'text-primary' };
 
