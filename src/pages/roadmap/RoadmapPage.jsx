@@ -138,6 +138,18 @@ const SECTIONS = [
         dek: "Les dernières nouveautés, celles de la version 2.2.",
         fonctionnalites: [
             {
+                titre: "Fenêtres du site redessinées",
+                categorie: "site",
+                icon: "fa-solid fa-window-restore",
+                texte: "Toutes les fenêtres du site ont la même allure : un titre, la croix pour fermer, et en bas « Annuler » et le bouton pour valider, toujours visibles même dans une longue fenêtre.",
+                details: [
+                    "Sur téléphone, la fenêtre monte depuis le bas de l'écran et ses boutons restent au-dessus du clavier.",
+                    "Une erreur s'affiche dans la fenêtre, qui reste ouverte avec ce que vous avez saisi : plus rien à retaper.",
+                    "Plus de listes déroulantes : les choix sont des boutons, une liste avec une recherche, ou des tuiles par catégorie pour les bâtiments du score RP.",
+                    "Un succès s'annonce par un court message en bas de l'écran, qui part tout seul ; seules les questions demandent un clic.",
+                ],
+            },
+            {
                 titre: "Nouveau score RP : bâtiments, habitants et armée",
                 categorie: "civilisations",
                 icon: "fa-solid fa-ranking-star",
