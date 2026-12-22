@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -10,6 +10,7 @@ import TitleH1 from "@/components/ui/TitleH1";
 import EnTeteFiche from "@/components/ui/EnTeteFiche";
 import Blason from "@/components/ui/Blason";
 import Onglets, { PanneauOnglet } from "@/components/ui/Onglets";
+import { useOngletsFiche } from "@/utils/useOngletsFiche";
 import PostesGouvernement from "@/components/elections/PostesGouvernement";
 import ElectionsSection from "@/components/elections/ElectionsSection";
 import TitleH2 from "@/components/ui/TitleH2";
@@ -76,14 +77,6 @@ const ONGLETS = [
     { id: "bibliotheque", text: "Bibliothèque", icon: "fa-solid fa-book" },
     { id: "historique", text: "Historique", icon: "fa-solid fa-clock-rotate-left" },
 ];
-const ancreActuelle = () => decodeURIComponent(window.location.hash.slice(1));
-// Onglet qui contient l'élément d'id `ancre` (les panneaux fermés restent montés)
-const ongletDeElement = (ancre) => {
-    const panneau = ancre ? document.getElementById(ancre)?.closest('[role="tabpanel"]') : null;
-    const id = panneau?.id?.slice(PREFIXE_ONGLETS.length + 1);
-    return ONGLETS.some((onglet) => onglet.id === id) ? id : null;
-};
-
 const formatDate = (date) => date ? new Date(date).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }) : null;
 
 // Capitale d'abord, puis ordre alphabétique
@@ -119,45 +112,7 @@ export default function CivilisationPage() {
     const [score, setScore] = useState(null);
     // Couleur de la civilisation (sinon de ses frontières sur la carte) : celle de l'en-tête de la fiche
     const couleur = useCouleurCivilisation(id, civilisation ? civilisation.color ?? null : undefined);
-    const [onglet, setOnglet] = useState(() => (ONGLETS.some((o) => o.id === ancreActuelle()) ? ancreActuelle() : "presentation"));
-
-    // replaceState : l'adresse suit l'onglet sans faire défiler la page ni allonger l'historique
-    const ouvrirOnglet = useCallback((ongletId) => {
-        setOnglet(ongletId);
-        window.history.replaceState(null, "", `#${ongletId}`);
-    }, []);
-
-    // Ancre d'une section intérieure : ouvre son onglet puis y descend. Les sections se chargent chacune de leur côté :
-    // on attend qu'elle existe (5 s au plus).
-    useEffect(() => {
-        let minuteur = null;
-        const suivre = () => {
-            const ancre = ancreActuelle();
-            if (!ancre) return;
-            if (ONGLETS.some((o) => o.id === ancre)) {
-                setOnglet(ancre);
-                return;
-            }
-            let essais = 0;
-            const chercher = () => {
-                const cible = ongletDeElement(ancre);
-                if (cible) {
-                    setOnglet(cible);
-                    requestAnimationFrame(() => document.getElementById(ancre)?.scrollIntoView({ block: "start" }));
-                } else if (essais++ < 50) {
-                    minuteur = setTimeout(chercher, 100);
-                }
-            };
-            clearTimeout(minuteur);
-            chercher();
-        };
-        suivre();
-        window.addEventListener("hashchange", suivre);
-        return () => {
-            window.removeEventListener("hashchange", suivre);
-            clearTimeout(minuteur);
-        };
-    }, [id]);
+    const [onglet, ouvrirOnglet] = useOngletsFiche(ONGLETS, PREFIXE_ONGLETS, id);
 
     usePageTitle(civilisation?.title);
 

@@ -176,7 +176,9 @@ test.describe("Visiteur", () => {
     // Le lien vers la civilisation figure dans le fil d'Ariane et dans la fiche
     await expect(main.getByRole("navigation", { name: "Fil d'Ariane" }).getByRole("link", { name: parent.civilisation.title, exact: true })).toBeVisible();
     await expect(main.getByRole("link", { name: parent.civilisation.title, exact: true }).last()).toBeVisible();
+    await main.getByRole("tab", { name: "Politique", exact: true }).click();
     await expect(main.getByRole("heading", { name: "Religions", exact: true })).toBeVisible();
+    await main.getByRole("tab", { name: "Commerces", exact: true }).click();
     await expect(main.getByRole("heading", { name: "Commerces", exact: true })).toBeVisible();
     await expect(main.getByRole("button", { name: /modifier|frontières|ajouter/i })).toHaveCount(0);
   });

@@ -511,6 +511,21 @@ export async function getQuartiersByVille(villeId) {
   return response.json();
 }
 
+// Une ville seule ({ error, ville }) : sert à retrouver sa civilisation (lien court /ville/:id)
+export async function getVilleById(ville_id) {
+  const response = await fetch(`${apiURL}/civilisations/villes/id/${ville_id}`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Erreur ${response.status}: ${response.statusText}`);
+  }
+  return response.json();
+}
+
 export async function getVilles() {
   const response = await fetch(`${apiURL}/civilisations/villes/list?limit=1000`, {
     method: "GET",

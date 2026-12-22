@@ -10,7 +10,8 @@ import TitleH1 from "@/components/ui/TitleH1";
 import TitleH2 from "@/components/ui/TitleH2";
 import EnTeteFiche from "@/components/ui/EnTeteFiche";
 import Blason from "@/components/ui/Blason";
-import SommaireFiche from "@/components/ui/SommaireFiche";
+import Onglets, { PanneauOnglet } from "@/components/ui/Onglets";
+import { useOngletsFiche } from "@/utils/useOngletsFiche";
 import Stat from "@/components/ui/Stat";
 import InfoLine from "@/components/ui/InfoLine";
 import VilleReligions from "@/components/civilisations/VilleReligions";
@@ -48,6 +49,20 @@ import { dateRp } from '@/config/chroniques';
 const formatDate = (date) => date ? dateRp(String(date).slice(0, 10)) : null;
 const formatPopulation = (value) => Number(value) > 0 ? Number(value).toLocaleString('fr-FR') : "—";
 const villeIcon = (ville) => `fa-solid fa-${ville?.is_capital ? 'archway' : 'city'}`;
+
+// Onglets de la fiche, comme celle d'une civilisation : la présentation d'abord, puis l'économie (bâtiments, inventaire,
+// connexions), les quartiers (et ce qu'une guerre peut y détruire), les commerces, la politique (gouvernement et
+// religions), les personnages et l'historique. La colonne de droite (chiffres clés, carte, autres villes) reste visible.
+const PREFIXE_ONGLETS = "ville";
+const ONGLETS = [
+    { id: "presentation", text: "Présentation", icon: "fa-solid fa-scroll" },
+    { id: "economie", text: "Économie", icon: "fa-solid fa-coins" },
+    { id: "quartiers", text: "Quartiers", icon: "fa-solid fa-map-location-dot" },
+    { id: "commerces", text: "Commerces", icon: "fa-solid fa-shop" },
+    { id: "politique", text: "Politique", icon: "fa-solid fa-landmark" },
+    { id: "personnages", text: "Personnages", icon: "fa-solid fa-masks-theater" },
+    { id: "historique", text: "Historique", icon: "fa-solid fa-clock-rotate-left" },
+];
 
 // Capitale d'abord, puis ordre alphabétique
 const sortVilles = (list) => [...list].sort((a, b) => Number(Boolean(b.is_capital)) - Number(Boolean(a.is_capital)) || a.title.localeCompare(b.title));
@@ -144,6 +159,8 @@ export default function VilleDetailPage() {
     const [rechargement, setRechargement] = useState(0);
     // Couleur des frontières de la civilisation sur la carte : l'en-tête de la fiche prend la même
     const couleur = useCouleurCivilisation(civ_id, civilisation ? civilisation.color ?? null : undefined);
+
+    const [onglet, ouvrirOnglet] = useOngletsFiche(ONGLETS, PREFIXE_ONGLETS, villeId);
 
     // La ville et ses religions viennent de la fiche de sa civilisation
     usePageTitle(ville?.title);
@@ -259,12 +276,14 @@ export default function VilleDetailPage() {
                 fonctions={FctModify}
                 ariane={[{ label: "Civilisations", href: "/civilisations" }, { label: civilisation?.title || "Civilisation", href: `/civilisation/${civ_id}` }, { label: ville.title }]}
             />
-            <SommaireFiche />
 
-            {/* Corps en deux colonnes (charte « Chancellerie ») : le contenu à gauche, les chiffres clés et les informations
-                courtes à droite. Sur téléphone, la colonne de droite passe au-dessus du contenu. */}
+            {/* Corps en deux colonnes (charte « Chancellerie ») : les onglets à gauche, les chiffres clés, la carte et les
+                autres villes à droite. Sur téléphone, la colonne de droite passe au-dessus des onglets. */}
             <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
-                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
+                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0 mt-4">
+                    <Onglets onglets={ONGLETS} actif={onglet} onChange={ouvrirOnglet} label={`Fiche de ${ville.title}`} prefixe={PREFIXE_ONGLETS} variante="lignes" />
+
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="presentation" actif={onglet} className="flex flex-col gap-2">
                     {/* Comme sur la fiche d'une civilisation : l'introduction (celle de la carte, saisie dans la fenêtre
                         « Modifier »), puis la description en Markdown, modifiée sur place */}
                     <TitleH2 text="Introduction" icon="fas fa-pen-nib" />
@@ -278,13 +297,13 @@ export default function VilleDetailPage() {
                         placeholder={auth ? "Écrire la description : histoire, quartiers, coutumes, monuments…" : "Aucune description"}
                         defaultMode="cote"
                     />
+                </PanneauOnglet>
 
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="economie" actif={onglet} className="flex flex-col gap-2">
                     <BatimentsSection ville={ville} onChange={() => setRechargement((n) => n + 1)} />
+                </PanneauOnglet>
 
-                    <PersonnalitesSection type="ville" id={ville.id} />
-
-                    <ResidentsSection type="ville" id={ville.id} />
-
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="quartiers" actif={onglet} className="flex flex-col gap-2">
                     <TitleH2 text="Quartiers" icon="fas fa-map-location-dot" fonctions={FctQuartiers} aide="quartier" />
                     {visibleQuartiers.length === 0 ? (
                         <EtatVide
@@ -300,7 +319,9 @@ export default function VilleDetailPage() {
                     )}
 
                     <DestructiblesSection ville={ville} dimension={dimension} auth={auth} />
+                </PanneauOnglet>
 
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="commerces" actif={onglet} className="flex flex-col gap-2">
                     <TitleH2 text="Commerces" icon="fas fa-shop" aide="commerce" />
                     {visibleMagasins.length === 0 ? (
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full">
@@ -317,18 +338,49 @@ export default function VilleDetailPage() {
                     )}
 
                     <ZonesCommercialesSection ville={ville} dimension={dimension} auth={auth} magasins={visibleMagasins} />
+                </PanneauOnglet>
 
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="politique" actif={onglet} className="flex flex-col gap-2">
+                    {/* Dirigeants de la ville : le représentant vote en son nom aux élections des religions */}
+                    <TitleH2 text="Gouvernement de la ville" icon="fas fa-landmark" />
+                    <div className="w-full">
+                        <PostesGouvernement entityType="ville" entityId={ville.id} civilisationId={ville.civilisation_id} auth={auth} />
+                    </div>
+
+                    {/* Calculées à partir des bâtiments religieux (UR) : rien à saisir à la main */}
+                    <TitleH2 text="Religions" icon="fas fa-hands-praying" aide="religion" />
+                    <VilleReligions religions={religions} ville={ville} />
+                    <p className="text-sm opacity-70 w-full">
+                        Part de chaque religion dans les unités religieuses (UR) des bâtiments de la ville.{" "}
+                        <a href="#batiments" className="link">Déclarer une chapelle, un temple ou un monastère</a>
+                    </p>
+                </PanneauOnglet>
+
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="personnages" actif={onglet} className="flex flex-col gap-2">
+                    <PersonnalitesSection type="ville" id={ville.id} />
+
+                    <ResidentsSection type="ville" id={ville.id} />
+                </PanneauOnglet>
+
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="historique" actif={onglet} className="flex flex-col gap-2">
                     <HistoriqueSection type="ville" id={ville.id} cle={ville} />
+                </PanneauOnglet>
                 </div>
-                <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
+                <aside aria-label="En bref" className="flex flex-col gap-2 min-w-0 order-first lg:order-none lg:sticky lg:top-28">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">
                         <div className="grid grid-cols-2 gap-2 bg-base-200 rounded-3xl p-2">
                             <a href="#batiments" className="rounded-2xl hover:ring-2 hover:ring-primary" title="Unités civiles (UC) des bâtiments de la ville">
                                 <Stat icon="fa-solid fa-people-group" label="Habitants" value={formatPopulation(ville.population)} />
                             </a>
-                            <Stat icon="fa-solid fa-hands-praying" label={religions.length > 1 ? "Religions" : "Religion"} value={religions.length} />
-                            <Stat icon="fa-solid fa-map-location-dot" label={visibleQuartiers.length > 1 ? "Quartiers" : "Quartier"} value={visibleQuartiers.length} />
-                            <Stat icon="fa-solid fa-store" label={visibleMagasins.length > 1 ? "Magasins" : "Magasin"} value={visibleMagasins.length} />
+                            <a href="#politique" className="rounded-2xl hover:ring-2 hover:ring-primary" title="Religions de la ville">
+                                <Stat icon="fa-solid fa-hands-praying" label={religions.length > 1 ? "Religions" : "Religion"} value={religions.length} />
+                            </a>
+                            <a href="#quartiers" className="rounded-2xl hover:ring-2 hover:ring-primary" title="Quartiers de la ville">
+                                <Stat icon="fa-solid fa-map-location-dot" label={visibleQuartiers.length > 1 ? "Quartiers" : "Quartier"} value={visibleQuartiers.length} />
+                            </a>
+                            <a href="#commerces" className="rounded-2xl hover:ring-2 hover:ring-primary" title="Commerces de la ville">
+                                <Stat icon="fa-solid fa-store" label={visibleMagasins.length > 1 ? "Magasins" : "Magasin"} value={visibleMagasins.length} />
+                            </a>
                         </div>
 
                         {dimension ? (
@@ -346,20 +398,6 @@ export default function VilleDetailPage() {
                             </div>
                         ) : null}
                     </div>
-
-                    {/* Dirigeants de la ville : le représentant vote en son nom aux élections des religions */}
-                    <TitleH2 text="Gouvernement de la ville" icon="fas fa-landmark" />
-                    <div className="w-full">
-                        <PostesGouvernement entityType="ville" entityId={ville.id} civilisationId={ville.civilisation_id} auth={auth} compact />
-                    </div>
-
-                    {/* Calculées à partir des bâtiments religieux (UR) : rien à saisir à la main */}
-                    <TitleH2 text="Religions" icon="fas fa-hands-praying" aide="religion" />
-                    <VilleReligions religions={religions} ville={ville} />
-                    <p className="text-sm opacity-70 w-full">
-                        Part de chaque religion dans les unités religieuses (UR) des bâtiments de la ville.{" "}
-                        <a href="#batiments" className="link">Déclarer une chapelle, un temple ou un monastère</a>
-                    </p>
 
                     {autresVilles.length > 0 ? (
                         <>

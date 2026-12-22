@@ -36,7 +36,7 @@ test.beforeEach(async ({ page, context }) => {
 const main = (page) => page.locator("main.container");
 
 test("le fondateur ajoute un quartier depuis la page de sa ville", async ({ page }) => {
-  await page.goto(`/civilisation/${civilisation.id}/ville/${ville.id}`);
+  await page.goto(`/civilisation/${civilisation.id}/ville/${ville.id}#quartiers`);
   await expect(main(page).getByText("Cette ville n'a pas encore de quartier.")).toBeVisible();
 
   await page.locator('button[data-tip="Ajouter un quartier"]').click();
@@ -57,7 +57,7 @@ test("le fondateur ajoute un quartier depuis la page de sa ville", async ({ page
 });
 
 test("la fiche du quartier présente sa ville, sa civilisation et ses actions", async ({ page }) => {
-  await page.goto(`/civilisation/${civilisation.id}/ville/${ville.id}`);
+  await page.goto(`/civilisation/${civilisation.id}/ville/${ville.id}#quartiers`);
   await main(page).locator("a", { hasText: titles.quartier }).click();
   await page.waitForURL(`**/quartier/${quartierId}`);
 
@@ -71,13 +71,16 @@ test("la fiche du quartier présente sa ville, sa civilisation et ses actions", 
   await expect(main(page).getByText("X 210 · Z 310")).toBeVisible();
   // Plus de champ Population : le nombre d'habitants vient du score RP de la ville
   await expect(main(page).getByText("Population", { exact: true }).filter({ visible: true })).toHaveCount(0);
-  for (const name of ["Frontières", "Modifier", "Ajouter"]) {
+  for (const name of ["Frontières", "Modifier"]) {
     await expect(main(page).getByRole("button", { name, exact: true })).toBeVisible();
   }
+  // Religions du quartier : leur onglet
+  await main(page).getByRole("tab", { name: "Religions", exact: true }).click();
+  await expect(main(page).getByRole("button", { name: "Ajouter", exact: true })).toBeVisible();
 });
 
 test("ajouter une religion au quartier", async ({ page }) => {
-  await page.goto(`/quartier/${quartierId}`);
+  await page.goto(`/quartier/${quartierId}#religions`);
   await main(page).getByRole("button", { name: "Ajouter", exact: true }).click();
   const dialog = page.locator("dialog[open]");
   await choisir(dialog.locator('[data-champ="religion"]'), { label: titles.religion });

@@ -32,6 +32,8 @@ test.beforeEach(async ({ page, context }) => {
 });
 
 const main = (page) => page.locator("main.container");
+// La fiche est rangée en onglets (Présentation, Économie, Quartiers, Commerces, Politique…)
+const onglet = (page, name) => main(page).getByRole("tab", { name, exact: true }).click();
 
 test("le fondateur voit les informations et les actions de sa ville", async ({ page }) => {
   await expect(main(page).locator("h1")).toContainText(ville.title);
@@ -44,8 +46,10 @@ test("le fondateur voit les informations et les actions de sa ville", async ({ p
     await expect(main(page).getByRole("button", { name, exact: true })).toBeVisible();
   }
   // « Ajouter » : un quartier (les religions se calculent à partir des bâtiments religieux)
+  await onglet(page, "Quartiers");
   await expect(main(page).getByRole("button", { name: "Ajouter", exact: true })).toHaveCount(1);
   await expect(page.locator('button[data-tip="Ajouter un quartier"]')).toBeVisible();
+  await onglet(page, "Commerces");
   await expect(main(page).getByText(/aucun commerce n'est encore implanté/i)).toBeVisible();
 });
 
@@ -58,11 +62,13 @@ test("modifier la ville met la page à jour sans la vider", async ({ page }) => 
   await dialog.locator('button[type="submit"]').click();
   expect(await readAlert(page)).toMatch(/succès/i);
   await expect(main(page).locator("h1")).toContainText(title);
+  await onglet(page, "Politique");
   await expect(main(page).getByRole("heading", { name: "Religions", exact: true })).toBeVisible();
   ville = { ...ville, title };
 });
 
 test("le fondateur désigne les bâtiments et zones destructibles de sa ville", async ({ page }) => {
+  await onglet(page, "Quartiers");
   const section = main(page).getByRole("heading", { name: "Zones et bâtiments destructibles" });
   await expect(section).toBeVisible();
   await expect(main(page).getByText(/aucun bâtiment ni aucune zone n'est désigné comme destructible/i)).toBeVisible();
@@ -91,6 +97,7 @@ test("le fondateur désigne les bâtiments et zones destructibles de sa ville", 
 });
 
 test("les zones commerciales de la ville listent les boutiques qui s'y trouvent", async ({ page }) => {
+  await onglet(page, "Commerces");
   await expect(main(page).getByRole("heading", { name: "Zones commerciales" })).toBeVisible();
   await expect(main(page).getByText("Cette ville n'a pas encore de zone commerciale.")).toBeVisible();
   await expect(page.locator('button[data-tip="Tracer les marchés et quartiers marchands sur la carte"]')).toBeVisible();

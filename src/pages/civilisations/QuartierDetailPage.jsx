@@ -10,7 +10,8 @@ import TitleH1 from "@/components/ui/TitleH1";
 import TitleH2 from "@/components/ui/TitleH2";
 import EnTeteFiche from "@/components/ui/EnTeteFiche";
 import Blason from "@/components/ui/Blason";
-import SommaireFiche from "@/components/ui/SommaireFiche";
+import Onglets, { PanneauOnglet } from "@/components/ui/Onglets";
+import { useOngletsFiche } from "@/utils/useOngletsFiche";
 import Stat from "@/components/ui/Stat";
 import InfoLine from "@/components/ui/InfoLine";
 import VilleReligions from "@/components/civilisations/VilleReligions";
@@ -39,6 +40,16 @@ import { useCouleurCivilisation } from "@/utils/useCouleurCivilisation";
 
 const RELIGION_ADD_MODAL_ID = "quartier-religion-add-modal";
 
+// Onglets de la fiche, comme celles de la ville et de la civilisation ; la colonne de droite (chiffres clés, carte,
+// autres quartiers) reste visible sur tous les onglets
+const PREFIXE_ONGLETS = "quartier";
+const ONGLETS = [
+    { id: "presentation", text: "Présentation", icon: "fa-solid fa-scroll" },
+    { id: "religions", text: "Religions", icon: "fa-solid fa-hands-praying" },
+    { id: "personnages", text: "Personnages", icon: "fa-solid fa-masks-theater" },
+    { id: "historique", text: "Historique", icon: "fa-solid fa-clock-rotate-left" },
+];
+
 // Date de fondation RP (« 0042-03-15 ») : « 15 mars de l'an 42 », comme sur la fiche de la ville
 const formatDate = (date) => date ? dateRp(String(date).slice(0, 10)) : null;
 
@@ -57,6 +68,8 @@ export default function QuartierDetailPage() {
     const [loading, setLoading] = useState(true);
     // Couleur de la civilisation, comme l'en-tête de la fiche de sa ville
     const couleur = useCouleurCivilisation(ville?.civilisation_id ?? null, civilisation ? civilisation.color ?? null : undefined);
+
+    const [onglet, ouvrirOnglet] = useOngletsFiche(ONGLETS, PREFIXE_ONGLETS, quartierId);
 
     // Quartier, ville et religions ; puis la civilisation (droits) et les autres quartiers de la ville
     usePageTitle(quartier?.title);
@@ -177,25 +190,46 @@ export default function QuartierDetailPage() {
                 fonctions={FctModify}
                 ariane={[{ label: "Civilisations", href: "/civilisations" }, civilisation && { label: civilisation.title, href: `/civilisation/${civilisation.id}` }, ville && { label: ville.title, href: villeUrl }, { label: quartier.title }].filter(Boolean)}
             />
-            <SommaireFiche />
 
-            {/* Corps en deux colonnes, comme la fiche d'une ville : le contenu à gauche, les chiffres clés, la carte et les
-                informations courtes à droite. Sur téléphone, la colonne de droite passe au-dessus du contenu. */}
+            {/* Corps en deux colonnes, comme la fiche d'une ville : les onglets à gauche, les chiffres clés, la carte et les
+                autres quartiers à droite. Sur téléphone, la colonne de droite passe au-dessus des onglets. */}
             <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
-                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
+                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0 mt-4">
+                    <Onglets onglets={ONGLETS} actif={onglet} onChange={ouvrirOnglet} label={`Fiche de ${quartier.title}`} prefixe={PREFIXE_ONGLETS} variante="lignes" />
+
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="presentation" actif={onglet} className="flex flex-col gap-2">
                     <TitleH2 text="Description" icon="fas fa-pen-nib" />
                     <MarkdownTextEditor value={quartier.description || 'Aucune description'} />
+                </PanneauOnglet>
 
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="religions" actif={onglet} className="flex flex-col gap-2">
+                    <TitleH2 text="Religions" icon="fas fa-hands-praying" fonctions={FctReligions} aide="religion" />
+                    <VilleReligions
+                        religions={religions}
+                        ville={quartier}
+                        scope="quartier"
+                        auth={auth}
+                        onModify={updateReligion}
+                        onDelete={deleteReligion}
+                    />
+                </PanneauOnglet>
+
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="personnages" actif={onglet} className="flex flex-col gap-2">
                     <PersonnalitesSection type="quartier" id={quartier.id} />
 
                     <ResidentsSection type="quartier" id={quartier.id} />
+                </PanneauOnglet>
 
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="historique" actif={onglet} className="flex flex-col gap-2">
                     <HistoriqueSection type="quartier" id={quartier.id} cle={quartier} />
+                </PanneauOnglet>
                 </div>
-                <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
+                <aside aria-label="En bref" className="flex flex-col gap-2 min-w-0 order-first lg:order-none lg:sticky lg:top-28">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">
                         <div className="grid grid-cols-2 gap-2 bg-base-200 rounded-3xl p-2">
-                            <Stat icon="fa-solid fa-hands-praying" label={religions.length > 1 ? "Religions" : "Religion"} value={religions.length} />
+                            <a href="#religions" className="rounded-2xl hover:ring-2 hover:ring-primary" title="Religions du quartier">
+                                <Stat icon="fa-solid fa-hands-praying" label={religions.length > 1 ? "Religions" : "Religion"} value={religions.length} />
+                            </a>
                             <Stat icon="fa-solid fa-map-location-dot" label={autresQuartiers.length > 1 ? "Autres quartiers" : "Autre quartier"} value={autresQuartiers.length} />
                         </div>
 
@@ -214,16 +248,6 @@ export default function QuartierDetailPage() {
                             </div>
                         ) : null}
                     </div>
-
-                    <TitleH2 text="Religions" icon="fas fa-hands-praying" fonctions={FctReligions} aide="religion" />
-                    <VilleReligions
-                        religions={religions}
-                        ville={quartier}
-                        scope="quartier"
-                        auth={auth}
-                        onModify={updateReligion}
-                        onDelete={deleteReligion}
-                    />
 
                     {autresQuartiers.length > 0 ? (
                         <>

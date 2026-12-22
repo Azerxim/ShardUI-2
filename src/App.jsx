@@ -18,6 +18,7 @@ import SalonPage from '@/pages/bibliotheque/SalonPage';
 import CivilisationsPage from '@/pages/civilisations/CivilisationsPage';
 import CivilisationPage from '@/pages/civilisations/CivilisationPage';
 import VilleDetailPage from '@/pages/civilisations/VilleDetailPage';
+import VilleRedirection from '@/pages/civilisations/VilleRedirection';
 import QuartierDetailPage from '@/pages/civilisations/QuartierDetailPage';
 import ReligionsPage from '@/pages/religions/ReligionsPage';
 import ReligionPage from '@/pages/religions/ReligionPage';
@@ -87,6 +88,7 @@ export default function App() {
           <Route path="/civilisation" element={<Navigate to="/civilisations" replace />} />
           <Route path="/civilisation/:id" element={<CivilisationPage />} />
           <Route path="/civilisation/:civ_id/ville/:id" element={<VilleDetailPage />} />
+          <Route path="/ville/:id" element={<VilleRedirection />} />
           <Route path="/quartier/:id" element={<QuartierDetailPage />} />
 
           <Route path="/religions" element={<ReligionsPage />} />

@@ -41,8 +41,10 @@ test.beforeEach(async ({ page, context }) => {
 test("une ville sans date de fondation l'indique, et n'a pas encore d'historique", async ({ page }) => {
   await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}`);
   await expect(main(page).getByText("Date de fondation inconnue")).toBeVisible();
+  await main(page).getByRole("tab", { name: "Personnages", exact: true }).click();
   await expect(main(page).getByRole("heading", { name: "Habitants célèbres" })).toBeVisible();
   await expect(main(page).getByText(/aucun habitant célèbre dans cette ville/i)).toBeVisible();
+  await main(page).getByRole("tab", { name: "Historique", exact: true }).click();
   await expect(main(page).getByRole("heading", { name: "Historique des modifications" })).toBeVisible();
   await expect(main(page).getByText(/aucune modification enregistrée/i)).toBeVisible();
 });
@@ -57,7 +59,8 @@ test("renommer la ville inscrit l'auteur, l'ancien et le nouveau nom dans l'hist
   expect(await readAlert(page)).toMatch(/succès/i);
   await expect(main(page).locator("h1")).toContainText(title);
 
-  // L'historique se relit après la modification
+  // L'historique se relit après la modification (onglet Historique)
+  await main(page).getByRole("tab", { name: "Historique", exact: true }).click();
   const resume = main(page).locator("summary", { hasText: /dernière modification/i });
   await expect(resume).toContainText(session.account.full_name);
   await resume.click();
@@ -82,7 +85,7 @@ test("frontières, date de fondation et devise du gouvernement entrent dans l'hi
   expect(entrees.map((entree) => entree.action)).toEqual(["modification", "frontieres", "modification"]);
   expect(entrees[1].champs[0]).toMatchObject({ label: "Frontières", avant: null, apres: "Polygone « Enceinte » de 4 points" });
 
-  await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}`);
+  await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}#historique`);
   await expect(main(page).getByText("Fondée le 1er septembre de l'an 2")).toBeVisible();
   await main(page).locator("summary", { hasText: /dernière modification/i }).click();
   await expect(main(page).getByTestId("historique-entree")).toHaveCount(3);
@@ -107,7 +110,7 @@ test("les habitants célèbres : postes et grades des résidents", async ({ page
   await apiPost("/personnages/create", session.token, { name: `Colin ${uniqueSuffix()}`, ville_id: ville.id });
   await apiPost("/elections/postes", session.token, { entity_type: "ville", entity_id: ville.id, title: "Bourgmestre", personnage_id: maire.id, is_representant: true });
 
-  await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}`);
+  await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}#personnages`);
   const celebres = main(page).getByTestId("personnalites");
   await expect(celebres.locator("a")).toHaveCount(2);
   // Le représentant d'abord, puis les grades ; le simple habitant n'y figure pas
@@ -129,7 +132,7 @@ test("l'historique d'une ville privée est réservé à ses membres", async ({ p
   expect((await membre.json()).entrees[0].champs).toContainEqual(expect.objectContaining({ label: "Visibilité", avant: "Publique", apres: "Privée" }));
 
   // Le fondateur voit toujours la section
-  await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}`);
+  await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}#historique`);
   await expect(main(page).getByRole("heading", { name: "Historique des modifications" })).toBeVisible();
   await context.clearCookies();
 });
