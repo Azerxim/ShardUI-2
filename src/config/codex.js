@@ -126,7 +126,7 @@ export const LIVRES = [
         titre: "Guerres & batailles",
         icon: "fa-solid fa-chess-knight",
         articles: [
-          { titre: "Une armée à la mesure de ses casernes.", texte: "Chaque unité militaire (UM) du score RP d'une ville, tirée de ses casernes, tours et forteresses, lui donne un soldat. Une ville et celles qui lui sont reliées n'en comptent jamais plus que 75 % de leurs unités civiles (UC). Les troupes fictives au-delà n'existent pas." },
+          { titre: "Une armée à la mesure de ses casernes.", texte: "Chaque unité militaire (UM) d'une ville, dans les Ouvrages Tempérance, tirée de ses casernes, tours et forteresses, lui donne un soldat. Une ville et celles qui lui sont reliées n'en comptent jamais plus que 75 % de leurs unités civiles (UC). Les troupes fictives au-delà n'existent pas." },
           { titre: "Des troupes réparties et déclarées.", texte: "Chaque civilisation engagée lève ses troupes ville par ville sur la fiche de la guerre, où son camp et le modérateur RP en suivent la répartition. Une troupe est toujours sur un champ de bataille ou en mouvement : une même troupe ne combat jamais en deux lieux à la fois." },
           { titre: "Déplacements publics, déplacements secrets.", texte: "Un déplacement public s'inscrit dans la chronologie de la guerre. Un déplacement secret doit être scellé en action secrète avant d'être joué : celui qu'on révèle sans l'avoir scellé n'a jamais eu lieu." },
           { titre: "Ne tombe que ce qui est désigné.", texte: "Pendant une guerre, seuls les bâtiments et zones destructibles désignés sur la fiche de la ville peuvent être détruits. Tout le reste demeure protégé : le détruire est un grief.", warn: true },

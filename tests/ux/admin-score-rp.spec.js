@@ -30,7 +30,7 @@ test("la page et ses routes sont réservées aux administrateurs", async ({ page
   expect((await api("PUT", "/score-rp/admin/reglages", joueur.token, { valeurs: { places_par_source: 5 } })).status).toBe(403);
   await signIn(context, joueur);
   await page.goto("/admin/score-rp");
-  await expect(page.getByText("Seuls les administrateurs gèrent les bâtiments du score RP.")).toBeVisible();
+  await expect(page.getByText("Seuls les administrateurs gèrent les bâtiments des Ouvrages Tempérance.")).toBeVisible();
 });
 
 test("l'administrateur ajoute un bâtiment à bonus, le modifie puis le supprime", async ({ page, context }) => {

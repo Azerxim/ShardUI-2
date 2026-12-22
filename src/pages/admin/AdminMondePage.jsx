@@ -204,7 +204,7 @@ function SectionLieux({ lieux, lienCarte }) {
                 <ul className="text-sm opacity-70 flex flex-col gap-1 list-disc list-inside">
                     <li>
                         La population des villes ne vient plus du relevé : ce sont les unités civiles (UC) des bâtiments
-                        déclarés sur leur fiche (score RP). Le relevé ne compte plus les lits.
+                        déclarés sur leur fiche (Ouvrages Tempérance). Le relevé ne compte plus les lits.
                     </li>
                     <li>
                         <span className="font-semibold">Frontières</span> : celles tracées sur la carte. Sans frontières (badge « rayon »),

@@ -189,7 +189,7 @@ function ContenuCompte({ active, User }) {
                     <LienAdmin href="https://api.tetrago.fr" id="api" icon="fa-solid fa-server" text="API" active={active} />
                     <LienAdmin href="/admin/dimensions" id="admin-dimensions" icon="fa-solid fa-earth-europe" text="Dimensions" active={active} />
                     <LienAdmin href="/admin/monde" id="admin-monde" icon="fa-solid fa-chart-simple" text="Statistiques du monde" active={active} />
-                    <LienAdmin href="/admin/score-rp" id="admin-score-rp" icon="fa-solid fa-building" text="Bâtiments du score RP" active={active} />
+                    <LienAdmin href="/admin/score-rp" id="admin-score-rp" icon="fa-solid fa-building" text="Bâtiments des Ouvrages Tempérance" active={active} />
                 </>
             )}
             {(User.is_admin || User.is_moderateur) && (

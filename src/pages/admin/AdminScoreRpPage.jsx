@@ -440,7 +440,7 @@ export default function AdminScoreRpPage() {
     }, [donnees, filtre]);
 
     if (!user) return <AccesRefuse texte="Vous devez être connecté pour accéder à cette page." lien="/login" label="Se connecter" />;
-    if (!autorise) return <AccesRefuse texte="Seuls les administrateurs gèrent les bâtiments du score RP." lien="/" label="Retour à l'accueil" />;
+    if (!autorise) return <AccesRefuse texte="Seuls les administrateurs gèrent les bâtiments des Ouvrages Tempérance." lien="/" label="Retour à l'accueil" />;
 
     const recu = (data, message) => {
         setDonnees(data);
@@ -479,7 +479,7 @@ export default function AdminScoreRpPage() {
             <Navbar active="admin-score-rp" />
             <main className="container mx-auto p-4">
                 <div className="flex flex-col gap-6 w-full">
-                    <TitleH1 text="Bâtiments du score RP" icon="fa-solid fa-building" />
+                    <TitleH1 text="Bâtiments des Ouvrages Tempérance" icon="fa-solid fa-building" />
                     <p className="text-sm opacity-70 px-1">
                         Ce que les joueurs peuvent déclarer dans leurs villes, et ce que chaque bâtiment rapporte. Chaque changement s'applique
                         aussitôt à toutes les villes. Pensez à reporter les règles dans SCORE_RP.md.

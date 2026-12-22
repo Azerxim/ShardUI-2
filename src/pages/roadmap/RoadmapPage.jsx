@@ -145,12 +145,12 @@ const SECTIONS = [
                 details: [
                     "Sur téléphone, la fenêtre monte depuis le bas de l'écran et ses boutons restent au-dessus du clavier.",
                     "Une erreur s'affiche dans la fenêtre, qui reste ouverte avec ce que vous avez saisi : plus rien à retaper.",
-                    "Plus de listes déroulantes : les choix sont des boutons, une liste avec une recherche, ou des tuiles par catégorie pour les bâtiments du score RP.",
+                    "Plus de listes déroulantes : les choix sont des boutons, une liste avec une recherche, ou des tuiles par catégorie pour les bâtiments des Ouvrages Tempérance.",
                     "Un succès s'annonce par un court message en bas de l'écran, qui part tout seul ; seules les questions demandent un clic.",
                 ],
             },
             {
-                titre: "Nouveau score RP : bâtiments, habitants et armée",
+                titre: "Les Ouvrages Tempérance : bâtiments, habitants et armée",
                 categorie: "civilisations",
                 icon: "fa-solid fa-ranking-star",
                 lien: "/codex#royaumes",
@@ -201,7 +201,7 @@ const SECTIONS = [
                     "Un modérateur RP le retient, en corrigeant ses points s'il le faut, ou le refuse en expliquant pourquoi.",
                     "Retenu, il s'ajoute à la liste des monuments pour toutes les civilisations, une fois chacune.",
                     "La fondation d'un monument entre dans les chroniques.",
-                    "Les derniers bâtiments du score RP prennent effet : avec un entrepôt, les items d'une route coupée passent encore une semaine RP.",
+                    "Les derniers bâtiments des Ouvrages Tempérance prennent effet : avec un entrepôt, les items d'une route coupée passent encore une semaine RP.",
                 ],
             },
             {
@@ -274,7 +274,7 @@ const SECTIONS = [
                 lien: CARTE.href,
                 texte: "Un clic sur une ville, un magasin, une religion, une alliance ou une guerre ouvre une fenêtre à ses couleurs : son blason, son nom, l'essentiel en quelques pastilles et un bouton pour ouvrir sa fiche.",
                 details: [
-                    "Une ville montre ses habitants, ses soldats et sa religion majoritaire, tirés du score RP.",
+                    "Une ville montre ses habitants, ses soldats et sa religion majoritaire, tirés des Ouvrages Tempérance.",
                     "Les religions d'une ville s'affichent en une barre de leurs parts ; une guerre, avec ses deux camps.",
                     "Les coordonnées se copient d'un clic depuis la fenêtre.",
                     "Sur téléphone, les boutons sont plus grands et la fenêtre ne passe plus sous la barre de recherche.",

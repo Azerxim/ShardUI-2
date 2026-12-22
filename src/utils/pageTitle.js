@@ -49,7 +49,7 @@ const ROUTE_TITLES = [
     ["/admin/dimensions", "Dimensions"],
     ["/admin/personnages", "Espèces et classes"],
     ["/admin/monde", "Statistiques du monde"],
-    ["/admin/score-rp", "Bâtiments du score RP"],
+    ["/admin/score-rp", "Bâtiments des Ouvrages Tempérance"],
     ["/moderation", "Modération RP"],
 ];
 

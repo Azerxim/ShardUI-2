@@ -32,7 +32,7 @@ test("un administrateur trouve toute l'administration dans son compte, plus dans
   const panneau = await ouvrirCompte(page);
   await expect(panneau.getByText("Administration", { exact: true })).toBeVisible();
   for (const [nom, href] of [["Utilisateurs", "/users"], ["API", "https://api.tetrago.fr"], ["Dimensions", "/admin/dimensions"],
-    ["Statistiques du monde", "/admin/monde"], ["Bâtiments du score RP", "/admin/score-rp"], ["Tableau de bord RP", "/moderation"], ["Espèces et classes", "/admin/personnages"]]) {
+    ["Statistiques du monde", "/admin/monde"], ["Bâtiments des Ouvrages Tempérance", "/admin/score-rp"], ["Tableau de bord RP", "/moderation"], ["Espèces et classes", "/admin/personnages"]]) {
     await expect(panneau.getByRole("link", { name: nom })).toHaveAttribute("href", href);
   }
   await page.keyboard.press("Escape");

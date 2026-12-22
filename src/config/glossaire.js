@@ -39,11 +39,11 @@ export const GLOSSAIRE = {
     },
     population: {
         terme: "Habitants",
-        definition: "Population d'une ville : ses unités civiles (UC) du score RP, tirées des logements et des bâtiments qu'ils renforcent. La civilisation additionne ses villes. Son armée, elle, vient des unités militaires (UM).",
+        definition: "Population d'une ville : ses unités civiles (UC) des Ouvrages Tempérance, tirées des logements et des bâtiments qu'ils renforcent. La civilisation additionne ses villes. Son armée, elle, vient des unités militaires (UM).",
     },
     score_rp: {
-        terme: "Score RP",
-        definition: "Ce que pèse une ville, calculé à partir des bâtiments que ses dirigeants déclarent : unités civiles (UC, les habitants, tirées des logements), militaires (UM, les soldats, tirées des casernes, tours et forteresses, jamais plus de 75 % des UC) et religieuses (UR, la puissance de chaque religion, tirée des lieux de culte). Sources et ateliers renforcent ces bâtiments en passant par l'inventaire : une mine y met du minerai, une forge en fait des armes, qu'une caserne reçoit. Les villes reliées par une route ou un port additionnent leurs points et partagent leur inventaire.",
+        terme: "Ouvrages Tempérance (score RP)",
+        definition: "Le score RP de Tetrago : ce que pèse une ville, calculé à partir des bâtiments que ses dirigeants déclarent : unités civiles (UC, les habitants, tirées des logements), militaires (UM, les soldats, tirées des casernes, tours et forteresses, jamais plus de 75 % des UC) et religieuses (UR, la puissance de chaque religion, tirée des lieux de culte). Sources et ateliers renforcent ces bâtiments en passant par l'inventaire : une mine y met du minerai, une forge en fait des armes, qu'une caserne reçoit. Les villes reliées par une route ou un port additionnent leurs points et partagent leur inventaire.",
     },
     occupation: {
         terme: "Occupation",
@@ -51,19 +51,19 @@ export const GLOSSAIRE = {
     },
     monument: {
         terme: "Monument",
-        definition: "Bâtiment exceptionnel du score RP (palais, grande forteresse, grande bibliothèque…), qui rapporte beaucoup de points : chacun ne se déclare qu'une fois par civilisation. Les dirigeants d'une civilisation peuvent proposer un nouveau monument (60 points au plus en tout) ; s'il est retenu par un modérateur RP, il s'ajoute à la liste pour tout le monde. La fondation d'un monument entre dans les chroniques.",
+        definition: "Bâtiment exceptionnel des Ouvrages Tempérance (palais, grande forteresse, grande bibliothèque…), qui rapporte beaucoup de points : chacun ne se déclare qu'une fois par civilisation. Les dirigeants d'une civilisation peuvent proposer un nouveau monument (60 points au plus en tout) ; s'il est retenu par un modérateur RP, il s'ajoute à la liste pour tout le monde. La fondation d'un monument entre dans les chroniques.",
     },
     entrepot: {
         terme: "Entrepôt",
-        definition: "Bâtiment spécial du score RP. Quand une connexion entre deux villes est coupée ou occupée, les items qui passaient par elle restent en alerte 3 jours RP avant d'être suspendus ; avec un entrepôt dans la ville qui les reçoit, 7 jours RP.",
+        definition: "Bâtiment spécial des Ouvrages Tempérance. Quand une connexion entre deux villes est coupée ou occupée, les items qui passaient par elle restent en alerte 3 jours RP avant d'être suspendus ; avec un entrepôt dans la ville qui les reçoit, 7 jours RP.",
     },
     commerce_score_rp: {
-        terme: "Commerce (score RP)",
+        terme: "Commerce (Ouvrages Tempérance)",
         definition: "Deux civilisations reliées par une liaison commerciale (une route avec caravanier, ou une liaison maritime avec un bateau dans le port de celle qui cède) peuvent se céder les items libres de leur inventaire. Celle qui cède fixe la date RP de fin : d'ici là, les items quittent son inventaire pour celui d'une ville de l'autre, dont les bâtiments s'en servent ; l'autre peut y renoncer. Sans liaison ouverte, rien ne passe ; occupée, chaque item ne vaut que la moitié.",
     },
     inventaire: {
         terme: "Inventaire",
-        definition: "Ce que produisent les bâtiments d'un réseau de villes reliées, pour le score RP : items bruts des sources (minerai, blé…), items finis des ateliers (armes, pain…) et items complexes. Chaque bâtiment y prend ce qu'il lui faut, dans l'ordre où il a été déclaré ; ce qui reste est libre et peut se céder. L'inventaire n'est jamais négatif : une déclaration qui demande plus qu'il n'y a est refusée.",
+        definition: "Ce que produisent les bâtiments d'un réseau de villes reliées, pour les Ouvrages Tempérance : items bruts des sources (minerai, blé…), items finis des ateliers (armes, pain…) et items complexes. Chaque bâtiment y prend ce qu'il lui faut, dans l'ordre où il a été déclaré ; ce qui reste est libre et peut se céder. L'inventaire n'est jamais négatif : une déclaration qui demande plus qu'il n'y a est refusée.",
     },
     reseau_villes: {
         terme: "Réseau de villes",
@@ -75,7 +75,7 @@ export const GLOSSAIRE = {
     },
     item_complexe: {
         terme: "Item complexe",
-        definition: "Item du score RP fabriqué par un atelier à partir d'items finis, selon une recette (par exemple du pain et de la viande pour un festin). Reçu par un bâtiment, il rapporte +2 au lieu de +1 pour un item fini.",
+        definition: "Item des Ouvrages Tempérance fabriqué par un atelier à partir d'items finis, selon une recette (par exemple du pain et de la viande pour un festin). Reçu par un bâtiment, il rapporte +2 au lieu de +1 pour un item fini.",
     },
     commerciale: {
         terme: "Zone commerciale",

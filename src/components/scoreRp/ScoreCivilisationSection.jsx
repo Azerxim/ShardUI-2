@@ -27,7 +27,7 @@ export default function ScoreCivilisationSection({ civilisationId }) {
     if (!donnees.villes.some((ville) => ville.batiments > 0)) {
         return (
             <section id="score-rp" className="flex flex-col gap-3 w-full scroll-mt-24">
-                <TitleH2 text="Score RP" icon="fas fa-chess-rook" aide="score_rp" />
+                <TitleH2 text="Ouvrages Tempérance" icon="fas fa-chess-rook" aide="score_rp" />
                 <EtatVide
                     icon="fa-solid fa-chess-rook"
                     texte="Aucun bâtiment n'est encore déclaré dans ses villes."
@@ -42,7 +42,7 @@ export default function ScoreCivilisationSection({ civilisationId }) {
 
     return (
         <section id="score-rp" className="flex flex-col gap-3 w-full scroll-mt-24">
-            <TitleH2 text="Score RP" icon="fas fa-chess-rook" aide="score_rp" />
+            <TitleH2 text="Ouvrages Tempérance" icon="fas fa-chess-rook" aide="score_rp" />
             <div className="grid grid-cols-3 gap-2">
                 {[["UC", total.UC], ["UM", total.UM], ["UR", total.UR_total]].map(([unite, valeur]) => (
                     <div key={unite} className="flex flex-col bg-base-200 rounded-2xl p-3 min-w-0" title={UNITES[unite].aide}>
