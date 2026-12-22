@@ -64,7 +64,7 @@ function AccueilSaison() {
         <main className="container mx-auto p-4">
           {/* Hero façon grimoire étoilé, cohérent avec le reste du site */}
           <ImageHero
-            image="/images/minecraft/spawn_01.png"
+            image="/images/minecraft/spawn_01"
             blur={2}
             icon="fa-solid fa-book-open"
             title="Ouvrez le Grimoire de Tetrago"

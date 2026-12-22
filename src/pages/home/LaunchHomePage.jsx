@@ -88,7 +88,7 @@ export default function LaunchHomePage() {
             <div className="bg-base-100">
                 <main className="container mx-auto p-4">
                     <ImageHero
-                        image="/images/minecraft/spawn_01.png"
+                        image="/images/minecraft/spawn_01"
                         blur={4}
                         icon="fa-solid fa-hourglass-half"
                         title={`La saison ${SAISON} arrive`}

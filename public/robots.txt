@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /api/
+Disallow: /admin
+Disallow: /moderation
+Disallow: /users
+Disallow: /auth/
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://tetrago.fr/sitemap.xml

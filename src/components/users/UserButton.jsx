@@ -31,7 +31,7 @@ export default function UserButton({ userid, bgColor = "", textColor = "" }) {
                 <div className="flex items-center space-x-2 flex-nowrap">
                     <div className="avatar">
                         <div className="mask mask-circle w-6 px-1">
-                            {imageUrl != "" && imageUrl != null ? (<img src={imageUrl} />) : (<FontAwesomeIcon icon="fa-solid fa-user" />)}
+                            {imageUrl != "" && imageUrl != null ? (<img src={imageUrl} alt="" loading="lazy" />) : (<FontAwesomeIcon icon="fa-solid fa-user" />)}
                         </div>
                     </div>
                     <span className='whitespace-nowrap mr-2'>{username}</span>

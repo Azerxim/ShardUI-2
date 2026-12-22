@@ -433,7 +433,7 @@ function NavbarSaison({ active }) {
                 <div className="navbar-start gap-2">
                     {boutonPanneau('menu', { tip: 'Menu', label: 'Menu', icon: 'fa-solid fa-bars-staggered', text: 'Menu', textClass: 'hidden lg:inline xl:hidden' })}
                     {boutonPanneau('compte', { tip: 'Profil', label: User ? 'Mon compte' : 'Connexion ou inscription', icon: User ? 'fa-solid fa-user-check' : 'fa-solid fa-user-plus', text: User ? 'Compte' : 'Connexion' })}
-                    {boutonPanneau('theme', { tip: 'Thème', label: 'Thème', icon: 'fa-solid fa-palette', text: 'Thème' })}
+                    {boutonPanneau('theme', { tip: 'Thème', label: 'Thème', icon: 'fa-solid fa-palette', text: 'Thème', textClass: 'hidden lg:inline xl:hidden 2xl:inline' })}
                     {User && (
                         <BoutonNotifications
                             nonLues={notifications.nonLues}
@@ -501,7 +501,7 @@ function NavbarSaison({ active }) {
                                 >
                                     <div className='flex gap-2 items-center bg-accent' style={{ borderRadius: "20px", padding: "10px 15px", height: "36px" }}>
                                         <div className='flex text-accent-content'><FontAwesomeIcon icon="fa-regular fa-circle-check" /></div>
-                                        <span className='hidden md:flex text-accent-content'>En ligne</span>
+                                        <span className='hidden md:flex xl:hidden 2xl:flex text-accent-content'>En ligne</span>
                                     </div>
                                     <div className='flex hidden sm:flex'><FontAwesomeIcon icon="fa-solid fa-people-group" /></div>
                                     <div className='flex gap-1 hidden sm:flex'>
@@ -514,7 +514,7 @@ function NavbarSaison({ active }) {
                                 <div className='btn btn-ghost flex gap-2 items-center bg-base-200 rounded-3xl' style={{ padding: "0" }}>
                                     <div className='flex gap-2 items-center bg-error' style={{ borderRadius: "20px", padding: "10px 15px", height: "36px" }}>
                                         <div className='flex text-error-content'><FontAwesomeIcon icon="fa-regular fa-circle-xmark" /></div>
-                                        <span className='hidden md:flex text-error-content'>Éteint</span>
+                                        <span className='hidden md:flex xl:hidden 2xl:flex text-error-content'>Éteint</span>
                                     </div>
                                 </div>
                             }

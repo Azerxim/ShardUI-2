@@ -428,8 +428,18 @@ location / {
 }
 ```
 
-Le build est découpé en `react-vendor`, `ui-vendor` (DaisyUI), `vendor-fontawesome` (moteur seul) et `vendor-misc`
-(SweetAlert2, react-modal) ; les packs d'icônes complets restent dans leurs propres fichiers, chargés à la demande.
+Chaque page est un fichier à part, téléchargé à la première visite : la déclarer avec `lazy()` dans `src/App.jsx`,
+jamais par un `import` direct. Le code commun est découpé en `react-vendor`, `vendor-fontawesome` (moteur seul) et
+`vendor-misc` (react-modal) ; les packs d'icônes complets restent dans leurs propres fichiers, chargés à la demande.
+
+- **Mise à jour pendant une visite** : un onglet ouvert peut demander un fichier de page que le nouveau build a
+  remplacé. `services/version.js` recharge alors la page une fois ; si cela ne suffit pas, ou hors ligne,
+  `components/layout/FiletErreur.jsx` affiche un message au lieu d'un écran vide.
+- **Polices** : `src/fonts/` (paquets @fontsource), plus aucun appel à Google Fonts.
+- **Image de l'accueil** : `ImageHero` attend un chemin sans extension, décliné en `-960` et `-1920`, `.avif` et
+  `.webp`, dans `public/images/minecraft/`. L'original est dans `ressources/`, hors du build.
+- **Référencement** : description et aperçu des liens partagés dans `index.html`, `public/robots.txt` et
+  `public/sitemap.xml` (nouvelle page publique : l'y ajouter). Le domaine `tetrago.fr` y est écrit en clair.
 
 En production, `VITE_API_BASE_URL` doit pointer vers la Shard-API publique (le proxy de Vite n'existe pas), ou le
 serveur web doit relayer `/api` vers elle. Les variables sont figées au moment du build : reconstruire après un

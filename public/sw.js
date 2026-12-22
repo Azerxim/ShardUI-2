@@ -6,9 +6,9 @@
 // - /assets/ (fichiers du build au nom haché, immuables) : cache d'abord ;
 // - API (GET /api/…) : réseau d'abord (au plus RESEAU_MS d'attente quand une copie existe), sinon la dernière réponse
 //   gardée ; jamais la session, les notifications ni la connexion. Vidé à la déconnexion (message « vider-api ») ;
-// - autres fichiers du site, polices et images : réseau d'abord, copie gardée en secours.
+// - autres fichiers du site et images : réseau d'abord, copie gardée en secours.
 // Changer VERSION à chaque modification de ce fichier : les anciens caches sont supprimés à l'activation.
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE_COQUILLE = `tetrago-coquille-${VERSION}`;
 const CACHE_SITE = `tetrago-site-${VERSION}`;
 const CACHE_ASSETS = `tetrago-assets-${VERSION}`;
@@ -108,8 +108,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Fichiers du site (images, manifeste, modules du serveur de développement) et polices de la charte
-  if (memeOrigine || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+  // Fichiers du site (images, manifeste, modules du serveur de développement) ; les polices sont dans /assets/
+  if (memeOrigine) {
     event.respondWith(reseauDabord(event, CACHE_SITE, { max: MAX_SITE }));
   }
 });

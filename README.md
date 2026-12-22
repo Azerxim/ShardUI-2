@@ -139,7 +139,7 @@ Le détail de chaque page figure dans [DOCUMENTATION.md](DOCUMENTATION.md#pages-
 npm run build
 ```
 
-Le résultat est généré dans `dist/` et peut être servi par n'importe quel serveur statique (nginx, etc.). Le build est découpé en chunks (`react-vendor`, `ui-vendor`, `vendor-fontawesome`, `vendor-misc`) pour optimiser le chargement — voir [vite.config.js](vite.config.js).
+Le résultat est généré dans `dist/` et peut être servi par n'importe quel serveur statique (nginx, etc.). Chaque page est un fichier à part, téléchargé à la première visite (`lazy` dans [src/App.jsx](src/App.jsx)) ; le code commun est découpé en chunks (`react-vendor`, `vendor-fontawesome`, `vendor-misc`) — voir [vite.config.js](vite.config.js).
 
 ## Projets liés
 

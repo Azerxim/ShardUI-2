@@ -96,6 +96,7 @@ test("la confirmation s'ouvre par-dessus la fenêtre, qui reste ouverte si l'on 
   await blockExternalRequests(page);
   await signIn(context, admin);
   await page.goto(`/civilisation/${civilisationId}`);
+  await page.locator("#civilisation-transfer-founder-modal").waitFor({ state: "attached" });
   await page.evaluate(() => document.getElementById("civilisation-transfer-founder-modal").showModal());
   const fenetre = page.locator("#civilisation-transfer-founder-modal");
   await fenetre.getByLabel("Rechercher un choix").fill(nomHeritier);

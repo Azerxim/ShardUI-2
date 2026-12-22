@@ -34,7 +34,8 @@ export default defineConfig(({ mode }) => {
   },
   build: {
     outDir: "dist",
-    chunkSizeWarningLimit: 3000,
+    // Seuls les packs d'icônes complets, chargés à la demande, approchent cette taille
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
         manualChunks(id) {

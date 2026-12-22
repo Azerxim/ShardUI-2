@@ -79,6 +79,9 @@ test("ouvrir un commerce, puis comprendre comment le compléter", async () => {
 
 test("une session expirée est expliquée au lieu d'une erreur générique", async () => {
   await page.goto("/religions");
+  // Page affichée, session déjà vérifiée : le jeton expire ensuite
+  await expect(page.locator('button[data-tip="Nouvelle Religion"]').first()).toBeVisible();
+  await page.waitForLoadState("networkidle");
   const token = await page.evaluate(() => localStorage.getItem("token"));
   await page.evaluate(() => localStorage.setItem("token", "jeton-expire"));
   await page.locator('button[data-tip="Nouvelle Religion"]').first().click();

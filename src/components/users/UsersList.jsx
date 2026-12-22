@@ -58,7 +58,7 @@ export default function UsersList() {
                     <div className="avatar">
                         <div className="w-12 h-12 rounded-full ring ring-base-100 ring-offset-base-100 ring-offset-1">
                             {user.image_url ? (
-                                <img src={user.image_url} alt="Avatar" />
+                                <img src={user.image_url} alt="" loading="lazy" />
                             ) : (
                                 <div className="w-full h-full bg-azur flex items-center justify-center text-white">
                                     <FontAwesomeIcon icon="fa-solid fa-user" />

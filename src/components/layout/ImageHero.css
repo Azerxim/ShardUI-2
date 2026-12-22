@@ -8,9 +8,10 @@
 .image-hero-bg {
   position: absolute;
   inset: -20px;
-  background-image: var(--image-hero-bg);
-  background-size: cover;
-  background-position: center;
+  width: calc(100% + 40px);
+  max-width: none;
+  height: calc(100% + 40px);
+  object-fit: cover;
   filter: blur(var(--image-hero-blur, 12px));
   transform: scale(1.1);
 }
