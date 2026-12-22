@@ -45,6 +45,7 @@ import AdminDimensionsPage from '@/pages/admin/AdminDimensionsPage';
 import AdminPersonnagesPage from '@/pages/admin/AdminPersonnagesPage';
 import ModerationPage from '@/pages/moderation/ModerationPage';
 import AdminMondePage from '@/pages/admin/AdminMondePage';
+import AdminScoreRpPage from '@/pages/admin/AdminScoreRpPage';
 import NotFoundPage from '@/pages/not-found/NotFoundPage';
 
 import Footer from '@/components/layout/Footer'
@@ -130,6 +131,7 @@ export default function App() {
           <Route path="/admin/personnages" element={<AdminPersonnagesPage />} />
           <Route path="/moderation" element={<ModerationPage />} />
           <Route path="/admin/monde" element={<AdminMondePage />} />
+          <Route path="/admin/score-rp" element={<AdminScoreRpPage />} />
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

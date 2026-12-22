@@ -32,7 +32,7 @@ test("un administrateur trouve toute l'administration dans son compte, plus dans
   const panneau = await ouvrirCompte(page);
   await expect(panneau.getByText("Administration", { exact: true })).toBeVisible();
   for (const [nom, href] of [["Utilisateurs", "/users"], ["API", "https://api.tetrago.fr"], ["Dimensions", "/admin/dimensions"],
-    ["Statistiques du monde", "/admin/monde"], ["Tableau de bord RP", "/moderation"], ["Espèces et classes", "/admin/personnages"]]) {
+    ["Statistiques du monde", "/admin/monde"], ["Bâtiments du score RP", "/admin/score-rp"], ["Tableau de bord RP", "/moderation"], ["Espèces et classes", "/admin/personnages"]]) {
     await expect(panneau.getByRole("link", { name: nom })).toHaveAttribute("href", href);
   }
   await page.keyboard.press("Escape");
@@ -51,5 +51,5 @@ test("un modérateur RP n'y voit que ses liens", async ({ page, context }) => {
   await expect(panneau.getByText("Administration", { exact: true })).toBeVisible();
   await expect(panneau.getByRole("link", { name: "Tableau de bord RP" })).toBeVisible();
   await expect(panneau.getByRole("link", { name: "Espèces et classes" })).toBeVisible();
-  await expect(panneau.locator('a[href="/users"], a[href="/admin/dimensions"], a[href="/admin/monde"]')).toHaveCount(0);
+  await expect(panneau.locator('a[href="/users"], a[href="/admin/dimensions"], a[href="/admin/monde"], a[href="/admin/score-rp"]')).toHaveCount(0);
 });

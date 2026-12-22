@@ -783,6 +783,17 @@ export const getScoreCatalogue = () => {
   return catalogueScoreRp;
 };
 
+// Administration du catalogue (administrateurs) : bâtiments ajoutés, modifiés, retirés, et taux.
+// Chaque modification renvoie { batiments, retires, reglages, categories, categories_creables, items_bruts,
+// items_finis, unites, taux_max } et oublie le catalogue lu par la page.
+const avecCatalogueNeuf = (promesse) => promesse.then((data) => { catalogueScoreRp = null; return data; });
+export const getScoreCatalogueAdmin = () => apiRequest("GET", "/score-rp/admin/catalogue");
+export const creerTypeBatiment = (corps) => avecCatalogueNeuf(apiRequest("POST", "/score-rp/admin/batiments", corps));
+export const modifierTypeBatiment = (type, corps) => avecCatalogueNeuf(apiRequest("PUT", `/score-rp/admin/batiments/${type}`, corps));
+export const supprimerTypeBatiment = (type) => avecCatalogueNeuf(apiRequest("DELETE", `/score-rp/admin/batiments/${type}`));
+export const retablirTypeBatiment = (type) => avecCatalogueNeuf(apiRequest("POST", `/score-rp/admin/batiments/${type}/retablir`));
+export const modifierReglagesScoreRp = (valeurs) => avecCatalogueNeuf(apiRequest("PUT", "/score-rp/admin/reglages", { valeurs }));
+
 // { ville, peut_modifier, details, score: { UC, UM, UM_retenues, UR, UR_total, religions }, groupe, batiments,
 //   autres_batiments et inventaire (membres de la civilisation seulement) }
 export const getScoreVille = (villeId) => publicGet(`/score-rp/ville/${villeId}`);

@@ -7,8 +7,9 @@ import { iconeBatiment, itemsProduits } from "@/config/scoreRp";
 import { alerteErreur } from "@/utils/alerteErreur";
 
 // ===== Chaînes de production =====
-// SourcesModal : choisir les sources (3 au plus) qui alimentent un bâtiment à bonus, parmi celles de la ville et des
-// villes reliées qui produisent l'item brut qu'il transforme et ont encore une place.
+// SourcesModal : choisir les sources (4 au plus par défaut) qui alimentent un bâtiment à bonus, parmi celles de la ville et des
+// villes reliées qui produisent l'item brut qu'il transforme et ont encore une place. Une même source peut être
+// choisie plusieurs fois : chaque fois prend une de ses places.
 // ItemsModal : répartir les items finis d'un producteur (bâtiment à bonus ou spécial sans source) entre les bâtiments
 // qu'il renforce, 3 items au plus par bâtiment ; ce qui n'est donné à personne reste un bonus inutilisé.
 // `tous` : les bâtiments de la ville et ceux des autres villes du groupe (getScoreVille). onEnregistre(score recalculé).
@@ -30,14 +31,18 @@ export function SourcesModal({ ouverte, bonus, tous, villeId, catalogue, onFerme
     const [choix, setChoix] = useState(() => bonus.sources ?? []);
     const [occupe, setOccupe] = useState(false);
     // Les places de source achetées (commerce de la civilisation) comptent parmi les 3
-    const maximum = Math.max(0, (catalogue?.constantes.items_bruts_max_par_bonus ?? 3) - (bonus.sources_achetees ?? 0));
-
     const type = typeDe(catalogue, bonus.type);
+    const maximum = Math.max(0, (type?.sources_max ?? catalogue?.constantes.items_bruts_max_par_bonus ?? 4) - (bonus.sources_achetees ?? 0));
     const item = type?.accepte[0];
     const brut = catalogue?.items_bruts.find((i) => i.item === item)?.label ?? item;
     const candidats = tous.filter((b) => b.categorie === "source" && b.actif && itemsProduits(b, catalogue).includes(item));
 
-    const basculer = (id) => setChoix((prev) => prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]);
+    const compter = (liste, id) => liste.filter((s) => s === id).length;
+    const ajouter = (id) => setChoix((prev) => [...prev, id]);
+    const retirer = (id) => setChoix((prev) => {
+        const index = prev.lastIndexOf(id);
+        return index < 0 ? prev : [...prev.slice(0, index), ...prev.slice(index + 1)];
+    });
 
     const enregistrer = async () => {
         setOccupe(true);
@@ -53,24 +58,27 @@ export function SourcesModal({ ouverte, bonus, tous, villeId, catalogue, onFerme
     return (
         <Modale ouverte={ouverte} titre={`Sources de « ${bonus.nom} »`} onFermer={onFermer} onValider={enregistrer} occupe={occupe}>
             <p className="text-sm opacity-80">
-                {type?.label} transforme le <b>{brut.toLowerCase()}</b> : chaque source lui en donne un, {maximum} au plus.
-                Retirer une source libère sa place, et le bâtiment perd le dernier item qu'il donnait.
+                {type?.label} transforme le <b>{brut.toLowerCase()}</b> : chaque place de source lui en donne un, {maximum} au plus.
+                Une même source peut en donner plusieurs. Retirer une place la libère, et le bâtiment perd le dernier item qu'il donnait.
             </p>
             {candidats.length === 0 ? (
                 <p className="italic opacity-70">Aucune source de {brut.toLowerCase()} dans la ville ni dans les villes reliées. Déclarez-en une d'abord.</p>
             ) : (
                 <ul className="flex flex-col gap-1">
                     {candidats.map((source) => {
-                        const coche = choix.includes(source.id);
-                        const libres = (source.places_libres ?? 0) + ((bonus.sources ?? []).includes(source.id) ? 1 : 0);
-                        const bloque = !coche && (libres <= 0 || choix.length >= maximum);
+                        const pris = compter(choix, source.id);
+                        // Places libres hors ce bâtiment : celles qu'il occupe déjà lui reviennent
+                        const libres = (source.places_libres ?? 0) + compter(bonus.sources ?? [], source.id);
+                        const plus = pris < libres && choix.length < maximum;
                         return (
-                            <li key={source.id}>
-                                <label className={`flex items-center gap-3 rounded-xl px-3 py-2 bg-base-200 ${bloque ? "opacity-50" : "cursor-pointer hover:bg-base-300"}`}>
-                                    <input type="checkbox" className="checkbox checkbox-sm" checked={coche} disabled={bloque} onChange={() => basculer(source.id)} />
-                                    <span className="flex-1 min-w-0"><NomBatiment batiment={source} villeId={villeId} /></span>
-                                    <span className="text-xs opacity-70 shrink-0">{libres} place{libres > 1 ? "s" : ""} libre{libres > 1 ? "s" : ""} sur {source.places}</span>
-                                </label>
+                            <li key={source.id} className={`flex items-center gap-3 rounded-xl px-3 py-2 bg-base-200 ${!pris && !plus ? "opacity-50" : ""}`}>
+                                <span className="flex-1 min-w-0"><NomBatiment batiment={source} villeId={villeId} /></span>
+                                <span className="text-xs opacity-70 shrink-0">{libres - pris} place{libres - pris > 1 ? "s" : ""} libre{libres - pris > 1 ? "s" : ""} sur {source.places}</span>
+                                <span className="join shrink-0">
+                                    <button type="button" className="btn btn-sm join-item" disabled={pris <= 0} onClick={() => retirer(source.id)} aria-label={`Une place de moins de ${source.nom}`}>−</button>
+                                    <span className="btn btn-sm join-item pointer-events-none tabular-nums w-10">{pris}</span>
+                                    <button type="button" className="btn btn-sm join-item" disabled={!plus} onClick={() => ajouter(source.id)} aria-label={`Une place de plus de ${source.nom}`}>+</button>
+                                </span>
                             </li>
                         );
                     })}

@@ -195,6 +195,7 @@ Les routes sont déclarées dans `src/App.jsx`. Le titre de l'onglet vient de `p
 | `/admin` | Redirige vers `/admin/dimensions` | — |
 | `/admin/dimensions` | Dimensions de la carte | Administrateur |
 | `/admin/personnages` | Espèces et classes | Administrateur ou modérateur RP |
+| `/admin/score-rp` | Bâtiments du score RP : taux (places d'une source, sources d'un bâtiment à bonus), bâtiments ajoutés, modifiés, supprimés ou rétablis | Administrateur |
 | `/admin/monde` | Statistiques du monde : points à vérifier, chiffres clés, courbe d'évolution, lieux (recherche, filtre, tri), zones, joueurs (recherche, actifs, tri), dimensions | Administrateur |
 | `*` | Page 404 | — |
 
@@ -406,6 +407,7 @@ Shard-API d'abord. Les tests tournent l'un après l'autre (un seul worker), en f
 | `discord.spec.js`, `microsoft.spec.js` | Liaison et connexion par compte externe |
 | `editeur-carte.spec.js` | Ouverture de l'éditeur et transmission du jeton |
 | `monde.spec.js` | Envoi d'un relevé et page `/admin/monde` |
+| `admin-score-rp.spec.js` | Page `/admin/score-rp` : accès, ajout, modification et suppression d'un bâtiment, retrait et rétablissement, taux |
 | `mobile.spec.js` | Affichage mobile |
 | `notifications.spec.js` | Cloche : notification ouverte depuis le panneau, lecture tracée, tout marquer comme lu, accès par le menu sur téléphone |
 

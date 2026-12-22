@@ -250,6 +250,7 @@ import { definition as fasSignature } from "@fortawesome/free-solid-svg-icons/fa
 import { definition as fasSignsPost } from "@fortawesome/free-solid-svg-icons/faSignsPost";
 import { definition as fasSitemap } from "@fortawesome/free-solid-svg-icons/faSitemap";
 import { definition as fasSkull } from "@fortawesome/free-solid-svg-icons/faSkull";
+import { definition as fasSliders } from "@fortawesome/free-solid-svg-icons/faSliders";
 import { definition as fasSmog } from "@fortawesome/free-solid-svg-icons/faSmog";
 import { definition as fasSort } from "@fortawesome/free-solid-svg-icons/faSort";
 import { definition as fasSortDown } from "@fortawesome/free-solid-svg-icons/faSortDown";
@@ -551,6 +552,7 @@ export default [
     fasSignsPost,
     fasSitemap,
     fasSkull,
+    fasSliders,
     fasSmog,
     fasSort,
     fasSortDown,

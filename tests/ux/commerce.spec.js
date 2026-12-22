@@ -73,7 +73,7 @@ test("l'acheteur branche une place sur sa forge, puis y renonce", async ({ page,
 
   await recue.getByRole("button", { name: "Brancher" }).click();
   const fenetre = page.locator("dialog[open]");
-  await fenetre.getByRole("checkbox").check();
+  await fenetre.getByRole("button", { name: "Une place de plus pour Forge de Nuit" }).click();
   await fenetre.getByRole("button", { name: "Enregistrer" }).click();
   await expect(recue).toContainText("1 / 2 utilisés");
   await expect(recue).toContainText("→ Forge de Nuit");

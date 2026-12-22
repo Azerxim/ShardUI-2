@@ -69,9 +69,19 @@ test("le fondateur déclare un logement et une chaîne depuis la fiche de la vil
   await expect(ligne(page, "Forge du Val")).toContainText("Aucune source");
   await ligne(page, "Forge du Val").getByRole("button", { name: "Actions pour Forge du Val" }).click();
   await ligne(page, "Forge du Val").getByRole("button", { name: "Sources" }).click();
-  await page.locator("dialog[open]").getByRole("checkbox").check();
+  // Une même source peut donner plusieurs places au même bâtiment
+  const plusMine = page.locator("dialog[open]").getByRole("button", { name: "Une place de plus de Mine du Nord" });
+  await plusMine.click();
+  await plusMine.click();
   await page.locator("dialog[open]").getByRole("button", { name: "Enregistrer" }).click();
-  await expect(ligne(page, "Forge du Val")).toContainText("Sources : Mine du Nord (1/3)");
+  await expect(ligne(page, "Forge du Val")).toContainText("Sources : 2 × Mine du Nord (2/4)");
+  await expect(ligne(page, "Mine du Nord")).toContainText("Alimente 2 × Forge du Val");
+  await expect(ligne(page, "Mine du Nord")).toContainText("1 place libre sur 3");
+  await ligne(page, "Forge du Val").getByRole("button", { name: "Actions pour Forge du Val" }).click();
+  await ligne(page, "Forge du Val").getByRole("button", { name: "Sources" }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Une place de moins de Mine du Nord" }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Enregistrer" }).click();
+  await expect(ligne(page, "Forge du Val")).toContainText("Sources : Mine du Nord (1/4)");
   await expect(ligne(page, "Mine du Nord")).toContainText("2 places libres sur 3");
 
   await ligne(page, "Forge du Val").getByRole("button", { name: "Actions pour Forge du Val" }).click();

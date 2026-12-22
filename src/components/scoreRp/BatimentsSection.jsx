@@ -59,17 +59,20 @@ const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
 function Chaine({ batiment, parId, catalogue }) {
     const lignes = [];
     const nom = (id) => parId[id]?.nom ?? "bâtiment retiré";
+    // « 2 × Mine » quand une même source alimente plusieurs fois le même bâtiment (ou l'inverse)
+    const groupes = (noms) => Object.entries(noms.reduce((compte, n) => ({ ...compte, [n]: (compte[n] ?? 0) + 1 }), {}))
+        .map(([n, fois]) => `${fois > 1 ? `${fois} × ` : ""}${n}`).join(", ");
     if (batiment.categorie === "source" && batiment.places !== undefined) {
-        const utilisateurs = Object.values(parId).filter((b) => (b.sources ?? []).includes(batiment.id)).map((b) => b.nom);
+        const utilisateurs = Object.values(parId).flatMap((b) => (b.sources ?? []).filter((s) => s === batiment.id).map(() => b.nom));
         const cedees = batiment.places_cedees ? ` · ${pluriel(batiment.places_cedees, "place cédée", "places cédées")}` : "";
-        lignes.push(`${utilisateurs.length ? `Alimente ${utilisateurs.join(", ")} · ` : ""}${batiment.places_libres} place${batiment.places_libres > 1 ? "s" : ""} libre${batiment.places_libres > 1 ? "s" : ""} sur ${batiment.places}${cedees}`);
+        lignes.push(`${utilisateurs.length ? `Alimente ${groupes(utilisateurs)} · ` : ""}${batiment.places_libres} place${batiment.places_libres > 1 ? "s" : ""} libre${batiment.places_libres > 1 ? "s" : ""} sur ${batiment.places}${cedees}`);
     }
     if (batiment.categorie === "bonus") {
         const sources = batiment.sources ?? [];
         const achetees = batiment.sources_achetees ?? 0;
         const total = sources.length + achetees;
-        const morceaux = [sources.length ? sources.map(nom).join(", ") : null, achetees ? pluriel(achetees, "place achetée", "places achetées") : null].filter(Boolean);
-        lignes.push(total ? `Sources : ${morceaux.join(", ")} (${total}/${catalogue.constantes.items_bruts_max_par_bonus})` : "Aucune source : ne produit rien");
+        const morceaux = [sources.length ? groupes(sources.map(nom)) : null, achetees ? pluriel(achetees, "place achetée", "places achetées") : null].filter(Boolean);
+        lignes.push(total ? `Sources : ${morceaux.join(", ")} (${total}/${catalogue.batiments.find((t) => t.type === batiment.type)?.sources_max ?? catalogue.constantes.items_bruts_max_par_bonus})` : "Aucune source : ne produit rien");
     }
     if (batiment.items) {
         const item = catalogue.items_finis.find((i) => i.item === batiment.item);

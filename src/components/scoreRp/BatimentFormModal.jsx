@@ -9,7 +9,7 @@ import { messageErreur } from "@/utils/alerteErreur";
 
 // ===== Déclarer ou modifier un bâtiment =====
 // Type choisi dans le catalogue (non modifiable ensuite : maison ou immeuble pour un logement, sans compter les lits),
-// nom libre, puis seulement les champs utiles au type : religion d'un bâtiment religieux, animaux d'un pâturage, et
+// nom libre et facultatif (vide : l'API reprend le libellé du type), puis seulement les champs utiles au type : religion d'un bâtiment religieux, animaux d'un pâturage, et
 // « dans les remparts » si la ville en a. L'API refuse ce qui enfreint une règle (limite par ville…) : son message
 // s'affiche tel quel. onEnregistre(score de la ville recalculé).
 
@@ -23,8 +23,8 @@ function ResumeType({ type, catalogue }) {
     const lignes = [];
     const points = Object.entries(type.points || {}).filter(([, v]) => v);
     if (points.length) lignes.push(`Rapporte ${points.map(([u, v]) => `${v} ${u}`).join(" et ")}.`);
-    if (type.categorie === "source") lignes.push(`Produit ${type.type === "paturage" ? "selon ses animaux" : type.produit.map((i) => bruts[i]).join(", ")} pour ${catalogue.constantes.places_par_source} bâtiments à bonus au plus.`);
-    if (type.categorie === "bonus") lignes.push(`Transforme ${type.accepte.map((i) => bruts[i]).join(", ")} en ${items[type.item]?.label} : +${catalogue.constantes.points_par_item} ${items[type.item]?.unite} par source, pour ${type.renforce.map(libelle).join(", ")}.`);
+    if (type.categorie === "source") lignes.push(`Produit ${type.type === "paturage" ? "selon ses animaux" : type.produit.map((i) => bruts[i]).join(", ")} : ${type.places ?? catalogue.constantes.places_par_source} places, un item brut chacune pour les bâtiments à bonus.`);
+    if (type.categorie === "bonus") lignes.push(`Reçoit ${type.sources_max ?? catalogue.constantes.items_bruts_max_par_bonus} sources au plus. Transforme ${type.accepte.map((i) => bruts[i]).join(", ")} en ${items[type.item]?.label} : +${catalogue.constantes.points_par_item} ${items[type.item]?.unite} par source, pour ${type.renforce.map(libelle).join(", ")}.`);
     if (type.sans_source) lignes.push(`Produit 1 ${items[type.item]?.label} sans source : +${catalogue.constantes.points_par_item} ${items[type.item]?.unite} pour ${type.renforce.map(libelle).join(", ")}.`);
     if (type.limite === "ville") lignes.push("Un seul par ville.");
     if (type.limite === "civilisation") lignes.push("Un seul par civilisation.");
@@ -90,7 +90,7 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
         }
     };
 
-    const incomplet = !valeurs.type || !valeurs.nom.trim()
+    const incomplet = !valeurs.type
         || (champs.includes("religion") && !valeurs.religion_id);
 
     return (
@@ -129,7 +129,7 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
             <ResumeType type={type} catalogue={catalogue} />
 
             <fieldset className="fieldset">
-                <legend className="fieldset-legend">Nom</legend>
+                <legend className="fieldset-legend">Nom <span className="font-normal opacity-60">(facultatif)</span></legend>
                 <input
                     type="text"
                     className="input input-ghost bg-base-100 brightness-98 w-full"
@@ -137,9 +137,9 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
                     maxLength={100}
                     placeholder="Ex. La forge du Val, Maison Dupré"
                     onChange={(e) => changer("nom", e.target.value)}
-                    required
                     aria-label="Nom du bâtiment"
                 />
+                <p className="label text-xs">Laissé vide, le bâtiment prend le nom de son type{type ? ` (« ${type.label} »)` : ""}.</p>
             </fieldset>
 
             {champs.includes("religion") ? (
@@ -178,7 +178,7 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
                         ))}
                     </div>
                     <p className="label text-xs whitespace-normal">
-                        Une espèce compte à partir de {catalogue.constantes.animaux_min} animaux. Une seule espèce : {catalogue.constantes.places_par_source} bâtiments alimentés ; plusieurs : {catalogue.constantes.places_paturage_mixte} en tout.
+                        Une espèce compte à partir de {catalogue.constantes.animaux_min} animaux. Une seule espèce : {type.places ?? catalogue.constantes.places_par_source} places ; plusieurs : {Math.min(type.places ?? catalogue.constantes.places_par_source, catalogue.constantes.places_paturage_mixte)} en tout.
                     </p>
                 </fieldset>
             ) : null}

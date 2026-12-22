@@ -180,7 +180,7 @@ function BrancherModal({ ouverte, cession, donnees, catalogue, onFermer, onEnreg
     const [occupe, setOccupe] = useState(false);
     const place = cession.nature === "place";
     const item = catalogue.items_finis.find((i) => i.item === cession.items[0]);
-    const maxSources = catalogue.constantes.items_bruts_max_par_bonus;
+    const sourcesMax = (type) => catalogue.batiments.find((t) => t.type === type)?.sources_max ?? catalogue.constantes.items_bruts_max_par_bonus;
     const maxItems = catalogue.constantes.items_finis_max_par_batiment;
     const deja = Object.fromEntries(cession.usage.map((u) => [u.id, u.nombre]));
     const candidats = donnees.candidats.filter((c) => place
@@ -207,7 +207,7 @@ function BrancherModal({ ouverte, cession, donnees, catalogue, onFermer, onEnreg
             occupe={occupe} desactive={utilises > cession.nombre}>
             <p className="text-sm opacity-80">
                 {place
-                    ? `Chaque place alimente l'un de vos bâtiments à bonus (une seule par bâtiment, ${maxSources} sources au plus), qui produit alors un item fini de plus.`
+                    ? `Chaque place alimente l'un de vos bâtiments à bonus (plusieurs possibles sur un même bâtiment, dans la limite de ses sources), qui produit alors un item fini de plus.`
                     : `Chaque bonus renforce l'un de vos bâtiments (${maxItems} items au plus par bâtiment) : +${catalogue.constantes.points_par_item} ${item?.unite ?? ""}.`}
             </p>
             {candidats.length === 0 ? (
@@ -216,28 +216,19 @@ function BrancherModal({ ouverte, cession, donnees, catalogue, onFermer, onEnreg
                 <ul className="flex flex-col gap-1">
                     {candidats.map((c) => {
                         const valeur = nombres[c.id] ?? 0;
-                        if (place) {
-                            const pris = c.sources - (deja[c.id] ?? 0);
-                            const bloque = !valeur && (pris >= maxSources || utilises >= cession.nombre);
-                            return (
-                                <li key={c.id}>
-                                    <label className={`flex items-center gap-3 rounded-xl px-3 py-2 bg-base-200 ${bloque ? "opacity-50" : "cursor-pointer hover:bg-base-300"}`}>
-                                        <input type="checkbox" className="checkbox checkbox-sm" checked={valeur > 0} disabled={bloque} onChange={() => changer(c.id, valeur ? 0 : 1, 1)} />
-                                        <span className="flex-1 min-w-0"><Batiment batiment={c} /></span>
-                                        <span className="text-xs opacity-70 shrink-0">{pris} source{pris > 1 ? "s" : ""} sur {maxSources}</span>
-                                    </label>
-                                </li>
-                            );
-                        }
-                        const autres = (c.items_recus ?? 0) - (deja[c.id] ?? 0);
-                        const maximum = Math.max(0, maxItems - autres);
+                        // Places ou items que le bâtiment reçoit d'ailleurs que de cette cession
+                        const autres = (place ? c.sources : (c.items_recus ?? 0)) - (deja[c.id] ?? 0);
+                        const maxSources = place ? sourcesMax(c.type) : 0;
+                        const maximum = Math.max(0, (place ? maxSources : maxItems) - autres);
+                        const [moins, plus] = place ? ["Une place de moins", "Une place de plus"] : ["Un bonus de moins", "Un bonus de plus"];
                         return (
                             <li key={c.id} className="flex items-center gap-3 rounded-xl px-3 py-2 bg-base-200">
                                 <span className="flex-1 min-w-0"><Batiment batiment={c} /></span>
+                                {place ? <span className="text-xs opacity-70 shrink-0">{autres + valeur} source{autres + valeur > 1 ? "s" : ""} sur {maxSources}</span> : null}
                                 <span className="join shrink-0">
-                                    <button type="button" className="btn btn-sm join-item" disabled={valeur <= 0} onClick={() => changer(c.id, valeur - 1, maximum)} aria-label={`Un bonus de moins pour ${c.nom}`}>−</button>
+                                    <button type="button" className="btn btn-sm join-item" disabled={valeur <= 0} onClick={() => changer(c.id, valeur - 1, maximum)} aria-label={`${moins} pour ${c.nom}`}>−</button>
                                     <span className="btn btn-sm join-item pointer-events-none tabular-nums w-10">{valeur}</span>
-                                    <button type="button" className="btn btn-sm join-item" disabled={valeur >= maximum || utilises >= cession.nombre} onClick={() => changer(c.id, valeur + 1, maximum)} aria-label={`Un bonus de plus pour ${c.nom}`}>+</button>
+                                    <button type="button" className="btn btn-sm join-item" disabled={valeur >= maximum || utilises >= cession.nombre} onClick={() => changer(c.id, valeur + 1, maximum)} aria-label={`${plus} pour ${c.nom}`}>+</button>
                                 </span>
                             </li>
                         );
