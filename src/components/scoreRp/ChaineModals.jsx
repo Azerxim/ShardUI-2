@@ -120,7 +120,7 @@ export function ItemsModal({ ouverte, producteur, tous, villeId, catalogue, onFe
         <Modale ouverte={ouverte} titre={`Items de « ${producteur.nom} »`} onFermer={onFermer} onValider={enregistrer} occupe={occupe} desactive={donnes > capacite}>
             <p className="text-sm opacity-80">
                 {type?.label} produit <b>{capacite} {(item?.label ?? "").toLowerCase()}</b>
-                {type?.sans_source ? " sans source" : ` (un par source)`}. Chacun rapporte +{catalogue?.constantes.points_par_item} {item?.unite} au
+                {type?.sans_source ? " sans source" : ` (un par source)`}. Chacun rapporte +{item?.points ?? catalogue?.constantes.points_par_item} {item?.unite} au
                 bâtiment qui le reçoit, {maxParBatiment} items au plus par bâtiment. Un item donné à personne est un bonus inutilisé, qui pourra se céder.
             </p>
             {capacite === 0 ? (

@@ -41,7 +41,7 @@ const TYPE_ICONES = {
     carriere: "fa-solid fa-mountain",
     rucher: "fa-solid fa-bug",
     vignoble: "fa-solid fa-wine-glass",
-    jardin_simples: "fa-solid fa-seedling",
+    jardin_herbes: "fa-solid fa-seedling",
     boulangerie: "fa-solid fa-bread-slice",
     taverne: "fa-solid fa-beer-mug-empty",
     boucherie: "fa-solid fa-drumstick-bite",

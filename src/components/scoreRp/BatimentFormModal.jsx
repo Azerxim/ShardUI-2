@@ -25,7 +25,7 @@ function ResumeType({ type, catalogue }) {
     if (points.length) lignes.push(`Rapporte ${points.map(([u, v]) => `${v} ${u}`).join(" et ")}.`);
     if (type.categorie === "source") lignes.push(`Produit ${type.type === "paturage" ? "selon ses animaux" : type.produit.map((i) => bruts[i]).join(", ")} : ${type.places ?? catalogue.constantes.places_par_source} places, un item brut chacune pour les bâtiments à bonus.`);
     if (type.categorie === "bonus") lignes.push(`Reçoit ${type.sources_max ?? catalogue.constantes.items_bruts_max_par_bonus} sources au plus. Transforme ${type.accepte.map((i) => bruts[i]).join(", ")} en ${items[type.item]?.label} : +${catalogue.constantes.points_par_item} ${items[type.item]?.unite} par source, pour ${type.renforce.map(libelle).join(", ")}.`);
-    if (type.sans_source) lignes.push(`Produit 1 ${items[type.item]?.label} sans source : +${catalogue.constantes.points_par_item} ${items[type.item]?.unite} pour ${type.renforce.map(libelle).join(", ")}.`);
+    if (type.sans_source) lignes.push(`Produit 1 ${items[type.item]?.label} sans source : +${items[type.item]?.points ?? catalogue.constantes.points_par_item} ${items[type.item]?.unite} pour ${type.renforce.map(libelle).join(", ")}.`);
     if (type.limite === "ville") lignes.push("Un seul par ville.");
     if (type.limite === "civilisation") lignes.push("Un seul par civilisation.");
     if (type.limite === "port") lignes.push("Un par port de la ville.");

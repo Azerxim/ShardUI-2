@@ -183,7 +183,7 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
                             <span className="text-sm mt-2">Item fini produit</span>
                             <Choix label="Item fini produit" name="item-fini" required forme="catalogue" groupes={groupesFinis} value={valeurs.item} onChange={(v) => changer("item", v)} options={finis} />
                             <Nombre label="Sources au plus" value={valeurs.sources_max} min={1} max={donnees.taux_max} onChange={(v) => changer("sources_max", v)}
-                                placeholder={`Taux général : ${reglage("items_bruts_max_par_bonus")}`} aide="Vide : le taux général. Une source = un item fini produit." />
+                                placeholder={`Taux général : ${reglage("production_max")}`} aide="Vide : le taux général. Une source = un item fini produit." />
                         </fieldset>
                     ) : null}
 
@@ -262,7 +262,7 @@ function LigneType({ type, donnees, onModifier, onRetablir, onSupprimer }) {
     const details = [
         pointsTexte(type.points) === "aucun point" ? null : pointsTexte(type.points),
         type.categorie === "source" ? `${type.produit.length ? type.produit.map(brut).join(", ") : "selon ses animaux"} · ${type.places ?? reglage("places_par_source")} places${type.places ? "" : " (taux général)"}` : null,
-        type.categorie === "bonus" ? `${type.accepte.map(brut).join(", ")} → ${fini(type.item)} · ${type.sources_max ?? reglage("items_bruts_max_par_bonus")} sources${type.sources_max ? "" : " (taux général)"}` : null,
+        type.categorie === "bonus" ? `${type.accepte.map(brut).join(", ")} → ${fini(type.item)} · ${type.sources_max ?? reglage("production_max")} sources${type.sources_max ? "" : " (taux général)"}` : null,
         type.categorie === "special" && type.item ? `${fini(type.item)} sans source` : null,
         type.limite ? LIMITES.find((l) => l.value === type.limite)?.label.toLowerCase() : null,
     ].filter(Boolean);
