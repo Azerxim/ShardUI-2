@@ -8,6 +8,7 @@ import EtatVide from "@/components/ui/EtatVide";
 import Fenetre from "@/components/ui/Fenetre";
 import Glossaire from "@/components/aide/Glossaire";
 import MonnaieOfficielle from "@/components/monnaie/MonnaieOfficielle";
+import CatalogueProduction from "@/components/codex/CatalogueProduction";
 import { LIVRES } from "@/config/codex";
 import { DISCORD_INVITE } from "@/utils/parcours";
 
@@ -21,6 +22,7 @@ const SOMMAIRE_ID = "codex-sommaire";
 
 const ANNEXES = [
     { id: "monnaie", titre: "Monnaie officielle", icon: "fa-solid fa-coins" },
+    { id: "production", titre: "Production", icon: "fa-solid fa-boxes-stacked" },
     { id: "glossaire", titre: "Glossaire", icon: "fa-solid fa-book-open" },
     { id: "serment", titre: "Le Serment", icon: "fa-solid fa-feather-pointed" },
 ];
@@ -303,6 +305,9 @@ export default function CodexContenu({ apresHero = null }) {
                             <section className="mb-16">
                                 <MonnaieOfficielle id="monnaie" />
                             </section>
+
+                            {/* Production : générée depuis le catalogue du score RP (/codex#production) */}
+                            <CatalogueProduction id="production" />
 
                             {/* Glossaire : cible des « ? » de l'aide contextuelle (/codex#glossaire-<terme>) */}
                             <section className="mb-16">

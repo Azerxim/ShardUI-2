@@ -63,3 +63,16 @@ test("sur téléphone, le sommaire s'ouvre depuis un bouton flottant, sans débo
   await expect(main(page).locator("#fermes")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+test("l'annexe « Production » suit le catalogue du score RP", async ({ page }) => {
+  await page.goto("/codex#production");
+  const production = page.locator("#production");
+  await expect(production.getByRole("heading", { name: "Production" })).toBeVisible();
+  // Une source, un atelier et un bâtiment sans source du catalogue
+  const ligne = (nom) => production.locator("tr").filter({ has: page.getByRole("cell", { name: nom, exact: true }) });
+  await expect(ligne("Mine")).toContainText("3 × Minerai");
+  await expect(ligne("Forge")).toContainText("1 × Minerai");
+  await expect(ligne("Forge")).toContainText("Armes (4 au plus, +1 UM)");
+  await expect(production).toContainText("Bâtiments qui produisent sans source");
+  await expect(page.locator("#glossaire-inventaire")).toContainText("Inventaire");
+});

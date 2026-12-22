@@ -158,9 +158,24 @@ const SECTIONS = [
                 details: [
                     "Trois sortes de points : unités civiles (les habitants, tirés des logements), militaires (les soldats, tirés des casernes, tours et forteresses) et religieuses (la part de chaque religion, tirée des lieux de culte).",
                     "Une unité militaire vaut un soldat, jamais plus de 75 % des unités civiles.",
-                    "Des chaînes de production : un champ, une mine ou un rucher fait tourner une boulangerie, une forge ou une ciergerie, qui renforce les logements, les casernes ou les lieux de culte.",
+                    "Une production qui passe par l'inventaire : un champ, une mine ou un rucher fait tourner une boulangerie, une forge ou une ciergerie, dont les items renforcent les logements, les casernes ou les lieux de culte.",
                     "L'influence des religions dans une ville se calcule à partir de ses lieux de culte, au lieu d'être saisie à la main.",
                     "Une capitale doit avoir un hôtel de ville ou une maison du conseil.",
+                ],
+            },
+            {
+                titre: "Production et inventaire",
+                categorie: "economie",
+                icon: "fa-solid fa-boxes-stacked",
+                lien: "/codex#royaumes",
+                texte: "Un bâtiment ne se relie plus à un autre : il choisit ce qu'il produit ou ce qu'il reçoit, et tout passe par l'inventaire des villes reliées entre elles.",
+                details: [
+                    "Une mine, un champ ou un pâturage met ses items bruts dans l'inventaire ; une forge ou une boulangerie y prend ce qu'il lui faut pour produire jusqu'à 4 items finis.",
+                    "Une maison, une caserne ou un temple reçoit 2 items au plus : +1 pour un item fini, +2 pour un item complexe ou sans source (savoir, soins…).",
+                    "Les items complexes se fabriquent à partir d'items finis, selon une recette.",
+                    "L'inventaire n'est jamais négatif : ce qui demande plus qu'il n'y a est refusé, avec ce qui manque.",
+                    "Une route coupée ou occupée laisse passer les items quelques jours RP, en alerte (une semaine avec un entrepôt), puis ce qui passait par elle est suspendu.",
+                    "Pendant une guerre, un item produit par un bâtiment occupé ne vaut que la moitié.",
                 ],
             },
             {
@@ -168,7 +183,7 @@ const SECTIONS = [
                 categorie: "civilisations",
                 icon: "fa-solid fa-route",
                 lien: "/codex#royaumes",
-                texte: "Sur la fiche d'une ville, ses dirigeants la relient aux autres villes par une route ou une liaison maritime : entre villes d'une même civilisation, leurs points s'additionnent et les chaînes de production passent d'une ville à l'autre.",
+                texte: "Sur la fiche d'une ville, ses dirigeants la relient aux autres villes par une route ou une liaison maritime : entre villes d'une même civilisation, leurs points s'additionnent et elles partagent le même inventaire.",
                 details: [
                     "La longueur part de la distance à vol d'oiseau entre les deux villes, à corriger selon le tracé réel.",
                     "Au-delà de 500 blocs sans relais, il faut un cartographe dans l'une des deux villes. Une liaison maritime demande un port à chaque bout et un bateau à quai ; un phare permet à un port de se relier à deux ports de plus.",
@@ -186,7 +201,7 @@ const SECTIONS = [
                     "Un modérateur RP le retient, en corrigeant ses points s'il le faut, ou le refuse en expliquant pourquoi.",
                     "Retenu, il s'ajoute à la liste des monuments pour toutes les civilisations, une fois chacune.",
                     "La fondation d'un monument entre dans les chroniques.",
-                    "Les derniers bâtiments du score RP prennent effet : l'entrepôt garde une semaine RP les items d'une route coupée.",
+                    "Les derniers bâtiments du score RP prennent effet : avec un entrepôt, les items d'une route coupée passent encore une semaine RP.",
                 ],
             },
             {
@@ -206,10 +221,10 @@ const SECTIONS = [
                 categorie: "civilisations",
                 icon: "fa-solid fa-scale-balanced",
                 lien: "/codex#royaumes",
-                texte: "Deux civilisations reliées par une route avec caravanier, ou par une liaison maritime, se cèdent les places libres de leurs sources et les bonus inutilisés de leurs ateliers, depuis la nouvelle section « Commerce » de leur fiche.",
+                texte: "Deux civilisations reliées par une route avec caravanier, ou par une liaison maritime, se cèdent les items libres de leur inventaire, depuis la nouvelle section « Commerce » de leur fiche.",
                 details: [
-                    "Celle qui cède choisit la date RP de fin ; d'ici là, ce qu'elle a cédé lui est réservé pour l'autre, et revient tout seul à la date prévue.",
-                    "Celle qui reçoit branche les places sur ses ateliers et les bonus sur ses bâtiments, et peut y renoncer à tout moment.",
+                    "Celle qui cède choisit la date RP de fin ; d'ici là, les items quittent son inventaire, et reviennent tout seuls à la date prévue.",
+                    "Ils arrivent dans l'inventaire de la ville choisie chez l'autre, dont les bâtiments s'en servent comme des siens ; elle peut y renoncer à tout moment.",
                     "Par mer, le commerce va dans le sens des bateaux : le bateau d'un port envoie. Une liaison coupée ne laisse plus rien passer.",
                     "Les deux civilisations sont prévenues à chaque cession, renonciation et fin de cession.",
                 ],

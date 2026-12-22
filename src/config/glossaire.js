@@ -43,11 +43,11 @@ export const GLOSSAIRE = {
     },
     score_rp: {
         terme: "Score RP",
-        definition: "Ce que pèse une ville, calculé à partir des bâtiments que ses dirigeants déclarent : unités civiles (UC, les habitants, tirées des logements), militaires (UM, les soldats, tirées des casernes, tours et forteresses, jamais plus de 75 % des UC) et religieuses (UR, la puissance de chaque religion, tirée des lieux de culte). Sources et ateliers forment des chaînes qui renforcent ces bâtiments : une mine alimente une forge, qui arme les casernes. Les villes reliées par une route ou un port additionnent leurs points.",
+        definition: "Ce que pèse une ville, calculé à partir des bâtiments que ses dirigeants déclarent : unités civiles (UC, les habitants, tirées des logements), militaires (UM, les soldats, tirées des casernes, tours et forteresses, jamais plus de 75 % des UC) et religieuses (UR, la puissance de chaque religion, tirée des lieux de culte). Sources et ateliers renforcent ces bâtiments en passant par l'inventaire : une mine y met du minerai, une forge en fait des armes, qu'une caserne reçoit. Les villes reliées par une route ou un port additionnent leurs points et partagent leur inventaire.",
     },
     occupation: {
         terme: "Occupation",
-        definition: "Pendant une guerre, une civilisation engagée déclare sur la fiche de la guerre les bâtiments ou les connexions qu'elle tient en RP dans le camp d'en face. Un bâtiment occupé ne rapporte plus que la moitié de ses points, ses items ne valent que +1 ; une connexion occupée ne partage plus que la moitié des points. Les bâtiments à l'intérieur des remparts sont protégés tant que les remparts tiennent. La civilisation occupée déclare la reprise ; l'occupant peut la contester une fois, et un modérateur RP tranche. La fin de la guerre lève toutes les occupations.",
+        definition: "Pendant une guerre, une civilisation engagée déclare sur la fiche de la guerre les bâtiments ou les connexions qu'elle tient en RP dans le camp d'en face. Un bâtiment occupé ne rapporte plus que la moitié de ses points, et ses items la moitié de leur valeur ; une connexion occupée ne partage plus que la moitié des points. Les bâtiments à l'intérieur des remparts sont protégés tant que les remparts tiennent. La civilisation occupée déclare la reprise ; l'occupant peut la contester une fois, et un modérateur RP tranche. La fin de la guerre lève toutes les occupations.",
     },
     monument: {
         terme: "Monument",
@@ -55,11 +55,27 @@ export const GLOSSAIRE = {
     },
     entrepot: {
         terme: "Entrepôt",
-        definition: "Bâtiment spécial du score RP. Quand une connexion entre deux villes d'une même civilisation est coupée, les items qui passaient par elle s'arrêtent ; l'entrepôt de la ville qui les reçoit les garde encore 7 jours RP.",
+        definition: "Bâtiment spécial du score RP. Quand une connexion entre deux villes est coupée ou occupée, les items qui passaient par elle restent en alerte 3 jours RP avant d'être suspendus ; avec un entrepôt dans la ville qui les reçoit, 7 jours RP.",
     },
     commerce_score_rp: {
         terme: "Commerce (score RP)",
-        definition: "Deux civilisations reliées par une liaison commerciale (une route avec caravanier, ou une liaison maritime avec un bateau dans le port de celle qui cède) peuvent se céder les places libres de leurs sources et les bonus inutilisés de leurs ateliers. Celle qui cède fixe la date RP de fin : d'ici là, ces places ou bonus lui sont réservés pour l'autre, qui les branche sur ses propres bâtiments et peut y renoncer. Sans liaison ouverte, rien ne passe ; occupée, chaque item ne rapporte que +1.",
+        definition: "Deux civilisations reliées par une liaison commerciale (une route avec caravanier, ou une liaison maritime avec un bateau dans le port de celle qui cède) peuvent se céder les items libres de leur inventaire. Celle qui cède fixe la date RP de fin : d'ici là, les items quittent son inventaire pour celui d'une ville de l'autre, dont les bâtiments s'en servent ; l'autre peut y renoncer. Sans liaison ouverte, rien ne passe ; occupée, chaque item ne vaut que la moitié.",
+    },
+    inventaire: {
+        terme: "Inventaire",
+        definition: "Ce que produisent les bâtiments d'un réseau de villes reliées, pour le score RP : items bruts des sources (minerai, blé…), items finis des ateliers (armes, pain…) et items complexes. Chaque bâtiment y prend ce qu'il lui faut, dans l'ordre où il a été déclaré ; ce qui reste est libre et peut se céder. L'inventaire n'est jamais négatif : une déclaration qui demande plus qu'il n'y a est refusée.",
+    },
+    reseau_villes: {
+        terme: "Réseau de villes",
+        definition: "Villes d'une même civilisation reliées par des routes ou des liaisons maritimes ouvertes : elles additionnent leurs points et partagent un seul inventaire. Une ville isolée a le sien.",
+    },
+    alerte_production: {
+        terme: "Alerte",
+        definition: "État d'une production ou d'un item reçu qui passe encore par une connexion coupée ou occupée : il compte toujours, mais 3 jours RP seulement (7 avec un entrepôt). Ensuite il est suspendu, jusqu'à ce que la connexion rouvre ou que l'item se trouve ailleurs.",
+    },
+    item_complexe: {
+        terme: "Item complexe",
+        definition: "Item du score RP fabriqué par un atelier à partir d'items finis, selon une recette (par exemple du pain et de la viande pour un festin). Reçu par un bâtiment, il rapporte +2 au lieu de +1 pour un item fini.",
     },
     commerciale: {
         terme: "Zone commerciale",

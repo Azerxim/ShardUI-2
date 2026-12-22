@@ -4,6 +4,7 @@ import { alerte } from "@/utils/alerte";
 
 import TitleH2 from "@/components/ui/TitleH2";
 import EtatVide from "@/components/ui/EtatVide";
+import Aide from "@/components/aide/Aide";
 import BatimentFormModal from "@/components/scoreRp/BatimentFormModal";
 import { ProductionModal, ReceptionsModal, RepartitionModal } from "@/components/scoreRp/ProductionModals";
 import ConnexionFormModal from "@/components/scoreRp/ConnexionFormModal";
@@ -109,7 +110,11 @@ function Inventaire({ inventaire, alertes, civilisationId }) {
         <div className="flex flex-col gap-2" id="inventaire">
             <h3 className="flex items-center gap-2 font-semibold text-sm uppercase tracking-wide opacity-70 mt-1">
                 <FontAwesomeIcon icon="fa-solid fa-boxes-stacked" />Inventaire{autres}
+                <Aide terme="inventaire" />
             </h3>
+            <p className="text-xs opacity-70">
+                Ce que tout le réseau met en commun. <a href="/codex#production" className="link">Ce que produit chaque bâtiment</a>
+            </p>
             {items.length === 0 ? (
                 <p className="text-sm italic opacity-70">L'inventaire est vide : les sources et les bâtiments sans source le remplissent.</p>
             ) : (

@@ -204,7 +204,7 @@ export default function ConnexionFormModal({ ouverte, connexion = null, villeId,
                 ) : (
                     <span className="flex items-start gap-2">
                         <FontAwesomeIcon icon="fa-solid fa-link" className="mt-0.5 opacity-70" />
-                        Entre deux villes de la civilisation, les points s'additionnent et les chaînes passent par la connexion.
+                        Entre deux villes de la civilisation, les points s'additionnent et les inventaires n'en font qu'un.
                     </span>
                 )}
             </div>
