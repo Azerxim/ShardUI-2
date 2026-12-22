@@ -116,6 +116,13 @@ test.describe("Feuille de route", () => {
     await expect(bibliotheque.getByRole("heading", { name: "Rayons de la bibliothèque" })).toBeVisible();
     await expect(avenir.getByRole("group", { name: /Carte & monde/ }).getByRole("heading", { name: "Réseau du Nether" })).toBeVisible();
 
+    // Chantiers annoncés puis faits le 22 décembre 2026
+    const nouveau = page.locator("section#nouveau");
+    for (const [categorie, name] of [["Civilisations & politique", "Évolution d'une civilisation"], ["Économie", "Conseils pour la ville"], ["Économie", "Petites annonces entre civilisations"], ["Économie", "Registre des ventes d'un commerce"], ["Personnages & récit", "Quêtes et contrats"], ["Compte & site", "Abonnements aux notifications"]]) {
+      await expect(nouveau.getByRole("group", { name: categorie }).getByRole("heading", { name, exact: true })).toBeVisible();
+      await expect(avenir.getByRole("heading", { name, exact: true })).toHaveCount(0);
+    }
+
     // Filtre : seule la bibliothèque reste, dans chaque section qui en a (À venir, Nouveau, Version 2.1, Fonctionnalités de base)
     const categories = page.getByRole("group", { name: "Catégories de la feuille de route" });
     await categories.getByRole("button", { name: /Bibliothèque/ }).click();

@@ -5,6 +5,7 @@ import { alerte } from "@/utils/alerte";
 import TitleH2 from "@/components/ui/TitleH2";
 import EtatVide from "@/components/ui/EtatVide";
 import Aide from "@/components/aide/Aide";
+import Conseils from "@/components/scoreRp/Conseils";
 import BatimentFormModal from "@/components/scoreRp/BatimentFormModal";
 import { ChoixSourceModal, ProductionModal, ReceptionsModal } from "@/components/scoreRp/ProductionModals";
 import ConnexionFormModal from "@/components/scoreRp/ConnexionFormModal";
@@ -307,6 +308,8 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
         supprimer,
     };
 
+    const suivreConseil = ({ genre, type, batiment_id }) => (genre === "declarer" ? setModale({ mode: "creer", batiment: null, type, cle: Date.now() }) : ouvrir(genre, parId[batiment_id]));
+
     const peutModifier = Boolean(donnees?.peut_modifier);
     const fonctions = [
         { id: 1, title: "Déclarer", icon: "fas fa-plus", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: peutModifier, tooltip: { text: "Déclarer un bâtiment", position: "left" }, function: () => ouvrir("creer") },
@@ -354,6 +357,8 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
                         </p>
                     ) : null}
 
+                    <Conseils conseils={donnees.conseils} onAction={peutModifier ? suivreConseil : null} />
+
                     {categories.length === 0 ? (
                         <EtatVide
                             icon="fa-solid fa-chess-rook"
@@ -392,6 +397,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
                     key={modale.cle}
                     ouverte
                     batiment={modale.mode === "modifier" ? modale.batiment : null}
+                    typeInitial={modale.type}
                     villeId={ville.id}
                     catalogue={catalogue}
                     remparts={remparts}

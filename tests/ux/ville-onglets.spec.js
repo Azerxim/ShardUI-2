@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiGet, apiPost, blockExternalRequests, createSession, uniqueSuffix } from "./helpers.js";
+import { apiGet, apiPost, blockExternalRequests, createSession, signIn, uniqueSuffix } from "./helpers.js";
 
 // Fiches d'une ville et d'un quartier rangées en onglets, comme celle d'une civilisation : la présentation d'abord, la
 // colonne de droite visible sur tous les onglets, l'adresse qui suit l'onglet, les liens vers une section intérieure
@@ -75,4 +75,27 @@ for (const largeur of [390, 1024]) test(`sur un écran de ${largeur} px, la fich
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
   const barre = page.getByRole("tablist", { name: /Fiche de/ });
   expect(await barre.evaluate((el) => el.scrollWidth > el.clientWidth + 1)).toBe(false);
+});
+
+test("un joueur crée un commerce depuis la ville : son siège y est placé", async ({ page, context }) => {
+  const marchand = await createSession("marchandville");
+  await signIn(context, marchand);
+  await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}#commerces`);
+  await page.getByRole("button", { name: "Créer un commerce" }).click();
+  const fenetre = page.locator("dialog[open]");
+  await expect(fenetre).toContainText(`Créer un commerce à ${ville.title}`);
+  const nom = `Échoppe ${uniqueSuffix()}`;
+  await fenetre.getByPlaceholder("Nom du commerce").fill(nom);
+  await fenetre.getByRole("button", { name: "Ajouter", exact: true }).click();
+  const lien = page.getByRole("tabpanel", { name: "Commerces" }).getByRole("link", { name: new RegExp(nom) });
+  await expect(lien).toContainText("Siège");
+  await lien.click();
+  await expect(page.getByRole("heading", { name: nom, level: 1 })).toBeVisible();
+  await expect(page.locator("[id^=magasin-]")).toContainText("X 5 · Z 5");
+});
+
+test("un visiteur est invité à se connecter pour créer un commerce", async ({ page }) => {
+  await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}#commerces`);
+  await page.getByRole("button", { name: "Créer un commerce" }).click();
+  await expect(page.locator(".alerte")).toContainText("Connectez-vous pour créer un commerce");
 });

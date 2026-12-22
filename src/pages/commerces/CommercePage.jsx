@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
+import { useOngletsFiche } from "@/utils/useOngletsFiche";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
@@ -7,15 +8,17 @@ import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
 import TitleH1 from "@/components/ui/TitleH1";
 import EnTeteFiche from "@/components/ui/EnTeteFiche";
+import { useSuivi } from "@/utils/useSuivi";
 import InfoLine from "@/components/ui/InfoLine";
 import Stat from "@/components/ui/Stat";
-import SommaireFiche from "@/components/ui/SommaireFiche";
+import Onglets, { PanneauOnglet } from "@/components/ui/Onglets";
 import TitleH2 from "@/components/ui/TitleH2";
 import DynamicModal from "@/components/modals/DynamicModal";
 import MarkdownTextEditor from "@/components/ui/MarkdownTextEditor";
 import DescriptionLongue from "@/components/ui/DescriptionLongue";
 import MapEmbed from "@/components/carte/MapEmbed";
 import CatalogueMagasin from "@/components/commerces/CatalogueMagasin";
+import RegistreVentes from "@/components/commerces/RegistreVentes";
 import SourcesSection from "@/components/commerces/SourcesSection";
 
 import { showModal, showModalID } from "@/utils/showModal";
@@ -127,6 +130,16 @@ function Enseigne({ couleur, titre }) {
     );
 }
 
+// Onglets de la fiche, comme celles des civilisations et des villes ; la colonne de droite reste visible sur tous
+const PREFIXE_ONGLETS = "commerce";
+const ONGLETS = [
+    { id: "presentation", text: "Présentation", icon: "fa-solid fa-scroll" },
+    { id: "magasins", text: "Magasins", icon: "fa-solid fa-store" },
+    { id: "economie", text: "Économie", icon: "fa-solid fa-coins" },
+    { id: "bibliotheque", text: "Bibliothèque", icon: "fa-solid fa-book" },
+    { id: "historique", text: "Historique", icon: "fa-solid fa-clock-rotate-left" },
+];
+
 export default function CommercePage() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -141,6 +154,8 @@ export default function CommercePage() {
     const [loading, setLoading] = useState(true);
     const [reloadKey, setReloadKey] = useState(0);
 
+    const [onglet, ouvrirOnglet] = useOngletsFiche(ONGLETS, PREFIXE_ONGLETS, id);
+    const suivre = useSuivi("commerce", id);
     usePageTitle(commerce?.title);
 
     useEffect(() => {
@@ -168,12 +183,6 @@ export default function CommercePage() {
             .then(setVilles)
             .catch((error) => console.error("Error fetching villes:", error));
     }, []);
-
-    // Lien vers un magasin (#magasin-12) : la fiche se charge après la navigation, on y descend une fois affichée
-    useEffect(() => {
-        const cible = decodeURIComponent(window.location.hash.slice(1));
-        if (!loading && cible) requestAnimationFrame(() => document.getElementById(cible)?.scrollIntoView({ block: "start" }));
-    }, [loading]);
 
     // Recharger après un ajout / une modification / une suppression de magasin (le siège peut changer)
     const reload = () => setReloadKey((key) => key + 1);
@@ -252,83 +261,98 @@ export default function CommercePage() {
                         Dirigé par <a href={`/commerce/${dirigeant.id}`} className="link link-hover">{dirigeant.title}</a>
                     </InfoLine>
                 ) : null}
-                fonctions={FctModify}
+                fonctions={[...FctModify, ...suivre]}
                 ariane={[{ label: "Commerces", href: "/commerces" }, dirigeant && { label: dirigeant.title, href: `/commerce/${dirigeant.id}` }, { label: commerce.title }]}
             />
-            <SommaireFiche />
 
-            {/* Corps en deux colonnes (charte « Chancellerie ») : le contenu à gauche, les chiffres clés et les informations
-                courtes à droite. Sur téléphone, la colonne de droite passe au-dessus du contenu. */}
+            {/* Corps en deux colonnes (charte « Chancellerie ») : les onglets à gauche, les chiffres clés et les informations
+                courtes à droite. Sur téléphone, la colonne de droite passe au-dessus des onglets. */}
             <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
-                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
-                    <TitleH2 text="Introduction" icon="fas fa-pen-nib" />
-                    <MarkdownTextEditor value={commerce.description ? commerce.description : 'Aucune description'} />
+                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0 mt-4">
+                    <Onglets onglets={ONGLETS} actif={onglet} onChange={ouvrirOnglet} label={`Fiche de ${commerce.title}`} prefixe={PREFIXE_ONGLETS} variante="lignes" />
 
-                    <TitleH2 text="Description" icon="fas fa-book" />
-                    <DescriptionLongue type="commerce" id={commerce.id} auth={auth} />
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="presentation" actif={onglet} className="flex flex-col gap-2">
+                        <TitleH2 text="Introduction" icon="fas fa-pen-nib" />
+                        <MarkdownTextEditor value={commerce.description ? commerce.description : 'Aucune description'} />
 
-                    <TitleH2 text="Magasins" icon="fas fa-store" fonctions={FctMagasins} aide="commerce" />
-                    {visibleMagasins.length === 0 ? (
-                        <div className="w-full">
-                            <i>Ce commerce n'a encore aucun magasin.</i>
-                        </div>
-                    ) : (
-                        <div className="flex flex-col w-full">
-                            {visibleMagasins.map((magasin) => (
-                                <MagasinCard
-                                    key={magasin.id}
-                                    magasin={magasin}
-                                    dimension={dimensions.find((dimension) => dimension.id === magasin.dimension_id)}
-                                    ville={villes.find((ville) => ville.id === magasin.ville_id)}
-                                    auth={auth}
-                                />
-                            ))}
-                        </div>
-                    )}
+                        <TitleH2 text="Description" icon="fas fa-book" />
+                        <DescriptionLongue type="commerce" id={commerce.id} auth={auth} />
+                    </PanneauOnglet>
 
-                    <SourcesSection commerceId={commerce.id} />
-
-                    {visibleDiriges.length > 0 ? (
-                        <>
-                            <TitleH2 text="Commerces dirigés" icon="fas fa-crown" />
-                            <div className="flex flex-col gap-4 w-full">
-                                {visibleDiriges.map(({ commerce: dirige, fondateur: dirigeFondateur, members: dirigeMembers, magasins: dirigeMagasins }) => {
-                                    // Les droits sur ce commerce valent pour ses commerces dirigés
-                                    const dirigeAuth = auth || checkMemberAuth(dirigeMembers || []);
-                                    const dirigeVisibleMagasins = (dirigeMagasins || []).filter((magasin) => magasin.is_public || dirigeAuth);
-                                    return (
-                                        <div key={dirige.id} className="flex flex-col gap-2 w-full">
-                                            <a href={`/commerce/${dirige.id}`} className="flex flex-row flex-wrap items-center gap-2 px-2 font-bold hover:underline">
-                                                <FontAwesomeIcon icon="fa-solid fa-shop" />
-                                                <span>{dirige.title}</span>
-                                                {dirigeFondateur ? <span className="font-normal text-sm opacity-70">· {dirigeFondateur.full_name || dirigeFondateur.username}</span> : null}
-                                            </a>
-                                            {dirigeVisibleMagasins.length === 0 ? (
-                                                <i className="px-2 text-sm opacity-70">Aucun magasin.</i>
-                                            ) : dirigeVisibleMagasins.map((magasin) => (
-                                                <MagasinCard
-                                                    key={magasin.id}
-                                                    magasin={magasin}
-                                                    dimension={dimensions.find((dimension) => dimension.id === magasin.dimension_id)}
-                                                    ville={villes.find((ville) => ville.id === magasin.ville_id)}
-                                                    auth={auth}
-                                                />
-                                            ))}
-                                        </div>
-                                    );
-                                })}
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="magasins" actif={onglet} className="flex flex-col gap-2">
+                        <TitleH2 text="Magasins" icon="fas fa-store" fonctions={FctMagasins} aide="commerce" />
+                        {visibleMagasins.length === 0 ? (
+                            <div className="w-full">
+                                <i>Ce commerce n'a encore aucun magasin.</i>
                             </div>
-                        </>
-                    ) : null}
+                        ) : (
+                            <div className="flex flex-col w-full">
+                                {visibleMagasins.map((magasin) => (
+                                    <MagasinCard
+                                        key={magasin.id}
+                                        magasin={magasin}
+                                        dimension={dimensions.find((dimension) => dimension.id === magasin.dimension_id)}
+                                        ville={villes.find((ville) => ville.id === magasin.ville_id)}
+                                        auth={auth}
+                                    />
+                                ))}
+                            </div>
+                        )}
 
-                    <LivresLiesSection type="commerce" id={commerce.id} />
-                    <LivresLiesSection type="commerce" id={commerce.id} support="journal" />
-                    <HistoriqueSection type="commerce" id={commerce.id} cle={commerce} />
+                        {visibleDiriges.length > 0 ? (
+                            <>
+                                <TitleH2 text="Commerces dirigés" icon="fas fa-crown" />
+                                <div className="flex flex-col gap-4 w-full">
+                                    {visibleDiriges.map(({ commerce: dirige, fondateur: dirigeFondateur, members: dirigeMembers, magasins: dirigeMagasins }) => {
+                                        // Les droits sur ce commerce valent pour ses commerces dirigés
+                                        const dirigeAuth = auth || checkMemberAuth(dirigeMembers || []);
+                                        const dirigeVisibleMagasins = (dirigeMagasins || []).filter((magasin) => magasin.is_public || dirigeAuth);
+                                        return (
+                                            <div key={dirige.id} className="flex flex-col gap-2 w-full">
+                                                <a href={`/commerce/${dirige.id}`} className="flex flex-row flex-wrap items-center gap-2 px-2 font-bold hover:underline">
+                                                    <FontAwesomeIcon icon="fa-solid fa-shop" />
+                                                    <span>{dirige.title}</span>
+                                                    {dirigeFondateur ? <span className="font-normal text-sm opacity-70">· {dirigeFondateur.full_name || dirigeFondateur.username}</span> : null}
+                                                </a>
+                                                {dirigeVisibleMagasins.length === 0 ? (
+                                                    <i className="px-2 text-sm opacity-70">Aucun magasin.</i>
+                                                ) : dirigeVisibleMagasins.map((magasin) => (
+                                                    <MagasinCard
+                                                        key={magasin.id}
+                                                        magasin={magasin}
+                                                        dimension={dimensions.find((dimension) => dimension.id === magasin.dimension_id)}
+                                                        ville={villes.find((ville) => ville.id === magasin.ville_id)}
+                                                        auth={auth}
+                                                    />
+                                                ))}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </>
+                        ) : null}
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="economie" actif={onglet} className="flex flex-col gap-2" vide="Ce commerce n'exploite encore aucune source.">
+                        <SourcesSection commerceId={commerce.id} />
+                        {auth ? <RegistreVentes commerceId={commerce.id} /> : null}
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="bibliotheque" actif={onglet} className="flex flex-col gap-2" vide="Aucun livre ni journal ne lui est encore lié.">
+                        <LivresLiesSection type="commerce" id={commerce.id} />
+                        <LivresLiesSection type="commerce" id={commerce.id} support="journal" />
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="historique" actif={onglet} className="flex flex-col gap-2" vide="L'historique d'une fiche privée est réservé à ses membres.">
+                        <HistoriqueSection type="commerce" id={commerce.id} cle={commerce} deplie />
+                    </PanneauOnglet>
                 </div>
-                <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
+                <aside aria-label="En bref" className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 bg-base-200 rounded-3xl p-2">
-                            <Stat icon="fa-solid fa-store" label={visibleMagasins.length > 1 ? "Magasins" : "Magasin"} value={visibleMagasins.length} />
+                            <a href="#magasins" className="rounded-2xl hover:ring-2 hover:ring-primary" title="Ses magasins">
+                                <Stat icon="fa-solid fa-store" label={visibleMagasins.length > 1 ? "Magasins" : "Magasin"} value={visibleMagasins.length} />
+                            </a>
                             <Stat icon="fa-solid fa-building" label={villeSiege ? `Siège · ${villeSiege.title}` : "Siège"} value={siege ? siege.title : "—"} />
                         </div>
                     </div>

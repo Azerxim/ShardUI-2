@@ -44,7 +44,7 @@ test("le Fondateur du dirigeant gère le commerce dirigé, pas l'inverse", async
 test("la fiche du commerce dirigé montre ses boutons au Fondateur du dirigeant", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, patron);
-  await page.goto(`/commerce/${dirigeId}`);
+  await page.goto(`/commerce/${dirigeId}#magasins`);
   await expect(main(page)).toContainText("Reprise en main par la maison mère");
   await expect(main(page).getByRole("button", { name: "Modifier le magasin" })).toBeVisible();
   await expect(main(page).getByRole("button", { name: "Ajouter un article" })).toBeVisible();
@@ -53,7 +53,7 @@ test("la fiche du commerce dirigé montre ses boutons au Fondateur du dirigeant"
 test("sur la fiche du dirigeant, les magasins des commerces dirigés se modifient", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, patron);
-  await page.goto(`/commerce/${dirigeantId}`);
+  await page.goto(`/commerce/${dirigeantId}#magasins`);
   const carte = main(page).locator(`#magasin-${magasin.id}`);
   await expect(carte).toContainText("Pain");
   await carte.getByRole("button", { name: "Modifier le magasin" }).click();

@@ -40,7 +40,7 @@ test("la fiche de la guerre liste les destructibles des deux camps", async ({ pa
   expect(cibles.defenseur[0].villes[0].destructibles.map((d) => d.title)).toEqual([`Donjon ${suffixe}`]);
 
   await blockExternalRequests(page);
-  await page.goto(`/guerre/${guerreId}`);
+  await page.goto(`/guerre/${guerreId}#front`);
   const section = page.locator("main.container #cibles");
   await expect(section).toContainText(`Cité de Sud ${suffixe}`);
   await expect(section).toContainText("1 cible");

@@ -10,7 +10,7 @@ import { alerteErreur } from "@/utils/alerteErreur";
 // Route ou liaison maritime entre cette ville et une autre : une ville de la même civilisation (ouverte aussitôt, leurs
 // points s'additionnent) ou une ville publique d'une autre civilisation (proposée : ses dirigeants devront l'accepter).
 // La longueur est préremplie avec la distance à vol d'oiseau entre les deux villes, à corriger selon le tracé réel.
-// L'API vérifie les règles (cartographe au-delà de 500 blocs entre deux relais, ports, phares, bateaux) et son message
+// L'API vérifie les règles (ports, phares, bateaux) et son message
 // s'affiche tel quel. En modification, le type et la destination ne changent pas. onEnregistre(score de la ville).
 
 const TYPES = [
@@ -33,7 +33,6 @@ export default function ConnexionFormModal({ ouverte, connexion = null, villeId,
     const [destinations, setDestinations] = useState(null);
     const [occupe, setOccupe] = useState(false);
     const constantes = catalogue?.constantes ?? {};
-    const maximum = constantes.distance_sans_cartographe ?? 500;
 
     useEffect(() => {
         if (edition) return;
@@ -48,7 +47,6 @@ export default function ConnexionFormModal({ ouverte, connexion = null, villeId,
     const entreCivilisations = edition ? connexion.entre_civilisations : Boolean(choisie && !choisie.meme_civilisation);
     const maritime = valeurs.type === "maritime";
     const longueur = Number(valeurs.longueur) || 0;
-    const parTroncon = maritime ? longueur : longueur / ((Number(valeurs.relais) || 0) + 1);
     const nomAutre = edition ? connexion.autre.title : choisie?.title ?? "l'autre ville";
 
     const changer = (cle, valeur) => setValeurs((v) => ({ ...v, [cle]: valeur }));
@@ -155,7 +153,6 @@ export default function ConnexionFormModal({ ouverte, connexion = null, villeId,
                     <label className="flex flex-col gap-1">
                         <span className="text-sm font-semibold">Relais sur la route</span>
                         <input className="input w-full" type="number" min={0} max={1000} value={valeurs.relais} onChange={(e) => changer("relais", e.target.value)} />
-                        <span className="text-xs opacity-60">La distance repart de zéro à chaque relais.</span>
                     </label>
                 ) : null}
             </div>
@@ -180,14 +177,6 @@ export default function ConnexionFormModal({ ouverte, connexion = null, villeId,
             )}
 
             <div className="flex flex-col gap-1 bg-base-200 rounded-2xl p-3 text-sm">
-                {parTroncon > maximum ? (
-                    <span className="flex items-start gap-2">
-                        <FontAwesomeIcon icon="fa-solid fa-compass" className="mt-0.5 opacity-70" />
-                        {maritime
-                            ? `Plus de ${maximum} blocs : il faut un cartographe dans l'une des deux villes.`
-                            : `Plus de ${maximum} blocs entre deux relais : il faut un cartographe dans l'une des deux villes, ou davantage de relais.`}
-                    </span>
-                ) : null}
                 {maritime ? (
                     <span className="flex items-start gap-2">
                         <FontAwesomeIcon icon="fa-solid fa-anchor" className="mt-0.5 opacity-70" />

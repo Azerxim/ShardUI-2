@@ -5,7 +5,7 @@ import { blockExternalRequests } from "./helpers.js";
 // « Infos », Carte), mêmes groupes dans le menu latéral sur téléphone. La page courante est marquée (aria-current).
 
 const BIBLIOTHEQUE = ["Journaux", "Livres"];
-const MONDE = ["Civilisations", "Commerces", "Religions", "Personnages", "Maisons", "Alliances", "Guerres", "Élections", "Actions secrètes", "Fermes"];
+const MONDE = ["Civilisations", "Commerces", "Petites annonces", "Religions", "Personnages", "Contrats", "Maisons", "Alliances", "Guerres", "Élections", "Actions secrètes", "Fermes"];
 const INFOS = ["Aides", "Outils", "Calendrier", "Chroniques", "Feuille de route"];
 
 test.beforeEach(async ({ page }) => {

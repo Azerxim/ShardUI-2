@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiPost, blockExternalRequests, createDiscordJournal, createSession, linkDiscordAccount, linkPlatform, makeModerateur, readAlert, setJournalMessages, signIn, uniqueSuffix, choisir } from "./helpers.js";
+import { apiPost, blockExternalRequests, createDiscordJournal, createSession, linkDiscordAccount, linkPlatform, makeModerateur, readAlert, setJournalMessages, signIn, uniqueSuffix, choisir, ouvrirOnglet } from "./helpers.js";
 
 // Personnages v1 : création libre, profil, et signature des messages de journaux par leur auteur Discord.
 // Les messages du salon sont fournis par tests/ux/.env-api/fake-journal-messages.json (aucun appel à Discord).
@@ -85,6 +85,7 @@ test("un joueur crée un personnage, sans validation", async ({ browser }) => {
   await expect(main(page).locator("h1")).toContainText(nom);
   await expect(main(page).getByText("Chevalier errant")).toBeVisible();
   await expect(main(page).getByText("Espèce : Elfe · Classe : Mage")).toBeVisible();
+  await ouvrirOnglet(page, "Messages signés");
   await expect(main(page).getByText(/utilisez « Associer à un personnage »/)).toBeVisible();
   await context.close();
 });
@@ -148,7 +149,7 @@ test("l'auteur Discord associe son message de journal à son personnage", async 
 
 test("la fiche du personnage liste le message signé", async ({ browser }) => {
   const { context, page } = await open(browser, null);
-  await page.goto(`/personnage/${personnageId}`);
+  await page.goto(`/personnage/${personnageId}#messages`);
   await expect(main(page).getByText("Je prête serment devant le conseil.")).toBeVisible();
   await expect(main(page).getByRole("link", { name: journalTitre })).toBeVisible();
   await expect(main(page).getByRole("button", { name: "Retirer" })).toHaveCount(0);

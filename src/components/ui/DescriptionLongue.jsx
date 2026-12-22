@@ -5,8 +5,8 @@ import { getDescriptionLongue, updateDescriptionLongue } from '@/services/api';
 import { alerteErreur } from '@/utils/alerteErreur';
 
 // ===== Description longue d'une fiche =====
-// Markdown affiché sous la première carte d'une civilisation, d'un commerce, d'une religion, d'une alliance ou d'un
-// personnage, hors carte. Les gestionnaires de la fiche (auth : mêmes droits que l'API, crud_descriptions) cliquent dessus
+// Markdown affiché sous la première carte d'une civilisation, d'un commerce, d'une religion, d'une alliance, d'un
+// personnage ou d'une maison, hors carte. Les gestionnaires de la fiche (auth : mêmes droits que l'API, crud_descriptions) cliquent dessus
 // pour l'écrire avec l'éditeur Markdown ; rien n'est affiché aux autres tant qu'elle est vide.
 
 const PLACEHOLDERS = {
@@ -15,6 +15,7 @@ const PLACEHOLDERS = {
   religion: "Écrire la description longue : croyances, rites, clergé, textes sacrés…",
   alliance: "Écrire la description longue : traité fondateur, engagements, histoire…",
   personnage: "Écrire la description longue : biographie, caractère, faits marquants…",
+  maison: "Écrire la description longue : origines, terres, alliances, faits d'armes…",
 };
 
 export default function DescriptionLongue({ type, id, auth = false }) {

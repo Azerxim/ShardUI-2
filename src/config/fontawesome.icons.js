@@ -37,6 +37,7 @@ import { definition as fasBarsStaggered } from "@fortawesome/free-solid-svg-icon
 import { definition as fasBed } from "@fortawesome/free-solid-svg-icons/faBed";
 import { definition as fasBeerMugEmpty } from "@fortawesome/free-solid-svg-icons/faBeerMugEmpty";
 import { definition as fasBell } from "@fortawesome/free-solid-svg-icons/faBell";
+import { definition as fasBellSlash } from "@fortawesome/free-solid-svg-icons/faBellSlash";
 import { definition as fasBinoculars } from "@fortawesome/free-solid-svg-icons/faBinoculars";
 import { definition as fasBold } from "@fortawesome/free-solid-svg-icons/faBold";
 import { definition as fasBone } from "@fortawesome/free-solid-svg-icons/faBone";
@@ -229,6 +230,7 @@ import { definition as fasPrint } from "@fortawesome/free-solid-svg-icons/faPrin
 import { definition as fasPuzzlePiece } from "@fortawesome/free-solid-svg-icons/faPuzzlePiece";
 import { definition as fasQuoteLeft } from "@fortawesome/free-solid-svg-icons/faQuoteLeft";
 import { definition as fasRankingStar } from "@fortawesome/free-solid-svg-icons/faRankingStar";
+import { definition as fasReceipt } from "@fortawesome/free-solid-svg-icons/faReceipt";
 import { definition as fasRightFromBracket } from "@fortawesome/free-solid-svg-icons/faRightFromBracket";
 import { definition as fasRightToBracket } from "@fortawesome/free-solid-svg-icons/faRightToBracket";
 import { definition as fasRing } from "@fortawesome/free-solid-svg-icons/faRing";
@@ -339,6 +341,7 @@ export default [
     fasBed,
     fasBeerMugEmpty,
     fasBell,
+    fasBellSlash,
     fasBinoculars,
     fasBold,
     fasBone,
@@ -531,6 +534,7 @@ export default [
     fasPuzzlePiece,
     fasQuoteLeft,
     fasRankingStar,
+    fasReceipt,
     fasRightFromBracket,
     fasRightToBracket,
     fasRing,

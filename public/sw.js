@@ -6,9 +6,10 @@
 // - /assets/ (fichiers du build au nom haché, immuables) : cache d'abord ;
 // - API (GET /api/…) : réseau d'abord (au plus RESEAU_MS d'attente quand une copie existe), sinon la dernière réponse
 //   gardée ; jamais la session, les notifications ni la connexion. Vidé à la déconnexion (message « vider-api ») ;
+// - notifications (Web Push) : affichées même site fermé ; un clic ouvre la page concernée ;
 // - autres fichiers du site et images : réseau d'abord, copie gardée en secours.
 // Changer VERSION à chaque modification de ce fichier : les anciens caches sont supprimés à l'activation.
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE_COQUILLE = `tetrago-coquille-${VERSION}`;
 const CACHE_SITE = `tetrago-site-${VERSION}`;
 const CACHE_ASSETS = `tetrago-assets-${VERSION}`;
@@ -22,7 +23,7 @@ const MAX_SITE = 1500;
 const RESEAU_MS = 6000;
 
 // Données liées à la session ou qui n'ont pas de sens hors ligne
-const API_EXCLUES = [/^\/api\/users\/verify/, /^\/api\/users\/token/, /^\/api\/notifications/, /^\/api\/oauth/, /^\/api\/auth/, /^\/api\/users\/me/];
+const API_EXCLUES = [/^\/api\/users\/verify/, /^\/api\/users\/token/, /^\/api\/notifications/, /^\/api\/ventes/, /^\/api\/oauth/, /^\/api\/auth/, /^\/api\/users\/me/];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -112,4 +113,28 @@ self.addEventListener("fetch", (event) => {
   if (memeOrigine) {
     event.respondWith(reseauDabord(event, CACHE_SITE, { max: MAX_SITE }));
   }
+});
+
+// Notification envoyée par l'API (envoi_notifications.py) : { title, body, link }
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data?.json() ?? {};
+  } catch {
+    // Charge illisible : le navigateur exige quand même d'afficher quelque chose
+  }
+  event.waitUntil(self.registration.showNotification(message.title || "Tetrago", {
+    body: message.body || "",
+    icon: "/images/logo/icon-192.png",
+    lang: "fr",
+    data: { link: message.link || "/" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  // Seulement une page du site, quoi que contienne le lien
+  const cible = new URL(event.notification.data?.link || "/", self.location.origin);
+  const adresse = cible.origin === self.location.origin ? cible.href : self.location.origin;
+  event.waitUntil(self.clients.openWindow(adresse));
 });

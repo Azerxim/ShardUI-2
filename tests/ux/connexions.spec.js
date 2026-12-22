@@ -3,7 +3,7 @@ import { apiGet, apiPost, blockExternalRequests, createSession, signIn, uniqueSu
 
 // Connexions du score RP (PLAN_SCORE_RP.md lot 6) : depuis la fiche d'une ville, ses dirigeants la relient à une autre
 // ville de la civilisation (ouverte aussitôt, les points s'additionnent) ou proposent une connexion à une autre
-// civilisation, dont les dirigeants acceptent depuis la fiche de leur ville. Une route trop longue demande un cartographe.
+// civilisation, dont les dirigeants acceptent depuis la fiche de leur ville. La distance n'est pas limitée (Nuit est à 2 000 blocs).
 test.describe.configure({ mode: "serial" });
 
 let fondateur;
@@ -51,14 +51,7 @@ test("relier deux villes de la civilisation additionne leurs points", async ({ p
   await expect(section(page)).toContainText("3 UC");
 });
 
-test("une route trop longue sans cartographe est refusée", async () => {
-  await expect(apiPost("/score-rp/connexions", fondateur.token, {
-    ville_id: val.id, autre_ville_id: nuit.id, type: "route", longueur: 2000,
-  })).rejects.toThrow(/400/);
-});
-
 test("une connexion vers une autre civilisation est proposée puis acceptée", async ({ page, context }) => {
-  await apiPost("/score-rp/batiments", fondateur.token, { ville_id: val.id, type: "cartographe", nom: "Cabinet des cartes" });
   await blockExternalRequests(page);
   await signIn(context, fondateur);
   await page.goto(`/civilisation/${civilisationId}/ville/${val.id}#batiments`);

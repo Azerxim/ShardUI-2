@@ -75,15 +75,30 @@ function LigneCession({ cession, actions }) {
     );
 }
 
-function CederModal({ ouverte, donnees, onFermer, onEnregistre }) {
+// Arrivée depuis une petite annonce (pages/annonces) : ?cession=<annonce>&item=&nombre=&acheteur=#commerce
+function lireAnnonce() {
+    const params = new URLSearchParams(window.location.search);
+    const annonce = Number(params.get("cession"));
+    return annonce ? { annonce, item: params.get("item"), nombre: Number(params.get("nombre")) || 1, acheteur: Number(params.get("acheteur")) } : null;
+}
+
+// Ce qui empêche de préparer la cession demandée, ou null
+function obstacleAnnonce(donnees, demande) {
+    if (!donnees.peut_modifier) return "Seuls les dirigeants de cette civilisation peuvent céder ses items.";
+    if (!donnees.partenaires.some((p) => p.id === demande.acheteur && p.vers)) return "Il manque une liaison commerciale vers cette civilisation : reliez vos villes par une route avec caravanier, ou par une liaison maritime avec un bateau dans votre port.";
+    if (!donnees.offres.some((o) => o.items.some((i) => i.item === demande.item))) return "Cet item n'est pas libre dans votre inventaire.";
+    return null;
+}
+
+function CederModal({ ouverte, donnees, demande = null, onFermer, onEnregistre }) {
     const acheteurs = donnees.partenaires.filter((p) => p.vers);
-    const [reseau, setReseau] = useState(() => String(donnees.offres[0]?.reseau ?? ""));
+    const [reseau, setReseau] = useState(() => String((demande && donnees.offres.find((o) => o.items.some((i) => i.item === demande.item)))?.reseau ?? donnees.offres[0]?.reseau ?? ""));
     const offre = donnees.offres.find((o) => String(o.reseau) === reseau);
-    const [item, setItem] = useState(() => donnees.offres[0]?.items[0]?.item ?? "");
-    const [acheteur, setAcheteur] = useState(() => String(acheteurs[0]?.id ?? ""));
+    const [item, setItem] = useState(() => demande?.item ?? donnees.offres[0]?.items[0]?.item ?? "");
+    const [acheteur, setAcheteur] = useState(() => String(demande?.acheteur ?? acheteurs[0]?.id ?? ""));
     const partenaire = acheteurs.find((p) => String(p.id) === acheteur);
     const [arrivee, setArrivee] = useState("");
-    const [nombre, setNombre] = useState(1);
+    const [nombre, setNombre] = useState(() => Math.max(1, Math.min(demande?.nombre ?? 1, offre?.items.find((i) => i.item === item)?.libre ?? 1)));
     const [fin, setFin] = useState(() => ajouterMoisRp(donnees.date_rp_du_jour, 12));
     const [occupe, setOccupe] = useState(false);
     const [erreur, setErreur] = useState(null);
@@ -97,7 +112,7 @@ function CederModal({ ouverte, donnees, onFermer, onEnregistre }) {
         try {
             onEnregistre(await cederScoreRp({
                 ville_id: offre.villes[0].id, acheteur_id: Number(acheteur), acheteur_ville_id: villeArrivee ? Number(villeArrivee) : null,
-                item, nombre, fin_rp: fin,
+                item, nombre, fin_rp: fin, annonce_id: demande?.annonce ?? null,
             }));
         } catch (error) {
             setErreur(messageErreur(error));
@@ -180,23 +195,33 @@ function CederModal({ ouverte, donnees, onFermer, onEnregistre }) {
 export default function CommerceSection({ civilisationId }) {
     const [donnees, setDonnees] = useState(null);
     const [modale, setModale] = useState(null);
+    const [demande] = useState(lireAnnonce);
 
     useEffect(() => {
         let actif = true;
         getCommerceCivilisation(civilisationId)
-            .then((data) => { if (actif) setDonnees(data); })
+            .then((data) => {
+                if (!actif) return;
+                setDonnees(data);
+                if (demande && !obstacleAnnonce(data, demande)) setModale({ mode: "ceder", demande, cle: Date.now() });
+            })
             .catch(() => { if (actif) setDonnees(null); });
         return () => { actif = false; };
-    }, [civilisationId]);
+    }, [civilisationId, demande]);
 
     if (!donnees) return null;
     const { partenaires, offres, recues, closes } = donnees;
     const donneesCedees = donnees.donnees;
     // Rien à montrer : ni liaison commerciale, ni rien à céder, ni cession
-    if (!partenaires.length && !offres.length && !donneesCedees.length && !recues.length && !closes.length) return null;
+    if (!demande && !partenaires.length && !offres.length && !donneesCedees.length && !recues.length && !closes.length) return null;
 
     const peutCeder = donnees.peut_modifier && offres.length > 0 && partenaires.some((p) => p.vers);
-    const enregistre = (data) => { setDonnees(data); setModale(null); };
+    const enregistre = (data) => {
+        setDonnees(data);
+        // Annonce conclue : recharger la page ne rouvre pas la cession
+        if (modale?.demande) window.history.replaceState(null, "", `${window.location.pathname}#commerce`);
+        setModale(null);
+    };
     const ouvrir = (mode, cession = null) => setModale({ mode, cession, cle: Date.now() });
 
     const renoncer = async (cession) => {
@@ -218,6 +243,9 @@ export default function CommerceSection({ civilisationId }) {
     return (
         <section id="commerce" className="flex flex-col gap-3 w-full scroll-mt-24">
             <TitleH2 text="Commerce" icon="fas fa-scale-balanced" aide="commerce_score_rp" />
+            {demande && obstacleAnnonce(donnees, demande) ? (
+                <p role="status" className="alert alert-warning text-sm">Cession demandée par une petite annonce : {obstacleAnnonce(donnees, demande)}</p>
+            ) : null}
             {partenaires.length ? (
                 <p className="text-sm flex flex-wrap items-center gap-1">
                     <span className="opacity-70 mr-1">Liaisons commerciales :</span>
@@ -266,7 +294,7 @@ export default function CommerceSection({ civilisationId }) {
             ) : null}
 
             {modale?.mode === "ceder" ? (
-                <CederModal key={modale.cle} ouverte donnees={donnees} onFermer={() => setModale(null)} onEnregistre={enregistre} />
+                <CederModal key={modale.cle} ouverte donnees={donnees} demande={modale.demande} onFermer={() => setModale(null)} onEnregistre={enregistre} />
             ) : null}
         </section>
     );

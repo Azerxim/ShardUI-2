@@ -69,7 +69,7 @@ test("une civilisation déclare une compagnie sur sa fiche, dans la limite de sa
 test("le défenseur engage la compagnie sans que sa civilisation entre en guerre", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, defenseur);
-  await page.goto(`/guerre/${guerreId}`);
+  await page.goto(`/guerre/${guerreId}#troupes`);
   const section = main(page).locator("#troupes");
   await section.getByRole("region", { name: "Engager des mercenaires" }).getByRole("listitem", { name: `Lames grises ${suffixe}` }).getByRole("button", { name: "Engager" }).click();
   await page.locator('dialog[open] button[type="submit"]').click();

@@ -94,6 +94,13 @@ export function readDiscordEvents() {
   return fs.readFileSync(file, "utf-8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
 }
 
+// Relevés quotidiens d'une civilisation (courbes « Évolution ») : l'API n'écrit que celui du jour
+export function noterReleves(civilisationId, releves) {
+  for (const { jour, date_rp, habitants, soldats, batiments } of releves) {
+    runPython("import sqlite3, sys; db = sqlite3.connect(sys.argv[1]); a = sys.argv[2:]; db.execute('delete from civilisationreleves where civilisation_id = ? and jour = ?', a[:2]); db.execute('insert into civilisationreleves (civilisation_id, jour, date_rp, habitants, soldats, batiments, villes) values (?, ?, ?, ?, ?, ?, 1)', a); db.commit()", [civilisationId, jour, date_rp, habitants, soldats, batiments]);
+  }
+}
+
 export const API_URL = process.env.SHARD_TEST_API_URL ?? "http://127.0.0.1:8011/api";
 
 export const uniqueSuffix = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
@@ -196,6 +203,9 @@ export async function valeurChoisie(cible) {
 }
 
 // Renseigne le titre de la modale ouverte (seul champ obligatoire à remplir), l'envoie et renvoie l'alerte obtenue
+// Ouvre un onglet d'une fiche (civilisation, commerce, guerre…)
+export const ouvrirOnglet = (page, nom) => page.locator("main.container").getByRole("tab", { name: nom, exact: true }).click();
+
 export async function submitOpenModal(page, title) {
   const dialog = page.locator("dialog[open]");
   await dialog.waitFor();

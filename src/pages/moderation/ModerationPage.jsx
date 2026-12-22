@@ -295,7 +295,7 @@ export default function ModerationPage() {
                                                 key={m.id}
                                                 icon="fa-solid fa-crown"
                                                 titre={m.title}
-                                                lien={m.civilisation ? `/civilisation/${m.civilisation.id}#monuments` : null}
+                                                lien={m.civilisation ? `/civilisation/${m.civilisation.id}` : null}
                                                 sousTitre={`${m.civilisation?.title ?? "?"} · ${pointsTexte(m.points)} · proposé le ${formatDateHeure(m.created_at)} par ${nom(m.auteur)}`}
                                                 actions={(
                                                     <>

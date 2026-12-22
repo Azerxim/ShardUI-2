@@ -58,12 +58,6 @@ const SECTIONS = [
                 texte: "Les portails et les chemins du Nether reportés sur la carte de la surface, pour voir d'un coup d'œil par où passer.",
             },
             {
-                titre: "Abonnements aux notifications",
-                categorie: "site",
-                icon: "fa-solid fa-bell",
-                texte: "Suivre une civilisation, une guerre ou une maison sans en être membre, et choisir quelles notifications recevoir, sur le site ou sur Discord.",
-            },
-            {
                 titre: "Suivre un journal ou un auteur",
                 categorie: "bibliotheque",
                 icon: "fa-solid fa-bell",
@@ -132,6 +126,81 @@ const SECTIONS = [
         dek: "Les dernières nouveautés, celles de la version 2.2.",
         fonctionnalites: [
             {
+                titre: "Créer un commerce depuis une ville",
+                categorie: "economie",
+                icon: "fa-solid fa-shop",
+                lien: "/civilisations",
+                texte: "Un bouton « Créer un commerce » sur la fiche des villes : le siège y est placé aussitôt.",
+                details: [
+                    "La fiche d'une civilisation, onglet « Économie », réunit trois raccourcis : publier une annonce, proposer un contrat, créer un commerce.",
+                ],
+            },
+            {
+                titre: "Quêtes et contrats",
+                categorie: "recit",
+                icon: "fa-solid fa-file-signature",
+                lien: "/contrats",
+                texte: "Escorte, construction, livraison : un joueur propose un contrat contre des tetras, un autre l'accepte.",
+                details: [
+                    "Le premier qui accepte prend le contrat ; il annonce quand c'est fait, et l'auteur confirme ou dit ce qui manque.",
+                    "On peut signer au nom d'un personnage, situer le contrat dans une ville et fixer une date limite RP.",
+                    "Le paiement se fait en jeu : le site garde la trace de l'accord.",
+                ],
+            },
+            {
+                titre: "Petites annonces entre civilisations",
+                categorie: "economie",
+                icon: "fa-solid fa-bullhorn",
+                lien: "/petites-annonces",
+                texte: "Publier ce qu'on cherche ou ce qu'on offre : « cherche 4 pains », « offre 6 fers ». Une civilisation intéressée répond, et la cession s'ouvre déjà remplie.",
+                details: [
+                    "Publiées par les dirigeants d'une civilisation, lisibles par tous pendant 14 jours.",
+                    "Les règles du commerce ne changent pas : il faut toujours une liaison commerciale entre elles.",
+                ],
+            },
+            {
+                titre: "Conseils pour la ville",
+                categorie: "economie",
+                icon: "fa-solid fa-lightbulb",
+                texte: "Des pistes pour développer une ville, d'après son inventaire et ses bâtiments : un atelier qui servirait des items libres, un logement qui manque…",
+                details: [
+                    "Sur la fiche de la ville, dans « Bâtiments et score », pour ceux qui voient son inventaire.",
+                    "Un bouton ouvre la bonne fenêtre ; rien n'est déclaré à la place des dirigeants.",
+                ],
+            },
+            {
+                titre: "Registre des ventes d'un commerce",
+                categorie: "economie",
+                icon: "fa-solid fa-receipt",
+                lien: "/commerces",
+                texte: "Un commerce note ses ventes en tetras et retrouve son bilan, mois RP par mois RP.",
+                details: [
+                    "Sur la fiche du commerce, tenu et vu par ses seuls dirigeants.",
+                ],
+            },
+            {
+                titre: "Évolution d'une civilisation",
+                categorie: "civilisations",
+                icon: "fa-solid fa-chart-line",
+                lien: "/civilisations",
+                texte: "Trois courbes sur la fiche d'une civilisation, onglet « Économie » : ses habitants, ses soldats et ses bâtiments au fil des années RP.",
+                details: [
+                    "Un relevé par jour, à partir de la mise en place : les chiffres plus anciens n'ont pas été conservés.",
+                ],
+            },
+            {
+                titre: "Abonnements aux notifications",
+                categorie: "site",
+                icon: "fa-solid fa-bell",
+                lien: "/notifications",
+                texte: "Suivre une civilisation, une religion, un commerce, une alliance, une guerre ou une maison sans en être membre, et choisir quelles notifications recevoir, et où : sur le site, sur Discord ou sur ses appareils.",
+                details: [
+                    "Le bouton « Suivre » est en haut de chaque fiche.",
+                    "Sur téléphone ou ordinateur, un appel aux armes ou une demande d'adhésion arrive même quand le site est fermé.",
+                    "Sur iPhone, il faut d'abord installer le site sur l'écran d'accueil.",
+                ],
+            },
+            {
                 titre: "Fenêtres du site redessinées",
                 categorie: "site",
                 icon: "fa-solid fa-window-restore",
@@ -161,10 +230,11 @@ const SECTIONS = [
                 categorie: "civilisations",
                 icon: "fa-solid fa-table-columns",
                 lien: "/civilisations",
-                texte: "La fiche d'une civilisation, d'une ville ou d'un quartier se lit onglet par onglet, au lieu d'une seule longue page.",
+                texte: "Les fiches des civilisations, des villes, des quartiers, des commerces, des religions, des personnages, des alliances, des guerres et des maisons se lisent onglet par onglet, au lieu d'une seule longue page.",
                 details: [
-                    "La présentation s'ouvre d'abord ; économie, politique, personnages et historique ont chacun leur onglet.",
+                    "La présentation s'ouvre d'abord ; le reste est rangé par thème : économie, politique, magasins, famille, front, historique…",
                     "Les informations essentielles restent visibles à côté, quel que soit l'onglet.",
+                    "Une maison a maintenant une introduction et une description complète, que son chef écrit directement sur sa fiche.",
                 ],
             },
             {
@@ -279,7 +349,7 @@ const SECTIONS = [
                 texte: "Sur la fiche d'une ville, ses dirigeants la relient aux autres villes par une route ou une liaison maritime : entre villes d'une même civilisation, leurs points s'additionnent et elles partagent le même inventaire.",
                 details: [
                     "La longueur part de la distance à vol d'oiseau entre les deux villes, à corriger selon le tracé réel.",
-                    "Au-delà de 500 blocs sans relais, il faut un cartographe dans l'une des deux villes. Une liaison maritime demande un port à chaque bout et un bateau à quai ; un phare permet à un port de se relier à deux ports de plus.",
+                    "La distance n'est pas limitée. Une liaison maritime demande un port à chaque bout et un bateau à quai ; un phare permet à un port de se relier à deux ports de plus.",
                     "Relier une ville d'une autre civilisation se propose : ses dirigeants sont prévenus et acceptent ou refusent depuis la fiche de leur ville.",
                     "Chaque côté peut couper une connexion ; seul celui qui l'a coupée peut la rouvrir.",
                 ],
@@ -440,7 +510,7 @@ const SECTIONS = [
                 titre: "Historique des modifications",
                 categorie: "site",
                 icon: "fa-solid fa-clock-rotate-left",
-                texte: "En bas de chaque fiche (civilisation, ville, quartier, religion, commerce, alliance, personnage) : qui a changé quoi et quand, avec la valeur d'avant et celle d'après.",
+                texte: "Dans l'onglet Historique des civilisations, des villes, des quartiers, des religions, des commerces, des alliances et des personnages : qui a changé quoi et quand, avec la valeur d'avant et celle d'après.",
                 details: [
                     "Le nom, la description, la date de fondation, la visibilité… mais aussi la devise et l'hymne du gouvernement, et les frontières ou les zones tracées sur la carte.",
                     "Les retouches faites d'affilée par la même personne sont regroupées en une seule ligne.",

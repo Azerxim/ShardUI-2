@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
+import { useOngletsFiche } from "@/utils/useOngletsFiche";
 import { checkMemberAuth } from "@/services/authorisation";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -8,8 +9,9 @@ import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
 import TitleH1 from "@/components/ui/TitleH1";
 import EnTeteFiche from "@/components/ui/EnTeteFiche";
+import { useSuivi } from "@/utils/useSuivi";
 import Medaillon from "@/components/ui/Medaillon";
-import SommaireFiche from "@/components/ui/SommaireFiche";
+import Onglets, { PanneauOnglet } from "@/components/ui/Onglets";
 import TitleH2 from "@/components/ui/TitleH2";
 import Stat from "@/components/ui/Stat";
 import JoinHint from "@/components/membres/JoinHint";
@@ -51,6 +53,16 @@ function InfluenceBar({ influence, color }) {
     );
 }
 
+// Onglets de la fiche, comme celles des civilisations et des villes ; la colonne de droite reste visible sur tous
+const PREFIXE_ONGLETS = "religion";
+const ONGLETS = [
+    { id: "presentation", text: "Présentation", icon: "fa-solid fa-scroll" },
+    { id: "presence", text: "Présence", icon: "fa-solid fa-city" },
+    { id: "elections", text: "Élections", icon: "fa-solid fa-check-to-slot" },
+    { id: "bibliotheque", text: "Bibliothèque", icon: "fa-solid fa-book" },
+    { id: "historique", text: "Historique", icon: "fa-solid fa-clock-rotate-left" },
+];
+
 export default function ReligionPage() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -64,6 +76,8 @@ export default function ReligionPage() {
     const [auth, setAuth] = useState(false);
     const user = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")) : null;
 
+    const [onglet, ouvrirOnglet] = useOngletsFiche(ONGLETS, PREFIXE_ONGLETS, id);
+    const suivre = useSuivi("religion", id);
     usePageTitle(religion?.title);
 
     useEffect(() => {
@@ -192,89 +206,103 @@ export default function ReligionPage() {
                 embleme={<Medaillon fond={metalSur(color)} encre={color} icon={icon} iconFallback={DEFAULT_RELIGION_ICON} titre={`Symbole de ${religion ? religion.title : "la religion"}`} />}
                 surtitre={[religion?.is_public ? "Religion publique" : "Religion privée", dateFounded ? `fondée le ${dateFounded}` : null].filter(Boolean).join(" · ")}
                 titre={religion ? religion.title : "Religion inconnue"}
-                fonctions={FctModify}
+                fonctions={[...FctModify, ...suivre]}
                 ariane={[{ label: "Religions", href: "/religions" }, { label: religion ? religion.title : "Religion inconnue" }]}
             />
-            <SommaireFiche />
 
-            {/* Corps en deux colonnes (charte « Chancellerie ») : le contenu à gauche, les chiffres clés et les informations
-                courtes à droite. Sur téléphone, la colonne de droite passe au-dessus du contenu. */}
+            {/* Corps en deux colonnes (charte « Chancellerie ») : les onglets à gauche, les chiffres clés et les informations
+                courtes à droite. Sur téléphone, la colonne de droite passe au-dessus des onglets. */}
             <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
-                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
-                    <TitleH2 text="Introduction" icon="fas fa-pen-nib" />
-                    <MarkdownTextEditor value={religion?.description ? religion.description : 'Aucune description'} />
+                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0 mt-4">
+                    <Onglets onglets={ONGLETS} actif={onglet} onChange={ouvrirOnglet} label={`Fiche de ${religion ? religion.title : "la religion"}`} prefixe={PREFIXE_ONGLETS} variante="lignes" />
 
-                    <TitleH2 text="Description" icon="fas fa-book" />
-                    {religion ? <DescriptionLongue type="religion" id={religion.id} auth={auth} /> : null}
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="presentation" actif={onglet} className="flex flex-col gap-2">
+                        <TitleH2 text="Introduction" icon="fas fa-pen-nib" />
+                        <MarkdownTextEditor value={religion?.description ? religion.description : 'Aucune description'} />
 
-                    <ElectionsSection entityType="religion" entityId={parseInt(id)} peutOrganiser={auth} />
+                        <TitleH2 text="Description" icon="fas fa-book" />
+                        {religion ? <DescriptionLongue type="religion" id={religion.id} auth={auth} /> : null}
+                    </PanneauOnglet>
 
-                    <TitleH2 text="Présence dans les villes" icon="fas fa-city" aide="religion" />
-                    {presences.length === 0 ? (
-                        <div className="w-full">
-                            <i>Cette religion n'est présente dans aucune ville.</i>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 w-full">
-                            {presences.map(({ ville, influence, others, dominant }) => (
-                                <a
-                                    key={ville.id}
-                                    href={ville.civilisation_id ? `/civilisation/${ville.civilisation_id}/ville/${ville.id}` : undefined}
-                                    className="flex flex-col gap-3 w-full ligne-fiche"
-                                >
-                                    <div className="flex flex-row items-center gap-3">
-                                        <FontAwesomeIcon icon={`fa-solid fa-${ville.is_capital ? 'archway' : 'city'}`} className="text-xl" />
-                                        <div className="flex flex-col flex-1 min-w-0">
-                                            <span className="flex flex-row items-center gap-2 font-bold">
-                                                <span className="truncate">{ville.title}</span>
-                                                {dominant ? <span className="badge badge-sm badge-neutral">Majoritaire</span> : null}
-                                            </span>
-                                            <span className="text-sm opacity-70 truncate">
-                                                {civilisations[ville.civilisation_id]?.title ?? "Civilisation inconnue"}
-                                                {ville.is_capital ? " · Capitale" : ""}
-                                            </span>
-                                        </div>
-                                        <span className="text-lg font-semibold tabular-nums">{formatInfluence(influence)}</span>
-                                    </div>
-                                    <InfluenceBar influence={influence} color={color} />
-                                    {others.length > 1 ? (
-                                        <div className="flex flex-col gap-1">
-                                            <span className="text-sm opacity-70">Religions de la ville</span>
-                                            <VilleReligions religions={others} compact />
-                                        </div>
-                                    ) : null}
-                                </a>
-                            ))}
-                        </div>
-                    )}
-
-                    {quartiers.length > 0 ? (
-                        <>
-                            <TitleH2 text="Présence dans les quartiers" icon="fas fa-map-location-dot" />
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="presence" actif={onglet} className="flex flex-col gap-2">
+                        <TitleH2 text="Présence dans les villes" icon="fas fa-city" aide="religion" />
+                        {presences.length === 0 ? (
+                            <div className="w-full">
+                                <i>Cette religion n'est présente dans aucune ville.</i>
+                            </div>
+                        ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 w-full">
-                                {[...quartiers].sort((a, b) => influenceOf(b.quartiers_religions) - influenceOf(a.quartiers_religions)).map(({ quartier, quartiers_religions }) => (
-                                    <a key={quartier.id} href={`/quartier/${quartier.id}`} className="flex flex-col gap-3 w-full ligne-fiche">
+                                {presences.map(({ ville, influence, others, dominant }) => (
+                                    <a
+                                        key={ville.id}
+                                        href={ville.civilisation_id ? `/civilisation/${ville.civilisation_id}/ville/${ville.id}` : undefined}
+                                        className="flex flex-col gap-3 w-full ligne-fiche"
+                                    >
                                         <div className="flex flex-row items-center gap-3">
-                                            <FontAwesomeIcon icon="fa-solid fa-map-location-dot" className="text-xl" />
-                                            <span className="flex-1 font-bold truncate">{quartier.title}</span>
-                                            <span className="text-lg font-semibold tabular-nums">{formatInfluence(quartiers_religions?.influence)}</span>
+                                            <FontAwesomeIcon icon={`fa-solid fa-${ville.is_capital ? 'archway' : 'city'}`} className="text-xl" />
+                                            <div className="flex flex-col flex-1 min-w-0">
+                                                <span className="flex flex-row items-center gap-2 font-bold">
+                                                    <span className="truncate">{ville.title}</span>
+                                                    {dominant ? <span className="badge badge-sm badge-neutral">Majoritaire</span> : null}
+                                                </span>
+                                                <span className="text-sm opacity-70 truncate">
+                                                    {civilisations[ville.civilisation_id]?.title ?? "Civilisation inconnue"}
+                                                    {ville.is_capital ? " · Capitale" : ""}
+                                                </span>
+                                            </div>
+                                            <span className="text-lg font-semibold tabular-nums">{formatInfluence(influence)}</span>
                                         </div>
-                                        <InfluenceBar influence={influenceOf(quartiers_religions)} color={color} />
+                                        <InfluenceBar influence={influence} color={color} />
+                                        {others.length > 1 ? (
+                                            <div className="flex flex-col gap-1">
+                                                <span className="text-sm opacity-70">Religions de la ville</span>
+                                                <VilleReligions religions={others} compact />
+                                            </div>
+                                        ) : null}
                                     </a>
                                 ))}
                             </div>
-                        </>
-                    ) : null}
+                        )}
 
-                    {religion ? <LivresLiesSection type="religion" id={religion.id} /> : null}
-                    {religion ? <LivresLiesSection type="religion" id={religion.id} support="journal" /> : null}
-                    {religion ? <HistoriqueSection type="religion" id={religion.id} cle={religion} /> : null}
+                        {quartiers.length > 0 ? (
+                            <>
+                                <TitleH2 text="Présence dans les quartiers" icon="fas fa-map-location-dot" />
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 w-full">
+                                    {[...quartiers].sort((a, b) => influenceOf(b.quartiers_religions) - influenceOf(a.quartiers_religions)).map(({ quartier, quartiers_religions }) => (
+                                        <a key={quartier.id} href={`/quartier/${quartier.id}`} className="flex flex-col gap-3 w-full ligne-fiche">
+                                            <div className="flex flex-row items-center gap-3">
+                                                <FontAwesomeIcon icon="fa-solid fa-map-location-dot" className="text-xl" />
+                                                <span className="flex-1 font-bold truncate">{quartier.title}</span>
+                                                <span className="text-lg font-semibold tabular-nums">{formatInfluence(quartiers_religions?.influence)}</span>
+                                            </div>
+                                            <InfluenceBar influence={influenceOf(quartiers_religions)} color={color} />
+                                        </a>
+                                    ))}
+                                </div>
+                            </>
+                        ) : null}
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="elections" actif={onglet} className="flex flex-col gap-2" vide="Aucune élection n'a encore été organisée.">
+                        <ElectionsSection entityType="religion" entityId={parseInt(id)} peutOrganiser={auth} />
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="bibliotheque" actif={onglet} className="flex flex-col gap-2" vide="Aucun livre ni journal ne lui est encore lié.">
+                        {religion ? <LivresLiesSection type="religion" id={religion.id} /> : null}
+                        {religion ? <LivresLiesSection type="religion" id={religion.id} support="journal" /> : null}
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="historique" actif={onglet} className="flex flex-col gap-2" vide="L'historique d'une fiche privée est réservé à ses membres.">
+                        {religion ? <HistoriqueSection type="religion" id={religion.id} cle={religion} deplie /> : null}
+                    </PanneauOnglet>
                 </div>
-                <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
+                <aside aria-label="En bref" className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">
                         <div className="grid grid-cols-2 gap-2 bg-base-200 rounded-3xl p-2">
                             <Stat icon="fa-solid fa-users" label={members.length > 1 ? "Membres" : "Membre"} value={members.length} color={color} />
-                            <Stat icon="fa-solid fa-city" label={villes.length > 1 ? "Villes" : "Ville"} value={villes.length} color={color} />
+                            <a href="#presence" className="rounded-2xl hover:ring-2 hover:ring-primary" title="Ses villes">
+                                <Stat icon="fa-solid fa-city" label={villes.length > 1 ? "Villes" : "Ville"} value={villes.length} color={color} />
+                            </a>
                             <Stat icon="fa-solid fa-crown" label="Majoritaire" value={`${dominantCount} ville${dominantCount > 1 ? "s" : ""}`} color={color} />
                             <Stat icon="fa-solid fa-hands-praying" label="Influence moyenne" value={averageInfluence == null ? "—" : formatInfluence(averageInfluence)} color={color} />
                         </div>

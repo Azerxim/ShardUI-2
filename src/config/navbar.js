@@ -33,8 +33,10 @@ export const AIDES = { id: "aides", href: "/aides", icon: "fa-solid fa-life-ring
 export const MONDE = [
   { id: "civilisations", href: "/civilisations", icon: "fa-solid fa-flag", text: "Civilisations" },
   { id: "commerces", href: "/commerces", icon: "fa-solid fa-shop", text: "Commerces" },
+  { id: "annonces", href: "/petites-annonces", icon: "fa-solid fa-bullhorn", text: "Petites annonces" },
   { id: "religions", href: "/religions", icon: "fa-solid fa-cross", text: "Religions" },
   { id: "personnages", href: "/personnages", icon: "fa-solid fa-masks-theater", text: "Personnages" },
+  { id: "contrats", href: "/contrats", icon: "fa-solid fa-file-signature", text: "Contrats" },
   { id: "maisons", href: "/maisons", icon: "fa-solid fa-chess-king", text: "Maisons" },
   { id: "alliances", href: "/alliances", icon: "fa-solid fa-handshake", text: "Alliances" },
   { id: "guerres", href: "/guerres", icon: "fa-solid fa-shield-halved", text: "Guerres" },

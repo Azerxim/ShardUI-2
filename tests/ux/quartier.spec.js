@@ -94,7 +94,7 @@ test("ajouter une religion au quartier", async ({ page }) => {
 });
 
 test("la fiche d'une religion mène à ses quartiers", async ({ page }) => {
-  await page.goto(`/religion/${religion.id}`);
+  await page.goto(`/religion/${religion.id}#presence`);
   await main(page).locator("a", { hasText: titles.quartier }).click();
   await page.waitForURL(`**/quartier/${quartierId}`);
 });

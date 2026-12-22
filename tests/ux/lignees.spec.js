@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiPost, blockExternalRequests, createSession, readAlert, readAnnouncements, signIn, uniqueSuffix, choisir } from "./helpers.js";
+import { API_URL, apiPost, blockExternalRequests, createSession, readAlert, readAnnouncements, signIn, uniqueSuffix, choisir, ouvrirOnglet } from "./helpers.js";
 
 // Lignées et généalogie : liens de parenté depuis la fiche d'un personnage (accord de l'autre joueur quand le personnage
 // n'est pas le sien), maisons nobles avec leur arbre, entrée des mariages et fondations datés dans les chroniques, et
@@ -39,7 +39,7 @@ test("on ne lie que ses personnages, et on ne désigne que ses propres héritier
 test("entre ses propres personnages, le lien est établi aussitôt", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, roiJoueur);
-  await page.goto(`/personnage/${roi.id}`);
+  await page.goto(`/personnage/${roi.id}#famille`);
   await main(page).getByRole("button", { name: "Lier", exact: true }).click();
   const dialog = page.locator("dialog[open]");
   await choisir(dialog.locator('[data-champ="relation"]'), "enfant");
@@ -55,7 +55,7 @@ test("entre ses propres personnages, le lien est établi aussitôt", async ({ pa
 test("vers le personnage d'un autre joueur, le lien devient une demande", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, roiJoueur);
-  await page.goto(`/personnage/${roi.id}`);
+  await page.goto(`/personnage/${roi.id}#famille`);
   await main(page).getByRole("button", { name: "Lier", exact: true }).click();
   const dialog = page.locator("dialog[open]");
   await choisir(dialog.locator('[data-champ="relation"]'), "conjoint");
@@ -85,7 +85,7 @@ test("l'autre joueur trouve la demande sur la page des personnages et l'accepte"
 
 test("le mariage accepté figure sur la fiche, avec sa date RP", async ({ page }) => {
   await blockExternalRequests(page);
-  await page.goto(`/personnage/${roi.id}`);
+  await page.goto(`/personnage/${roi.id}#famille`);
   await expect(main(page).locator("#famille li", { hasText: nom("Ysolde") })).toContainText("marié le 21 juin de l'an 419");
 });
 
@@ -107,17 +107,19 @@ test("une maison fondée dessine l'arbre de sa lignée", async ({ page, context 
   expect(fondation?.content).toContain(`Fondation de la maison Orval ${suffixe}, sous la conduite de **${nom("Aldric")}**, le 1er mars de l'an 398. Devise : « Plutôt rompre que plier ».`);
 
   // Le prince entre dans la maison : il apparaît sous ses parents, la reine à côté du roi, en alliée
+  await ouvrirOnglet(page, "Membres");
   await main(page).getByRole("button", { name: "Faire entrer" }).click();
   await choisir(page.locator(".alerte:visible .alerte-select"), { label: nom("Edmond") });
   await page.locator(".alerte:visible .alerte-confirm").click();
   await page.locator(".alerte:visible", { hasText: "entre dans la maison" }).waitFor();
   await readAlert(page);
+  await expect(main(page).getByRole("heading", { name: "Membres (2)" })).toBeVisible();
+  await ouvrirOnglet(page, "Présentation");
   const arbre = main(page).getByRole("list", { name: "Arbre de la maison" });
   const branche = arbre.locator(":scope > li").filter({ hasText: nom("Aldric") });
   await expect(branche).toContainText(nom("Ysolde"));
   await expect(branche).toContainText("allié");
   await expect(branche.locator("ul li", { hasText: nom("Edmond") })).toHaveCount(1);
-  await expect(main(page).getByRole("heading", { name: "Membres (2)" })).toBeVisible();
 });
 
 test("les fondations de maisons et les mariages datés entrent dans les chroniques", async ({ page }) => {

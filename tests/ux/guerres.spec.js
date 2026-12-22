@@ -208,7 +208,7 @@ test("un chef de camp trace une zone de conflit, affichée sur la fiche de la gu
   await apiPost("/cartographie/create", sessions.attaquant.token, zone);
 
   const { context, page } = await openAs(browser, sessions.attaquant);
-  await page.goto(`/guerre/${guerreId}`);
+  await page.goto(`/guerre/${guerreId}#front`);
   await expect(main(page).getByRole("button", { name: "Tracer" })).toBeVisible();
   await expect(main(page).getByText("1 zone de conflit tracée")).toBeVisible();
   await expect(main(page).locator(`iframe[title="Zones de conflit de ${titles.guerre}"]`)).toHaveAttribute("src", /-embedfull-guerres#x=50&z=100/);

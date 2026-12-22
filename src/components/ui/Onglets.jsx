@@ -53,11 +53,13 @@ export default function Onglets({ onglets, actif, onChange, label, prefixe, vari
     );
 }
 
-// Panneau commandé par un onglet ; les panneaux fermés restent montés (saisies conservées)
-export function PanneauOnglet({ prefixe, id, actif, className, children }) {
+// Panneau commandé par un onglet ; les panneaux fermés restent montés (saisies conservées).
+// vide : texte montré quand aucune section du panneau ne s'affiche (il est alors son seul enfant : only:block)
+export function PanneauOnglet({ prefixe, id, actif, className, vide = null, children }) {
     return (
         <div id={`${prefixe}-${id}`} role="tabpanel" aria-labelledby={`${prefixe}-${id}-titre`} hidden={actif !== id} className={className}>
             {children}
+            {vide ? <p className="hidden only:block italic mt-4">{vide}</p> : null}
         </div>
     );
 }

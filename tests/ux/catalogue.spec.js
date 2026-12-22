@@ -46,7 +46,7 @@ test("seuls le Fondateur et les Admins tiennent le catalogue, avec des prix vali
 test("le marchand ajoute un article depuis la fiche du commerce", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, marchand);
-  await page.goto(`/commerce/${commerceId}`);
+  await page.goto(`/commerce/${commerceId}#magasins`);
   const carte = main(page).locator(`#magasin-${echoppe.id}`);
   await expect(carte).toContainText("Catalogue");
   await carte.getByRole("button", { name: "Ajouter un article" }).click();

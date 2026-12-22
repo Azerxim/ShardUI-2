@@ -61,9 +61,8 @@ test("renommer la ville inscrit l'auteur, l'ancien et le nouveau nom dans l'hist
 
   // L'historique se relit après la modification (onglet Historique)
   await main(page).getByRole("tab", { name: "Historique", exact: true }).click();
-  const resume = main(page).locator("summary", { hasText: /dernière modification/i });
-  await expect(resume).toContainText(session.account.full_name);
-  await resume.click();
+  // Affiché en entier dans l'onglet, sans rien à déplier
+  await expect(main(page).locator("summary", { hasText: /dernière modification|masquer l'historique/i })).toHaveCount(0);
   const entree = main(page).getByTestId("historique-entree").first();
   await expect(entree).toContainText("Nom");
   await expect(entree).toContainText(ville.title);
@@ -87,7 +86,6 @@ test("frontières, date de fondation et devise du gouvernement entrent dans l'hi
 
   await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}#historique`);
   await expect(main(page).getByText("Fondée le 1er septembre de l'an 2")).toBeVisible();
-  await main(page).locator("summary", { hasText: /dernière modification/i }).click();
   await expect(main(page).getByTestId("historique-entree")).toHaveCount(3);
   await expect(main(page).getByTestId("historique-entree").first()).toContainText("1er septembre de l'an 2");
   await expect(main(page).getByTestId("historique-entree").nth(1)).toContainText("Polygone « Enceinte » de 4 points");

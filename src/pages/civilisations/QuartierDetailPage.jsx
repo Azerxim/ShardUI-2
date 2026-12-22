@@ -221,7 +221,7 @@ export default function QuartierDetailPage() {
                 </PanneauOnglet>
 
                 <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="historique" actif={onglet} className="flex flex-col gap-2">
-                    <HistoriqueSection type="quartier" id={quartier.id} cle={quartier} />
+                    <HistoriqueSection type="quartier" id={quartier.id} cle={quartier} deplie />
                 </PanneauOnglet>
                 </div>
                 <aside aria-label="En bref" className="flex flex-col gap-2 min-w-0 order-first lg:order-none lg:sticky lg:top-28">

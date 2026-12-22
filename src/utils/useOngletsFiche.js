@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-// Onglets d'une fiche (civilisation, ville, quartier) : l'adresse suit l'onglet ouvert (#economie…) et un lien vers une
+// Onglets d'une fiche (civilisation, ville, quartier, commerce, religion, personnage, alliance, guerre, maison) : l'adresse suit l'onglet ouvert (#economie…) et un lien vers une
 // section intérieure (#batiments, #commerce…) ouvre l'onglet qui la contient, puis y descend. Les panneaux fermés restent
 // montés (PanneauOnglet) : on retrouve l'onglet d'une section par son panneau. `cle` relance le suivi (autre fiche).
 const ancreActuelle = () => decodeURIComponent(window.location.hash.slice(1));

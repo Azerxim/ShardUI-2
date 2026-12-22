@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiPost, blockExternalRequests, createSession, readAlert, signIn, uniqueSuffix, choisir, valeurChoisie } from "./helpers.js";
+import { apiPost, blockExternalRequests, createSession, readAlert, signIn, uniqueSuffix, choisir, valeurChoisie, ouvrirOnglet } from "./helpers.js";
 
 // Une civilisation fonde une alliance, en invite une autre qui accepte depuis son profil ; un visiteur comprend comment y entrer.
 test.describe.configure({ mode: "serial" });
@@ -43,6 +43,7 @@ test("fonder une alliance au nom de sa civilisation", async ({ browser }) => {
   allianceId = Number(page.url().split("/").pop());
   await expect(main(page).locator("h1")).toContainText(titles.alliance);
   await expect(main(page).getByText("Alliance diplomatique")).toBeVisible();
+  await ouvrirOnglet(page, "Membres");
   await expect(main(page).locator(".badge", { hasText: "Chef de file" })).toBeVisible();
   for (const name of ["Modifier", "Dissoudre", "Inviter"]) {
     await expect(main(page).getByRole("button", { name, exact: true })).toBeVisible();
@@ -53,6 +54,7 @@ test("fonder une alliance au nom de sa civilisation", async ({ browser }) => {
 test("inviter une civilisation", async ({ browser }) => {
   const { context, page } = await openAs(browser, fondateur);
   await page.goto(`/alliance/${allianceId}`);
+  await ouvrirOnglet(page, "Membres");
   await main(page).getByRole("button", { name: "Inviter", exact: true }).click();
   await choisir(page.locator("dialog[open] [data-champ]"), { label: titles.invitee });
   await page.locator("dialog[open] button[type='submit']").click();
@@ -71,6 +73,7 @@ test("la civilisation invitée voit l'invitation sur son profil et l'accepte", a
 
   await main(page).getByRole("button", { name: "Accepter" }).click();
   expect(await readAlert(page)).toMatch(/acceptée|succès/i);
+  await ouvrirOnglet(page, "Membres");
   const membre = main(page).locator("li", { hasText: titles.invitee });
   await expect(membre.locator(".badge", { hasText: "Membre" })).toBeVisible();
   await expect(main(page).getByRole("button", { name: "Quitter l'alliance" })).toBeVisible();
@@ -81,6 +84,7 @@ test("un visiteur voit l'alliance sans actions et comprend comment la rejoindre"
   const { context, page } = await openAs(browser, null);
   await page.goto(`/alliance/${allianceId}`);
   await expect(main(page).locator("h1")).toContainText(titles.alliance);
+  await ouvrirOnglet(page, "Membres");
   await expect(main(page).getByRole("note")).toContainText(/demande/i);
   await expect(main(page).getByRole("button", { name: /modifier|dissoudre|inviter|accepter/i })).toHaveCount(0);
 

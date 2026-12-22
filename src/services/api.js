@@ -1233,7 +1233,7 @@ export async function getHistorique(type, id, skip = 0) {
 
 //_______________________________DESCRIPTIONS LONGUES_______________________________
 
-// type : "civilisation", "commerce", "religion", "alliance" ou "personnage" ; { type, id, description_longue }
+// type : "civilisation", "commerce", "religion", "alliance", "personnage" ou "maison" ; { type, id, description_longue }
 export const getDescriptionLongue = (type, id) => publicGet(`/descriptions/${type}/${id}`);
 
 // Gestionnaires de la fiche (dirigeants, chef de file, joueur du personnage) ; texte vide : description effacée
@@ -1276,3 +1276,47 @@ export const proposerMonument = (monument) => apiRequest("POST", "/score-rp/monu
 // { decision: "retenir" | "refuser", motif, title, points } (modérateurs RP)
 export const trancherMonument = (monumentId, decision) => apiRequest("POST", `/score-rp/monuments/${monumentId}/trancher`, decision);
 export const annulerCession = (cessionId, depuis) => apiRequest("POST", `/score-rp/cessions/${cessionId}/annuler?depuis=${depuis}`);
+
+//_______________________________NOTIFICATIONS : CANAUX, APPAREILS, FICHES SUIVIES_______________________________
+
+// { familles: [{ famille, label, aide, site, discord, telephone }], discord_lie, appareils: [{ id, nom, endpoint }], cle_publique }
+export const getPreferencesNotifications = () => apiRequest("GET", "/notifications/preferences");
+// canaux : { site?, discord?, telephone? } ; renvoie toutes les préférences
+export const choisirCanaux = (famille, canaux) => apiRequest("PUT", `/notifications/preferences/${famille}`, canaux);
+// { endpoint, p256dh, auth, nom } (services/push.js) ; renvoie les appareils
+export const ajouterAppareil = (appareil) => apiRequest("POST", "/notifications/appareils", appareil);
+export const retirerAppareil = (id) => apiRequest("DELETE", `/notifications/appareils/${id}`);
+// type : civilisation, religion, commerce, alliance, maison ou guerre. [{ type, id, title, lien }]
+export const getAbonnements = () => apiRequest("GET", "/notifications/abonnements");
+export const estSuivi = (type, id) => apiRequest("GET", `/notifications/abonnements/${type}/${id}`);
+export const suivreFiche = (type, id) => apiRequest("PUT", `/notifications/abonnements/${type}/${id}`);
+export const nePlusSuivreFiche = (type, id) => apiRequest("DELETE", `/notifications/abonnements/${type}/${id}`);
+
+//_______________________________PETITES ANNONCES, VENTES, CONTRATS, ÉVOLUTION_______________________________
+
+// [{ id, sens: "cherche" | "offre", item, label, nombre, message, civilisation, expire_at, peut_gerer, reponses }]
+export const getAnnonces = () => publicGet("/annonces/list");
+// { civilisation_id, sens, item, nombre, message? }
+export const publierAnnonce = (annonce) => apiRequest("POST", "/annonces/create", annonce);
+// { annonce, liaison } ; liaison : une cession est déjà possible entre les deux civilisations
+export const repondreAnnonce = (id, civilisationId) => apiRequest("POST", `/annonces/${id}/repondre`, { civilisation_id: civilisationId });
+export const retirerReponseAnnonce = (id, civilisationId) => apiRequest("DELETE", `/annonces/${id}/reponses/${civilisationId}`);
+export const fermerAnnonce = (id) => apiRequest("DELETE", `/annonces/${id}`);
+
+// { commerce_id, title, ville_id, dimension_id, x, z, is_siege, is_public } (dirigeants du commerce)
+export const creerMagasin = (magasin) => apiRequest("POST", "/commerces/magasins/create", magasin);
+
+// Registre d'un commerce (dirigeants) : { an, ans, total, total_an, nombre_an, bilan: [{ mois, label, ventes, total }], ventes }
+export const getRegistreVentes = (commerceId, an = null) => apiRequest("GET", `/ventes/commerce/${commerceId}${an ? `?an=${an}` : ""}`);
+// { commerce_id, article, quantite, prix_petits, acheteur?, note?, date_rp? } ; renvoie le registre
+export const noterVente = (vente) => apiRequest("POST", "/ventes/create", vente);
+export const supprimerVente = (id) => apiRequest("DELETE", `/ventes/${id}`);
+
+// Contrats : `actions` liste ce que le joueur connecté peut faire (accepter, terminer, abandonner, confirmer, renvoyer, modifier, annuler)
+export const getContrats = () => publicGet("/contrats/list");
+export const proposerContrat = (contrat) => apiRequest("POST", "/contrats/create", contrat);
+export const modifierContrat = (id, contrat) => apiRequest("PUT", `/contrats/${id}`, contrat);
+export const agirContrat = (id, action, corps = {}) => apiRequest("POST", `/contrats/${id}/${action}`, corps);
+
+// Un relevé par jour réel : [{ jour, date_rp, date_rp_texte, habitants, soldats, batiments, villes }]
+export const getEvolutionCivilisation = (civilisationId) => publicGet(`/score-rp/civilisation/${civilisationId}/evolution`);

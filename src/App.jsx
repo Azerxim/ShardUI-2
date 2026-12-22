@@ -58,6 +58,9 @@ const AdminPersonnagesPage = lazy(() => import('@/pages/admin/AdminPersonnagesPa
 const ModerationPage = lazy(() => import('@/pages/moderation/ModerationPage'));
 const AdminMondePage = lazy(() => import('@/pages/admin/AdminMondePage'));
 const AdminScoreRpPage = lazy(() => import('@/pages/admin/AdminScoreRpPage'));
+const AnnoncesPage = lazy(() => import('@/pages/annonces/AnnoncesPage'));
+const ContratsPage = lazy(() => import('@/pages/contrats/ContratsPage'));
+const NotificationsPage = lazy(() => import('@/pages/notifications/NotificationsPage'));
 const NotFoundPage = lazy(() => import('@/pages/not-found/NotFoundPage'));
 
 // Le temps de recevoir la page : même hauteur, pour que le pied de page ne remonte pas
@@ -145,6 +148,9 @@ export default function App() {
 
               <Route path="/actions-secretes" element={<ActionsSecretesPage />} />
               <Route path="/fermes" element={<FermesPage />} />
+              <Route path="/petites-annonces" element={<AnnoncesPage />} />
+              <Route path="/contrats" element={<ContratsPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/calendrier" element={<CalendrierPage />} />
               <Route path="/chroniques" element={<ChroniquesPage />} />
               <Route path="/maisons" element={<MaisonsPage />} />

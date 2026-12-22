@@ -135,7 +135,7 @@ test("un autre joueur ne peut pas signer ce message, et la fiche du personnage l
   expect(refus.status).toBe(403);
 
   await blockExternalRequests(page);
-  await page.goto(`/personnage/${personnageId}`);
+  await page.goto(`/personnage/${personnageId}#messages`);
   await expect(page.getByText("Je lève ma chope au roi.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Taverne", exact: true })).toHaveAttribute("href", "/bibliotheque/salon/taverne");
   await expect(page.getByRole("link", { name: "Diplomatie · Traité de paix du Nord" })).toHaveAttribute("href", `/bibliotheque/salon/diplomatie/fil/${FIL_PAIX}`);

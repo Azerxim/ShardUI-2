@@ -1,6 +1,7 @@
 import { salonServeur } from '@/config/salons';
 import { useState, useEffect } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
+import { useOngletsFiche } from "@/utils/useOngletsFiche";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { alerte } from "@/utils/alerte";
@@ -10,7 +11,7 @@ import Skeleton from "@/components/ui/Skeleton";
 import TitleH1 from "@/components/ui/TitleH1";
 import EnTeteFiche from "@/components/ui/EnTeteFiche";
 import BlasonMaison from "@/components/personnages/BlasonMaison";
-import SommaireFiche from "@/components/ui/SommaireFiche";
+import Onglets, { PanneauOnglet } from "@/components/ui/Onglets";
 import TitleH2 from "@/components/ui/TitleH2";
 import Stat from "@/components/ui/Stat";
 import InfoLine from "@/components/ui/InfoLine";
@@ -32,6 +33,16 @@ import FamilleSection from "@/components/personnages/FamilleSection";
 
 const EDIT_MODAL_ID = "personnage-edit-modal";
 
+// Onglets de la fiche, comme celles des civilisations et des villes ; la colonne de droite reste visible sur tous
+const PREFIXE_ONGLETS = "personnage";
+const ONGLETS = [
+    { id: "presentation", text: "Présentation", icon: "fa-solid fa-scroll" },
+    { id: "famille", text: "Famille", icon: "fa-solid fa-sitemap" },
+    { id: "messages", text: "Messages signés", icon: "fa-solid fa-feather" },
+    { id: "bibliotheque", text: "Bibliothèque", icon: "fa-solid fa-book" },
+    { id: "historique", text: "Historique", icon: "fa-solid fa-clock-rotate-left" },
+];
+
 export default function PersonnagePage() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -44,6 +55,7 @@ export default function PersonnagePage() {
     // Rôles : postes de gouvernement qu'il occupe (civilisations et villes)
     const [roles, setRoles] = useState([]);
 
+    const [onglet, ouvrirOnglet] = useOngletsFiche(ONGLETS, PREFIXE_ONGLETS, id);
     usePageTitle(data?.personnage?.name);
 
     useEffect(() => {
@@ -139,91 +151,105 @@ export default function PersonnagePage() {
                 fonctions={FctModify}
                 ariane={[{ label: "Personnages", href: "/personnages" }, { label: personnage.name }]}
             />
-            <SommaireFiche />
 
-            {/* Corps en deux colonnes (charte « Chancellerie ») : le contenu à gauche, les chiffres clés et les informations
-                courtes à droite. Sur téléphone, la colonne de droite passe au-dessus du contenu. */}
+            {/* Corps en deux colonnes (charte « Chancellerie ») : les onglets à gauche, les chiffres clés et les informations
+                courtes à droite. Sur téléphone, la colonne de droite passe au-dessus des onglets. */}
             <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
-                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
-                    <section className="flex flex-col gap-2">
-                        <TitleH2 text="Introduction" icon="fas fa-pen-nib" />
-                        <MarkdownTextEditor value={personnage.description || "Aucune histoire n'a encore été écrite."} />
-                    </section>
-                    
-                    <TitleH2 text="Description" icon="fas fa-book" />
-                    <DescriptionLongue type="personnage" id={personnage.id} auth={canManage} />
+                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0 mt-4">
+                    <Onglets onglets={ONGLETS} actif={onglet} onChange={ouvrirOnglet} label={`Fiche de ${personnage.name}`} prefixe={PREFIXE_ONGLETS} variante="lignes" />
 
-                    {personnage.minecraft_uuid || skinFichierUrl(personnage) ? (
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="presentation" actif={onglet} className="flex flex-col gap-2">
                         <section className="flex flex-col gap-2">
-                            <TitleH2 text="Skin" icon="fas fa-shirt" />
-                            <div className="flex flex-row flex-wrap items-end gap-4">
-                                {/* Rendu 3D ; sans WebGL ou si la texture refuse de se charger, l'ancien rendu 2D */}
-                                <SkinViewer3D
-                                    key={personnage.minecraft_uuid || skinFichierUrl(personnage)}
-                                    skinUrl={personnage.minecraft_uuid ? minecraftSkin(personnage.minecraft_uuid) : skinFichierUrl(personnage)}
-                                    nom={personnage.name}
-                                    repli={personnage.minecraft_uuid ? (
-                                        <img src={minecraftBody(personnage.minecraft_uuid, 120)} alt={`Skin Minecraft de ${personnage.name}`} loading="lazy" className="h-48 w-auto" style={{ imageRendering: "pixelated" }} />
-                                    ) : null}
-                                />
-                                {skinFichierUrl(personnage) ? (
-                                    <a href={skinFichierUrl(personnage)} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 link link-hover">
-                                        <img src={skinFichierUrl(personnage)} alt={`Fichier de skin de ${personnage.name}`} loading="lazy" className="w-32 h-32 bg-base-100 rounded-xl object-contain" style={{ imageRendering: "pixelated" }} />
-                                        <span className="text-sm">Ouvrir le fichier de skin</span>
-                                    </a>
-                                ) : null}
-                            </div>
+                            <TitleH2 text="Introduction" icon="fas fa-pen-nib" />
+                            <MarkdownTextEditor value={personnage.description || "Aucune histoire n'a encore été écrite."} />
                         </section>
-                    ) : null}
 
-                    <FamilleSection key={personnage.id} personnage={personnage} canManage={canManage} />
+                        <TitleH2 text="Description" icon="fas fa-book" />
+                        <DescriptionLongue type="personnage" id={personnage.id} auth={canManage} />
 
-                    <TitleH2 text="Messages signés" icon="fas fa-feather" />
-                    {messages.length === 0 ? (
-                        <div role="note" className="flex flex-row items-start gap-3 w-full bg-base-200 rounded-2xl p-3 sm:p-4">
-                            <FontAwesomeIcon icon="fa-solid fa-circle-info" className="text-info text-xl shrink-0 mt-0.5" />
-                            <p className="flex-1">
-                                {canManage
-                                    ? "Dans un journal ou un salon du serveur de la bibliothèque, utilisez « Associer à un personnage » sous vos messages pour les signer du nom de ce personnage. Votre compte Discord doit être lié depuis votre profil."
-                                    : "Aucun message n'est encore signé par ce personnage."}
-                            </p>
-                        </div>
-                    ) : (
-                        <ul className="flex flex-col w-full">
-                            {messages.map((message) => (
-                                <li key={message.id} className="flex flex-col gap-2 ligne-fiche">
-                                    <div className="flex flex-row flex-wrap items-center gap-x-3 gap-y-1">
-                                        {message.journal ? (
-                                            <a href={`/bibliotheque/journal/${message.journal.id}`} className="flex flex-row items-center gap-2 font-bold link link-hover min-w-0">
-                                                <FontAwesomeIcon icon="fa-solid fa-newspaper" className="opacity-70" />
-                                                <span className="break-words">{message.journal.title}</span>
-                                            </a>
-                                        ) : message.salon ? (
-                                            // Message d'un salon du serveur (taverne, rumeurs) ou d'un fil du forum de la diplomatie
-                                            <a href={message.salon.href} className="flex flex-row items-center gap-2 font-bold link link-hover min-w-0">
-                                                <FontAwesomeIcon icon={salonServeur(message.salon.cle).icon} className="opacity-70" />
-                                                <span className="break-words">{message.salon.fil_title ? `${message.salon.label} · ${message.salon.fil_title}` : message.salon.label}</span>
-                                            </a>
-                                        ) : <span className="font-bold opacity-70">Journal supprimé</span>}
-                                        {message.message_timestamp ? <span className="text-sm opacity-60">{formatDate(message.message_timestamp)}</span> : null}
-                                        {canManage ? (
-                                            <button type="button" className="btn btn-xs btn-ghost bg-base-100 text-error ml-auto" onClick={() => unlink(message)}>Retirer</button>
+                        {personnage.minecraft_uuid || skinFichierUrl(personnage) ? (
+                            <section className="flex flex-col gap-2">
+                                <TitleH2 text="Skin" icon="fas fa-shirt" />
+                                <div className="flex flex-row flex-wrap items-end gap-4">
+                                    {/* Rendu 3D ; sans WebGL ou si la texture refuse de se charger, l'ancien rendu 2D */}
+                                    <SkinViewer3D
+                                        key={personnage.minecraft_uuid || skinFichierUrl(personnage)}
+                                        skinUrl={personnage.minecraft_uuid ? minecraftSkin(personnage.minecraft_uuid) : skinFichierUrl(personnage)}
+                                        nom={personnage.name}
+                                        repli={personnage.minecraft_uuid ? (
+                                            <img src={minecraftBody(personnage.minecraft_uuid, 120)} alt={`Skin Minecraft de ${personnage.name}`} loading="lazy" className="h-48 w-auto" style={{ imageRendering: "pixelated" }} />
                                         ) : null}
-                                    </div>
-                                    {message.excerpt ? <p className="whitespace-pre-wrap break-words leading-relaxed">{message.excerpt}</p> : null}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
+                                    />
+                                    {skinFichierUrl(personnage) ? (
+                                        <a href={skinFichierUrl(personnage)} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 link link-hover">
+                                            <img src={skinFichierUrl(personnage)} alt={`Fichier de skin de ${personnage.name}`} loading="lazy" className="w-32 h-32 bg-base-100 rounded-xl object-contain" style={{ imageRendering: "pixelated" }} />
+                                            <span className="text-sm">Ouvrir le fichier de skin</span>
+                                        </a>
+                                    ) : null}
+                                </div>
+                            </section>
+                        ) : null}
+                    </PanneauOnglet>
 
-                    <LivresLiesSection type="personnage" id={personnage.id} />
-                    <LivresLiesSection type="personnage" id={personnage.id} support="journal" />
-                    <HistoriqueSection type="personnage" id={personnage.id} cle={personnage} />
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="famille" actif={onglet} className="flex flex-col gap-2" vide="Aucun parent connu.">
+                        <FamilleSection key={personnage.id} personnage={personnage} canManage={canManage} />
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="messages" actif={onglet} className="flex flex-col gap-2">
+                        <TitleH2 text="Messages signés" icon="fas fa-feather" />
+                        {messages.length === 0 ? (
+                            <div role="note" className="flex flex-row items-start gap-3 w-full bg-base-200 rounded-2xl p-3 sm:p-4">
+                                <FontAwesomeIcon icon="fa-solid fa-circle-info" className="text-info text-xl shrink-0 mt-0.5" />
+                                <p className="flex-1">
+                                    {canManage
+                                        ? "Dans un journal ou un salon du serveur de la bibliothèque, utilisez « Associer à un personnage » sous vos messages pour les signer du nom de ce personnage. Votre compte Discord doit être lié depuis votre profil."
+                                        : "Aucun message n'est encore signé par ce personnage."}
+                                </p>
+                            </div>
+                        ) : (
+                            <ul className="flex flex-col w-full">
+                                {messages.map((message) => (
+                                    <li key={message.id} className="flex flex-col gap-2 ligne-fiche">
+                                        <div className="flex flex-row flex-wrap items-center gap-x-3 gap-y-1">
+                                            {message.journal ? (
+                                                <a href={`/bibliotheque/journal/${message.journal.id}`} className="flex flex-row items-center gap-2 font-bold link link-hover min-w-0">
+                                                    <FontAwesomeIcon icon="fa-solid fa-newspaper" className="opacity-70" />
+                                                    <span className="break-words">{message.journal.title}</span>
+                                                </a>
+                                            ) : message.salon ? (
+                                                // Message d'un salon du serveur (taverne, rumeurs) ou d'un fil du forum de la diplomatie
+                                                <a href={message.salon.href} className="flex flex-row items-center gap-2 font-bold link link-hover min-w-0">
+                                                    <FontAwesomeIcon icon={salonServeur(message.salon.cle).icon} className="opacity-70" />
+                                                    <span className="break-words">{message.salon.fil_title ? `${message.salon.label} · ${message.salon.fil_title}` : message.salon.label}</span>
+                                                </a>
+                                            ) : <span className="font-bold opacity-70">Journal supprimé</span>}
+                                            {message.message_timestamp ? <span className="text-sm opacity-60">{formatDate(message.message_timestamp)}</span> : null}
+                                            {canManage ? (
+                                                <button type="button" className="btn btn-xs btn-ghost bg-base-100 text-error ml-auto" onClick={() => unlink(message)}>Retirer</button>
+                                            ) : null}
+                                        </div>
+                                        {message.excerpt ? <p className="whitespace-pre-wrap break-words leading-relaxed">{message.excerpt}</p> : null}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="bibliotheque" actif={onglet} className="flex flex-col gap-2" vide="Aucun livre ni journal ne lui est encore lié.">
+                        <LivresLiesSection type="personnage" id={personnage.id} />
+                        <LivresLiesSection type="personnage" id={personnage.id} support="journal" />
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="historique" actif={onglet} className="flex flex-col gap-2" vide="L'historique d'une fiche privée est réservé à ses membres.">
+                        <HistoriqueSection type="personnage" id={personnage.id} cle={personnage} deplie />
+                    </PanneauOnglet>
                 </div>
-                <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
+                <aside aria-label="En bref" className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">
                         <div className="grid grid-cols-2 gap-2 bg-base-200 rounded-3xl p-2">
-                            <Stat icon="fa-solid fa-feather" label={messages.length > 1 ? "Messages signés" : "Message signé"} value={messages.length} />
+                            <a href="#messages" className="rounded-2xl hover:ring-2 hover:ring-primary" title="Ses messages signés">
+                                <Stat icon="fa-solid fa-feather" label={messages.length > 1 ? "Messages signés" : "Message signé"} value={messages.length} />
+                            </a>
                             <Stat icon="fa-solid fa-newspaper" label={journaux.size > 1 ? "Journaux" : "Journal"} value={journaux.size} />
                         </div>
                     </div>

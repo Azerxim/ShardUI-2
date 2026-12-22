@@ -25,6 +25,9 @@ import { getSessionUser } from "@/services/session";
 import { showModal } from '@/utils/showModal';
 import { villeModal } from '@/config/modals/ville';
 import { quartierModal } from '@/config/modals/quartier';
+import { commerceModalVille } from '@/config/modals/commerce';
+import { requireLogin } from '@/utils/requireLogin';
+import { placerSiege } from '@/utils/siegeCommerce';
 import {
     getCivilisationById,
     getCommerces,
@@ -247,6 +250,15 @@ export default function VilleDetailPage() {
 
     const founded = formatDate(ville?.founded_date);
     const visibleQuartiers = quartiers.filter((quartier) => quartier.is_public !== false || canSeePrivate);
+    // Créer un commerce est ouvert à tout joueur connecté, comme sur la page des commerces ; son siège est placé ici
+    const FctCommerces = [
+        { id: 1, title: "Créer un commerce", icon: "fas fa-plus", class: "bg-base-200 hover:bg-base-300 whitespace-nowrap", connected: false, function: () => requireLogin(() => showModal(commerceModalVille(ville), "add"), "créer un commerce") },
+    ];
+    const commerceCree = async ({ commerce }) => {
+        const magasin = await placerSiege(commerce, ville);
+        if (magasin) setMagasins((liste) => [...liste, { magasin, commerce }]);
+    };
+
     const visibleMagasins = magasins
         .filter(({ magasin, commerce }) => magasin.is_public !== false && commerce.is_public !== false)
         .sort((a, b) => Number(Boolean(b.magasin.is_siege)) - Number(Boolean(a.magasin.is_siege)) || a.magasin.title.localeCompare(b.magasin.title));
@@ -322,7 +334,7 @@ export default function VilleDetailPage() {
                 </PanneauOnglet>
 
                 <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="commerces" actif={onglet} className="flex flex-col gap-2">
-                    <TitleH2 text="Commerces" icon="fas fa-shop" aide="commerce" />
+                    <TitleH2 text="Commerces" icon="fas fa-shop" aide="commerce" fonctions={FctCommerces} />
                     {visibleMagasins.length === 0 ? (
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full">
                             <i className="flex-1">Aucun commerce n'est encore implanté dans cette ville.</i>
@@ -336,6 +348,8 @@ export default function VilleDetailPage() {
                             {visibleMagasins.map(({ magasin, commerce }) => <MagasinLink key={magasin.id} magasin={magasin} commerce={commerce} />)}
                         </div>
                     )}
+
+                    {getSessionUser() ? <DynamicModal config={commerceModalVille(ville)} mode="add" onSubmit={commerceCree} /> : null}
 
                     <ZonesCommercialesSection ville={ville} dimension={dimension} auth={auth} magasins={visibleMagasins} />
                 </PanneauOnglet>
@@ -363,7 +377,7 @@ export default function VilleDetailPage() {
                 </PanneauOnglet>
 
                 <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="historique" actif={onglet} className="flex flex-col gap-2">
-                    <HistoriqueSection type="ville" id={ville.id} cle={ville} />
+                    <HistoriqueSection type="ville" id={ville.id} cle={ville} deplie />
                 </PanneauOnglet>
                 </div>
                 <aside aria-label="En bref" className="flex flex-col gap-2 min-w-0 order-first lg:order-none lg:sticky lg:top-28">

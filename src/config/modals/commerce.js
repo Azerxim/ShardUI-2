@@ -103,3 +103,11 @@ export const commerceModal = {
     delete: true,
   },
 };
+
+// Commerce ouvert depuis la fiche d'une ville (VilleDetailPage) : son siège y est placé après la création
+export const commerceModalVille = (ville) => ({
+  ...commerceModal,
+  title: { ...commerceModal.title, add: `Créer un commerce à ${ville.title}` },
+  champs: commerceModal.champs.map((champ) => (champ.name === "title"
+    ? { ...champ, description: `Son premier magasin, le siège, est placé à ${ville.title}. Vous pourrez le déplacer depuis la fiche du commerce.` } : champ)),
+});

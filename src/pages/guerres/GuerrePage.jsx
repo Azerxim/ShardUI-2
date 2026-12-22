@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
+import { useOngletsFiche } from "@/utils/useOngletsFiche";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { alerte } from "@/utils/alerte";
@@ -8,8 +9,9 @@ import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
 import TitleH1 from "@/components/ui/TitleH1";
 import EnTeteFiche from "@/components/ui/EnTeteFiche";
+import { useSuivi } from "@/utils/useSuivi";
 import Blason from "@/components/ui/Blason";
-import SommaireFiche from "@/components/ui/SommaireFiche";
+import Onglets, { PanneauOnglet } from "@/components/ui/Onglets";
 import TitleH2 from "@/components/ui/TitleH2";
 import Stat from "@/components/ui/Stat";
 import InfoLine from "@/components/ui/InfoLine";
@@ -132,6 +134,16 @@ function EntityLink({ entite, children }) {
         : <a href={entityHref(entite)} className={className}>{children}</a>;
 }
 
+// Onglets de la fiche, comme celles des civilisations et des villes ; la colonne de droite reste visible sur tous
+const PREFIXE_ONGLETS = "guerre";
+const ONGLETS = [
+    { id: "presentation", text: "Présentation", icon: "fa-solid fa-scroll" },
+    { id: "front", text: "Front", icon: "fa-solid fa-map-location-dot" },
+    { id: "troupes", text: "Troupes", icon: "fa-solid fa-people-group" },
+    { id: "actions", text: "Actions secrètes", icon: "fa-solid fa-user-secret" },
+    { id: "bibliotheque", text: "Bibliothèque", icon: "fa-solid fa-book" },
+];
+
 export default function GuerrePage() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -154,6 +166,8 @@ export default function GuerrePage() {
     const [datation, setDatation] = useState(null);
     useEffect(() => { if (datation) showModalID(MODAL_IDS.date); }, [datation]);
 
+    const [onglet, ouvrirOnglet] = useOngletsFiche(ONGLETS, PREFIXE_ONGLETS, id);
+    const suivre = useSuivi("guerre", id, ["en_cours", "terminee"].includes(data?.guerre?.status));
     usePageTitle(data?.guerre?.title);
 
     useEffect(() => {
@@ -214,6 +228,13 @@ export default function GuerrePage() {
     const canRaconter = Boolean(user) && ((moderateur && publique) || (guerre?.status === "en_cours" && managesAnyCamp));
     const canEditZones = Boolean(user) && guerre?.status === "en_cours" && (moderateur || managesAnyCamp);
     const canRemoveEvenement = (evenement) => !evenement.is_auto && Boolean(user) && (moderateur || (evenement.created_by === user.id && guerre?.status === "en_cours"));
+
+    // Front et troupes seulement pour une guerre publique, actions secrètes seulement s'il y en a de révélées
+    const onglets = ONGLETS.filter(({ id: ongletId }) => (["front", "troupes"].includes(ongletId) ? publique : ongletId !== "actions" || actions.length > 0));
+    const ongletActif = onglets.some(({ id: ongletId }) => ongletId === onglet) ? onglet : "presentation";
+    // Carte chargée à la première ouverture de l'onglet Front : dans un onglet fermé, elle prendrait une taille nulle
+    const [frontVu, setFrontVu] = useState(false);
+    if (ongletActif === "front" && !frontVu) setFrontVu(true);
 
     // Carte de la guerre : zones de conflit et troupes mobilisées visibles du visiteur, dans le monde de la première zone
     // (à défaut, celui de la ville d'origine de la première troupe). La carte, servie ailleurs et sans session, reçoit
@@ -401,7 +422,7 @@ export default function GuerrePage() {
                         ) : null}
                     </>
                 }
-                fonctions={FctModify}
+                fonctions={[...FctModify, ...suivre]}
                 ariane={[{ label: "Guerres", href: "/guerres" }, { label: guerre.title }]}
             >
                 <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
@@ -410,7 +431,6 @@ export default function GuerrePage() {
                     <CampEnTete camp="defenseur" belligerants={camps.defenseur} couleur={couleurDefenseur} />
                 </div>
             </EnTeteFiche>
-            <SommaireFiche />
 
             {moderateur && ouverte ? (
                 <div role="region" aria-label="Modération" className="flex flex-col sm:flex-row sm:items-center gap-3 w-full bg-warning/15 border border-warning/40 rounded-2xl p-3 sm:p-4">
@@ -446,117 +466,129 @@ export default function GuerrePage() {
                 </div>
             ) : null}
 
-            {/* Corps en deux colonnes (charte « Chancellerie ») : le contenu à gauche, les chiffres clés et les informations
-                courtes à droite. Sur téléphone, la colonne de droite passe au-dessus du contenu. */}
+            {/* Corps en deux colonnes (charte « Chancellerie ») : les onglets à gauche, les chiffres clés et les informations
+                courtes à droite. Sur téléphone, la colonne de droite passe au-dessus des onglets. */}
             <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
-                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
-                    {guerre.casus_belli ? (
-                        <section className="flex flex-col gap-2">
-                            <TitleH2 text="Casus belli" icon="fa-solid fa-fire" />
-                            <MarkdownTextEditor value={guerre.casus_belli} />
-                        </section>
-                    ) : null}
-                    {guerre.description ? (
-                        <section className="flex flex-col gap-2">
-                            <TitleH2 text="Description" icon="fas fa-pen-nib" />
-                            <MarkdownTextEditor value={guerre.description} />
-                        </section>
-                    ) : null}
+                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0 mt-4">
+                    <Onglets onglets={onglets} actif={ongletActif} onChange={ouvrirOnglet} label={`Fiche de ${guerre.title}`} prefixe={PREFIXE_ONGLETS} variante="lignes" />
 
-                    <TitleH2 text="Chronologie" icon="fas fa-timeline" fonctions={FctChronologie} />
-                    {evenements.length === 0 ? (
-                        <i className="w-full">Aucun événement n'a encore été inscrit.</i>
-                    ) : (
-                        <ol aria-label="Chronologie" className="flex flex-col w-full border-l-2 border-base-300 ml-4 pl-5">
-                            {evenements.map((evenement) => {
-                                const kind = EVENEMENT_TYPES[evenement.type] ?? EVENEMENT_TYPES.autre;
-                                return (
-                                    <li key={evenement.id} className="relative flex flex-col gap-1 ligne-fiche">
-                                        <span className="absolute -left-9 top-3 flex items-center justify-center w-7 h-7 rounded-full bg-base-100 border-2 border-base-300 text-xs" aria-hidden="true">
-                                            <FontAwesomeIcon icon={kind.icon} />
-                                        </span>
-                                        <div className="flex flex-row flex-wrap items-center gap-2">
-                                            <span className="font-bold break-words flex-1 min-w-0">{evenement.title}</span>
-                                            <span className="badge badge-sm badge-ghost">{kind.label}</span>
-                                            {evenement.camp ? <span className={`badge badge-sm ${evenement.camp === "attaquant" ? "badge-error" : "badge-info"}`}>{CAMP_LABELS[evenement.camp]?.title}</span> : null}
-                                            {moderateur ? (
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-xs btn-ghost"
-                                                    aria-label={`Modifier la date de « ${evenement.title} »`}
-                                                    title="Modifier la date dans le RP"
-                                                    onClick={() => setDatation((d) => ({ evenement, n: (d?.n ?? 0) + 1 }))}
-                                                >
-                                                    <FontAwesomeIcon icon="fa-solid fa-calendar-days" />
-                                                </button>
-                                            ) : null}
-                                            {canRemoveEvenement(evenement) ? (
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-xs btn-ghost text-error"
-                                                    aria-label={`Retirer « ${evenement.title} »`}
-                                                    onClick={() => act(() => apiRequest("DELETE", `/guerres/${id}/evenements/${evenement.id}`), {
-                                                        confirm: { title: "Retirer cet événement ?", text: `« ${evenement.title} » disparaîtra de la chronologie.`, button: "Retirer" },
-                                                    })}
-                                                >
-                                                    <FontAwesomeIcon icon="fa-solid fa-trash" />
-                                                </button>
-                                            ) : null}
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="presentation" actif={ongletActif} className="flex flex-col gap-2">
+                        {guerre.casus_belli ? (
+                            <section className="flex flex-col gap-2">
+                                <TitleH2 text="Casus belli" icon="fa-solid fa-fire" />
+                                <MarkdownTextEditor value={guerre.casus_belli} />
+                            </section>
+                        ) : null}
+                        {guerre.description ? (
+                            <section className="flex flex-col gap-2">
+                                <TitleH2 text="Description" icon="fas fa-pen-nib" />
+                                <MarkdownTextEditor value={guerre.description} />
+                            </section>
+                        ) : null}
+
+                        <TitleH2 text="Chronologie" icon="fas fa-timeline" fonctions={FctChronologie} />
+                        {evenements.length === 0 ? (
+                            <i className="w-full">Aucun événement n'a encore été inscrit.</i>
+                        ) : (
+                            <ol aria-label="Chronologie" className="flex flex-col w-full border-l-2 border-base-300 ml-4 pl-5">
+                                {evenements.map((evenement) => {
+                                    const kind = EVENEMENT_TYPES[evenement.type] ?? EVENEMENT_TYPES.autre;
+                                    return (
+                                        <li key={evenement.id} className="relative flex flex-col gap-1 ligne-fiche">
+                                            <span className="absolute -left-9 top-3 flex items-center justify-center w-7 h-7 rounded-full bg-base-100 border-2 border-base-300 text-xs" aria-hidden="true">
+                                                <FontAwesomeIcon icon={kind.icon} />
+                                            </span>
+                                            <div className="flex flex-row flex-wrap items-center gap-2">
+                                                <span className="font-bold break-words flex-1 min-w-0">{evenement.title}</span>
+                                                <span className="badge badge-sm badge-ghost">{kind.label}</span>
+                                                {evenement.camp ? <span className={`badge badge-sm ${evenement.camp === "attaquant" ? "badge-error" : "badge-info"}`}>{CAMP_LABELS[evenement.camp]?.title}</span> : null}
+                                                {moderateur ? (
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-xs btn-ghost"
+                                                        aria-label={`Modifier la date de « ${evenement.title} »`}
+                                                        title="Modifier la date dans le RP"
+                                                        onClick={() => setDatation((d) => ({ evenement, n: (d?.n ?? 0) + 1 }))}
+                                                    >
+                                                        <FontAwesomeIcon icon="fa-solid fa-calendar-days" />
+                                                    </button>
+                                                ) : null}
+                                                {canRemoveEvenement(evenement) ? (
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-xs btn-ghost text-error"
+                                                        aria-label={`Retirer « ${evenement.title} »`}
+                                                        onClick={() => act(() => apiRequest("DELETE", `/guerres/${id}/evenements/${evenement.id}`), {
+                                                            confirm: { title: "Retirer cet événement ?", text: `« ${evenement.title} » disparaîtra de la chronologie.`, button: "Retirer" },
+                                                        })}
+                                                    >
+                                                        <FontAwesomeIcon icon="fa-solid fa-trash" />
+                                                    </button>
+                                                ) : null}
+                                            </div>
+                                            <span className="text-xs opacity-70">
+                                                {evenement.date_rp ? dateRp(evenement.date_rp) : formatDate(evenement.created_at)}
+                                                {evenement.auteur ? ` · ${evenement.auteur.full_name || evenement.auteur.username}` : ""}
+                                            </span>
+                                            {evenement.description ? <p className="whitespace-pre-wrap break-words">{evenement.description}</p> : null}
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        )}
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="front" actif={ongletActif} className="flex flex-col gap-2">
+                        {publique ? (
+                            <>
+                                <TitleH2 text="Zones de conflit" icon="fas fa-map-location-dot" fonctions={FctZones} />
+                                {zones.length === 0 ? (
+                                    <i className="w-full">
+                                        {canEditZones ? "Aucune zone n'est tracée : utilisez « Tracer » pour marquer les fronts et les territoires disputés." : "Aucune zone de conflit n'a été tracée."}
+                                    </i>
+                                ) : null}
+                                {frontVu && (carteZones.length > 0 || carteTroupes.length > 0) ? (
+                                    <div className="flex flex-col gap-2 w-full">
+                                        <div className="w-full h-72 sm:h-96 rounded-2xl overflow-hidden">
+                                            <MapEmbed ref={carteRef} dimension={zoneDimension} embed="guerres" {...carteCentre} zoom={0} width="100%" height="100%" title={`Zones de conflit de ${guerre.title}`} />
                                         </div>
-                                        <span className="text-xs opacity-70">
-                                            {evenement.date_rp ? dateRp(evenement.date_rp) : formatDate(evenement.created_at)}
-                                            {evenement.auteur ? ` · ${evenement.auteur.full_name || evenement.auteur.username}` : ""}
+                                        <span className="text-sm opacity-70">
+                                            {[
+                                                zones.length ? plural(zones.length, "zone de conflit tracée", "zones de conflit tracées") : null,
+                                                carteTroupes.length ? `${plural(carteTroupes.length, "troupe", "troupes")} sur la carte (visibles de votre camp et des modérateurs RP)` : null,
+                                            ].filter(Boolean).join(" · ")}
                                         </span>
-                                        {evenement.description ? <p className="whitespace-pre-wrap break-words">{evenement.description}</p> : null}
-                                    </li>
-                                );
-                            })}
-                        </ol>
-                    )}
-
-                    {publique ? (
-                        <>
-                            <TitleH2 text="Zones de conflit" icon="fas fa-map-location-dot" fonctions={FctZones} />
-                            {zones.length === 0 ? (
-                                <i className="w-full">
-                                    {canEditZones ? "Aucune zone n'est tracée : utilisez « Tracer » pour marquer les fronts et les territoires disputés." : "Aucune zone de conflit n'a été tracée."}
-                                </i>
-                            ) : null}
-                            {carteZones.length > 0 || carteTroupes.length > 0 ? (
-                                <div className="flex flex-col gap-2 w-full">
-                                    <div className="w-full h-72 sm:h-96 rounded-2xl overflow-hidden">
-                                        <MapEmbed ref={carteRef} dimension={zoneDimension} embed="guerres" {...carteCentre} zoom={0} width="100%" height="100%" title={`Zones de conflit de ${guerre.title}`} />
                                     </div>
-                                    <span className="text-sm opacity-70">
-                                        {[
-                                            zones.length ? plural(zones.length, "zone de conflit tracée", "zones de conflit tracées") : null,
-                                            carteTroupes.length ? `${plural(carteTroupes.length, "troupe", "troupes")} sur la carte (visibles de votre camp et des modérateurs RP)` : null,
-                                        ].filter(Boolean).join(" · ")}
-                                    </span>
+                                ) : null}
+                            </>
+                        ) : null}
+
+                        {publique ? <OccupationsSection guerre={guerre} reloadKey={reloadKey} onChange={reload} /> : null}
+
+                        {publique ? <CiblesSection guerre={guerre} dimensions={dimensions} /> : null}
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="troupes" actif={ongletActif} className="flex flex-col gap-2">
+                        {publique ? <TroupesSection guerre={guerre} reloadKey={reloadKey} onChange={reload} onData={setTroupesData} /> : null}
+                    </PanneauOnglet>
+
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="actions" actif={ongletActif} className="flex flex-col gap-2">
+                        {actions.length > 0 ? (
+                            <>
+                                <TitleH2 text="Actions secrètes révélées" icon="fas fa-user-secret" aide="action" />
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 w-full items-start">
+                                    {actions.map((action) => <ActionCard key={action.id} action={action} />)}
                                 </div>
-                            ) : null}
-                        </>
-                    ) : null}
+                            </>
+                        ) : null}
+                    </PanneauOnglet>
 
-                    {publique ? <TroupesSection guerre={guerre} reloadKey={reloadKey} onChange={reload} onData={setTroupesData} /> : null}
-
-                    {publique ? <OccupationsSection guerre={guerre} reloadKey={reloadKey} onChange={reload} /> : null}
-
-                    {publique ? <CiblesSection guerre={guerre} dimensions={dimensions} /> : null}
-
-                    {actions.length > 0 ? (
-                        <>
-                            <TitleH2 text="Actions secrètes révélées" icon="fas fa-user-secret" aide="action" />
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 w-full items-start">
-                                {actions.map((action) => <ActionCard key={action.id} action={action} />)}
-                            </div>
-                        </>
-                    ) : null}
-
-                    <LivresLiesSection type="guerre" id={guerre.id} />
-                    <LivresLiesSection type="guerre" id={guerre.id} support="journal" />
+                    <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="bibliotheque" actif={ongletActif} className="flex flex-col gap-2" vide="Aucun livre ni journal ne lui est encore lié.">
+                        <LivresLiesSection type="guerre" id={guerre.id} />
+                        <LivresLiesSection type="guerre" id={guerre.id} support="journal" />
+                    </PanneauOnglet>
                 </div>
-                <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
+                <aside aria-label="En bref" className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
                     <div className="flex flex-col gap-2 mt-4 lg:mt-7">
                         <div className="grid grid-cols-2 gap-2 bg-base-200 rounded-3xl p-2">
                             <Stat icon={CAMP_LABELS.attaquant.icon} label="Camp attaquant" value={camps.attaquant.filter((b) => b.status === "engage").length} />

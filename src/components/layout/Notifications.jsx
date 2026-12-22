@@ -21,6 +21,10 @@ const TYPES = {
     connexion: { icon: 'fa-solid fa-route', classe: 'text-info' },
     commerce: { icon: 'fa-solid fa-handshake', classe: 'text-success' },
     occupation: { icon: 'fa-solid fa-flag', classe: 'text-error' },
+    annonce: { icon: 'fa-solid fa-bullhorn', classe: 'text-info' },
+    contrat: { icon: 'fa-solid fa-file-signature', classe: 'text-success' },
+    suivi: { icon: 'fa-solid fa-bell', classe: 'text-secondary' },
+    civilisation: { icon: 'fa-solid fa-flag', classe: 'text-primary' },
     monument: { icon: 'fa-solid fa-crown', classe: 'text-warning' },
 };
 const TYPE_PAR_DEFAUT = { icon: 'fa-solid fa-bell', classe: 'text-primary' };
@@ -62,12 +66,22 @@ export function BoutonNotifications({ nonLues, ouvert, ouvrir, boutonRef, infobu
     );
 }
 
+// Canaux, appareils et fiches suivies : pages/notifications/NotificationsPage.jsx
+const LienReglages = () => (
+    <li>
+        <a href="/notifications" className="rounded-3xl text-sm">
+            <FontAwesomeIcon icon="fa-solid fa-sliders" />
+            Régler mes notifications
+        </a>
+    </li>
+);
+
 export function ContenuNotifications({ chargees, nonLues, liste, marquerLue, toutLire }) {
     if (!chargees) {
         return <li className="px-4 py-2"><span className="loading loading-dots loading-sm" aria-label="Chargement"></span></li>;
     }
     if (liste.length === 0) {
-        return <li className="px-4 py-2 opacity-70">Rien de neuf pour l'instant.</li>;
+        return <><li className="px-4 py-2 opacity-70">Rien de neuf pour l'instant.</li><LienReglages /></>;
     }
 
     const ouvrir = async (event, notification) => {
@@ -112,6 +126,7 @@ export function ContenuNotifications({ chargees, nonLues, liste, marquerLue, tou
                     </li>
                 );
             })}
+            <LienReglages />
         </>
     );
 }

@@ -50,7 +50,7 @@ function ResumeType({ type, catalogue }) {
     );
 }
 
-export default function BatimentFormModal({ ouverte, batiment = null, villeId, catalogue, remparts = false, onFermer, onEnregistre }) {
+export default function BatimentFormModal({ ouverte, batiment = null, villeId, catalogue, remparts = false, typeInitial = null, onFermer, onEnregistre }) {
     // Montée à l'ouverture (clé changée à chaque fois) : les valeurs de départ viennent du bâtiment modifié
     const [valeurs, setValeurs] = useState(() => batiment ? {
         type: batiment.type,
@@ -59,7 +59,7 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
         commerce_id: batiment.commerce?.id ?? "",
         animaux: batiment.animaux ?? {},
         interieur_remparts: Boolean(batiment.interieur_remparts),
-    } : vide);
+    } : { ...vide, ...(typeInitial ? { type: typeInitial } : {}) });
     const [religions, setReligions] = useState(null);
     const [commerces, setCommerces] = useState(null);
     const [occupe, setOccupe] = useState(false);

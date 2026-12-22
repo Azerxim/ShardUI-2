@@ -194,6 +194,9 @@ Les routes sont déclarées dans `src/App.jsx`. Le titre de l'onglet vient de `p
 | `/guerres`, `/guerre/:id` | Liste (et marché des mercenaires, `#mercenaires`), fiche, chronologie, camps, zones de conflit, troupes (`TroupesSection` : levée ville par ville, champ de bataille ou mouvement, engagement de mercenaires, `#troupes` ; affichées sur la carte intégrée, envoyées par `postMessage` à Shard-Maps `layers/troupes.js`), cibles (`CiblesSection` : destructibles des villes des deux camps, `#cibles`) | Public (déclarations non validées : parties et modérateurs) |
 | `/personnages`, `/personnage/:id` | Liste et fiche d'un personnage ; portrait et skin envoyés depuis le formulaire (`enregistrerPersonnage`, `utils/personnages.js`) ; skin affiché en 3D (`components/personnages/SkinViewer3D`, bibliothèque skinview3d chargée à la demande, repli sur le rendu 2D de mc-heads.net sans WebGL ou si la texture refuse le CORS) ; section « Famille » de la fiche (`FamilleSection` : maison, parents, conjoints, enfants, fratrie, héritiers, `#famille`) et demandes de parenté en attente (fiche et liste) | Public (édition : son joueur ou un administrateur) |
 | `/maisons`, `/maison/:id` | Maisons nobles : liste, fondation, fiche avec blason (`BlasonMaison`), membres et arbre de la lignée (`ArbreMaison`) | Public (fonder, entrer : connecté ; gérer : chef, fondateur, modérateurs RP) |
+| `/petites-annonces` | Petites annonces entre civilisations ; « Préparer la cession » ouvre la section Commerce préremplie (`?cession=…#commerce`) | Public (publier, répondre : dirigeants) |
+| `/contrats` | Quêtes et contrats entre joueurs | Public (proposer, accepter : connecté) |
+| `/notifications` | Canaux par famille, appareils abonnés (`services/push.js`), fiches suivies (`utils/useSuivi.js`) | Connecté |
 | `/admin` | Redirige vers `/admin/dimensions` | — |
 | `/admin/dimensions` | Dimensions de la carte | Administrateur |
 | `/admin/personnages` | Espèces et classes | Administrateur ou modérateur RP |
@@ -412,6 +415,8 @@ Shard-API d'abord. Les tests tournent l'un après l'autre (un seul worker), en f
 | `mon-royaume.spec.js` | Mon royaume : accueil du joueur connecté, adresse directe, demandes d'adhésion, choix de la civilisation, vue d'un membre, téléphone |
 | `admin-score-rp.spec.js` | Page `/admin/score-rp` : accès, ajout, modification et suppression d'un bâtiment, retrait et rétablissement, taux, items bruts, finis et complexes, productions |
 | `mobile.spec.js` | Affichage mobile |
+| `suivis.spec.js` | Suivre une fiche, canaux, appareil abonné, notification poussée, courbes « Évolution » |
+| `echanges.spec.js` | Petites annonces jusqu'à la cession, contrat complet, registre des ventes, conseils d'une ville, téléphone |
 | `notifications.spec.js` | Cloche : notification ouverte depuis le panneau, lecture tracée, tout marquer comme lu, accès par le menu sur téléphone |
 
 Résultats et traces d'échec : `tests/ux/.results/`. Ajouter un test à chaque nouvelle fonctionnalité.

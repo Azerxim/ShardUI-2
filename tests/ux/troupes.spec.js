@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API_URL, apiGet, apiPost, blockExternalRequests, creerVille, createSession, makeModerateur, readAlert, signIn, uniqueSuffix, choisir } from "./helpers.js";
+import { API_URL, apiGet, apiPost, blockExternalRequests, creerVille, createSession, makeModerateur, readAlert, signIn, uniqueSuffix, choisir, ouvrirOnglet } from "./helpers.js";
 
 // Troupes d'une guerre : levées ville par ville (un soldat par unité militaire du score RP, toutes guerres en cours confondues),
 // toujours sur un champ de bataille (zone de conflit de la guerre) ou en mouvement ; chaque camp ne voit que les siennes.
@@ -71,7 +71,7 @@ test("l'API borne la levée à la ville et exige une position", async () => {
 test("le fondateur lève une troupe dans sa ville et la déplace", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, attaquant);
-  await page.goto(`/guerre/${guerreId}`);
+  await page.goto(`/guerre/${guerreId}#troupes`);
   const section = main(page).locator("#troupes");
   await expect(section.getByRole("region", { name: "Troupes du camp défenseur" })).toContainText("Troupes cachées");
 
@@ -88,17 +88,22 @@ test("le fondateur lève une troupe dans sa ville et la déplace", async ({ page
   await expect(carte).toContainText(`Sur le champ de bataille : Plaine du Gué ${suffixe}`);
   await expect(section).toContainText("8 / 12 soldats mobilisés");
 
-  // Carte de la guerre : la fiche lui envoie les troupes de son camp (pas la garnison adverse), sur leur champ de bataille
+  // Carte de la guerre (onglet Front) : la fiche lui envoie les troupes de son camp (pas la garnison adverse), sur leur champ de bataille
+  await ouvrirOnglet(page, "Front");
   const plan = main(page).frameLocator(`iframe[title="Zones de conflit de Guerre des levées ${suffixe}"]`);
   await expect(plan.locator(".troupe-marqueur")).toHaveCount(1);
   await expect(plan.locator(".troupe-marqueur")).toHaveText("8");
+  await ouvrirOnglet(page, "Troupes");
 
   await carte.getByRole("button", { name: "Déplacer" }).click();
   await page.locator("dialog[open]").getByRole("tab", { name: "En mouvement" }).click();
   await page.locator('dialog[open] button[type="submit"]').click();
   expect(await readAlert(page)).toContain("La troupe a changé de position");
   await expect(carte).toContainText("En mouvement, sans destination annoncée");
+  await ouvrirOnglet(page, "Front");
+  await expect(plan.locator(".troupe-marqueur")).toBeVisible();
   await expect(plan.locator(".troupe-marqueur")).toHaveText("8 ?");
+  await ouvrirOnglet(page, "Troupes");
 
   // En route vers le champ de bataille : flèche en pointillés depuis la ville d'origine
   await carte.getByRole("button", { name: "Déplacer" }).click();
@@ -110,6 +115,7 @@ test("le fondateur lève une troupe dans sa ville et la déplace", async ({ page
   await expect(plan.locator(".troupe-fleche")).toHaveCount(1);
   // Trait en pointillés et point de départ (la ville d'origine)
   await expect(plan.locator(".leaflet-overlay-pane path")).toHaveCount(2);
+  await ouvrirOnglet(page, "Présentation");
   await expect(main(page).getByRole("list", { name: "Chronologie" })).toContainText(`Légion ${suffixe} (Ost ${suffixe}) se met en marche`);
 });
 
@@ -120,7 +126,7 @@ test("à la fin de la guerre, les troupes sont démobilisées et rendues publiqu
   expect(archives.defenseur.map((t) => t.title)).toEqual([`Garnison ${suffixe}`]);
 
   await blockExternalRequests(page);
-  await page.goto(`/guerre/${guerreId}`);
+  await page.goto(`/guerre/${guerreId}#troupes`);
   await expect(main(page).locator("#troupes")).toContainText(`Légion ${suffixe}`);
   await expect(main(page).locator("#troupes")).toContainText("Démobilisée");
 });

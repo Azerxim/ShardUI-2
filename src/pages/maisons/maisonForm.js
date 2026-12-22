@@ -10,7 +10,7 @@ export const maisonChamps = ({ chefs, civilisations }) => [
     { name: "couleur", label: "Couleur du blason", type: "color" },
     { name: "civilisation_id", label: "Civilisation", type: "select", placeholder: "Aucune", options: civilisations },
     { name: "date_fondation", label: "Fondée le (date RP)", type: "date", help: "Avec une date, la fondation entre dans les chroniques." },
-    { name: "description", label: "Histoire", type: "textarea", placeholder: "Origines, terres, faits d'armes…" },
+    { name: "description", label: "Introduction", type: "textarea", placeholder: "La maison en quelques lignes", help: "La description complète s'écrit ensuite sur la fiche de la maison." },
 ];
 
 export const maisonValeurs = (maison = null) => ({

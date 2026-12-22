@@ -8,6 +8,7 @@ import Navbar from "@/components/layout/Navbar";
 import Skeleton from "@/components/ui/Skeleton";
 import TitleH1 from "@/components/ui/TitleH1";
 import EnTeteFiche from "@/components/ui/EnTeteFiche";
+import { useSuivi } from "@/utils/useSuivi";
 import Blason from "@/components/ui/Blason";
 import Onglets, { PanneauOnglet } from "@/components/ui/Onglets";
 import { useOngletsFiche } from "@/utils/useOngletsFiche";
@@ -29,7 +30,8 @@ import LivresLiesSection from "@/components/bibliotheque/LivresLiesSection";
 import HistoriqueSection from "@/components/ui/HistoriqueSection";
 import ScoreCivilisationSection from "@/components/scoreRp/ScoreCivilisationSection";
 import CommerceSection from "@/components/scoreRp/CommerceSection";
-import MonumentsSection from "@/components/scoreRp/MonumentsSection";
+import EchangesSection from "@/components/civilisations/EchangesSection";
+import EvolutionSection from "@/components/civilisations/EvolutionSection";
 import MarkdownTextEditor from "@/components/ui/MarkdownTextEditor";
 import DescriptionLongue from "@/components/ui/DescriptionLongue";
 import Ville from "@/components/civilisations/Ville";
@@ -112,6 +114,7 @@ export default function CivilisationPage() {
     const [score, setScore] = useState(null);
     // Couleur de la civilisation (sinon de ses frontières sur la carte) : celle de l'en-tête de la fiche
     const couleur = useCouleurCivilisation(id, civilisation ? civilisation.color ?? null : undefined);
+    const suivre = useSuivi("civilisation", id);
     const [onglet, ouvrirOnglet] = useOngletsFiche(ONGLETS, PREFIXE_ONGLETS, id);
 
     usePageTitle(civilisation?.title);
@@ -328,7 +331,7 @@ export default function CivilisationPage() {
                         ) : null}
                     </>
                 }
-                fonctions={FctModify}
+                fonctions={[...FctModify, ...suivre]}
                 ariane={[{ label: "Civilisations", href: "/civilisations" }, { label: civilisation.title }]}
             />
             {civilisation.is_inactive ? (
@@ -394,8 +397,9 @@ export default function CivilisationPage() {
 
                 <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="economie" actif={onglet} className="flex flex-col gap-2">
                     <ScoreCivilisationSection civilisationId={civilisation.id} />
+                    <EchangesSection civilisation={civilisation} villes={villes} auth={auth} />
+                    <EvolutionSection civilisationId={civilisation.id} />
                     <CommerceSection civilisationId={civilisation.id} />
-                    <MonumentsSection civilisationId={civilisation.id} />
                 </PanneauOnglet>
 
                 <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="politique" actif={onglet} className="flex flex-col gap-2">
@@ -466,7 +470,7 @@ export default function CivilisationPage() {
                 </PanneauOnglet>
 
                 <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="historique" actif={onglet} className="flex flex-col gap-2">
-                    <HistoriqueSection type="civilisation" id={civilisation.id} cle={civilisation} />
+                    <HistoriqueSection type="civilisation" id={civilisation.id} cle={civilisation} deplie />
                 </PanneauOnglet>
                 </div>
 

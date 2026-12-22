@@ -1,3 +1,4 @@
+import { oublierAppareil } from '@/services/push';
 import React from 'react'
 import { Fragment, useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -172,7 +173,9 @@ function ContenuCompte({ active, User }) {
         );
     }
 
-    const deconnecter = () => {
+    const deconnecter = async () => {
+        // Avant d'effacer la session : cet appareil ne reçoit plus les notifications du joueur
+        await oublierAppareil();
         clearSession();
         window.location.reload();
     };
