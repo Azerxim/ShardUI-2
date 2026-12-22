@@ -63,6 +63,20 @@ test.describe("Feuille de route", () => {
     await expect(page.locator('main.container a[href="#version-2-1"]')).toHaveCount(1);
   });
 
+  test("les Ouvrages Tempérance sont présentés en plusieurs cartes, par catégorie", async ({ page }) => {
+    await page.goto("/roadmap");
+    const nouveau = page.locator("section#nouveau");
+    const cartes = {
+      "Civilisations & politique": ["Les Ouvrages Tempérance", "Habitants et logements", "Religions et lieux de culte", "Capitale et bâtiments spéciaux", "Routes et liaisons maritimes", "Monuments proposés par les joueurs"],
+      "Guerres & intrigues": ["Armée des villes", "Occupations pendant les guerres"],
+      "Économie": ["Sources et ateliers", "Items finis et complexes", "Inventaire des villes", "Commerce entre civilisations"],
+    };
+    for (const [categorie, titres] of Object.entries(cartes)) {
+      const groupe = nouveau.getByRole("group", { name: categorie });
+      for (const name of titres) await expect(groupe.getByRole("heading", { name, exact: true })).toBeVisible();
+    }
+  });
+
   test("les ancres du bandeau mènent aux sections", async ({ page }) => {
     await page.goto("/roadmap");
     for (const etat of ["disponible"]) {

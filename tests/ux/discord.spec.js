@@ -67,9 +67,8 @@ test("se connecter avec Discord une fois le compte lié", async ({ browser }) =>
   const { context, page } = await openAs(browser, null);
   await page.goto("/login");
   await page.getByRole("button", { name: "Se connecter avec Discord" }).click();
-  await page.waitForURL("**/profil");
+  await page.waitForURL((url) => url.pathname === "/");
 
-  await expect(main(page).locator("h1")).toContainText(proprietaire.account.full_name);
   const session = await page.evaluate(() => ({ token: localStorage.getItem("token"), user: JSON.parse(localStorage.getItem("user")) }));
   expect(session.token).toBeTruthy();
   expect(session.user.username).toBe(proprietaire.account.username);

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
+import { pageApresConnexion } from "@/services/connexion"
 import { alerte } from "@/utils/alerte"
 import { getApiURL } from "@/services/api"
 import { getUserToken } from "@/utils/getAuthToken"
@@ -73,7 +74,7 @@ export default function Register() {
             }
             localStorage.setItem("user", JSON.stringify(data))
             localStorage.setItem("token", token)
-            navigate("/profil")
+            navigate(pageApresConnexion())
         } catch (error) {
             fail(error.message || "Erreur lors de l'inscription.")
         } finally {

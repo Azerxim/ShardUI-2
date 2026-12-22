@@ -12,6 +12,7 @@ import { useVersionRoles } from '@/services/syncRoles';
 
 // Une page = un fichier du build, téléchargé à la première visite seulement
 const HomePage = lazy(() => import('@/pages/home/HomePage'));
+const MonRoyaumePage = lazy(() => import('@/pages/royaume/MonRoyaumePage'));
 const LoginPage = lazy(() => import('@/pages/users/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/users/RegisterPage'));
 const ProfilPage = lazy(() => import('@/pages/users/ProfilPage'));
@@ -84,6 +85,8 @@ export default function App() {
           <Suspense fallback={<Attente />}>
             <Routes key={versionRoles}>
               <Route path="/" element={<HomePage />} />
+              <Route path="/accueil" element={<HomePage site />} />
+              <Route path="/mon-royaume" element={<MonRoyaumePage />} />
 
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />

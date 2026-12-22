@@ -9,19 +9,20 @@ import Choix from "@/components/ui/Choix";
 import Modale from "@/components/scoreRp/Modale";
 import { getSessionUser } from "@/services/session";
 import {
-    creerItemComplexe, creerTypeBatiment, getScoreCatalogueAdmin, modifierItemComplexe, modifierReglagesScoreRp, modifierTypeBatiment,
-    retablirTypeBatiment, supprimerItemComplexe, supprimerTypeBatiment,
+    creerItemScore, creerTypeBatiment, getScoreCatalogueAdmin, modifierItemScore, modifierReglagesScoreRp, modifierTypeBatiment,
+    retablirItemScore, retablirTypeBatiment, supprimerItemScore, supprimerTypeBatiment,
 } from "@/services/api";
-import { CATEGORIE_ICONES, ORDRE_CATEGORIES, iconeBatiment, pointsTexte } from "@/config/scoreRp";
+import { CATEGORIE_ICONES, ORDRE_CATEGORIES, iconeBatiment, labelItem, pointsTexte } from "@/config/scoreRp";
 import { confirmer, toast } from "@/utils/fenetres";
 import { alerteErreur, messageErreur } from "@/utils/alerteErreur";
 
 // ===== Bâtiments du score RP (administrateurs) =====
 // Le catalogue du code (Shard-API score_rp/catalogue.py) ajusté depuis le site : taux généraux (items d'une source,
 // production d'un atelier, emplacements, habitants employés, points des items, délais d'alerte), bâtiments modifiés,
-// ajoutés, retirés ou rétablis (un atelier avec ses recettes), et items complexes (score_rp/admin.py). Les règles côté API : la catégorie d'un bâtiment
-// ne change pas ; un bâtiment déclaré dans une ville, ou nécessaire aux règles, ne se supprime pas ; un item complexe
-// produit ou reçu non plus ; baisser un taux ne supprime rien (ce qui ne peut plus être produit passe en manque).
+// ajoutés, retirés ou rétablis, productions (sources, espèces du pâturage, recettes des ateliers, spéciaux sans source)
+// et items bruts, finis et complexes (score_rp/admin.py). Les règles côté API : la catégorie d'un bâtiment et le genre
+// d'un item ne changent pas ; un bâtiment déclaré dans une ville, ou nécessaire aux règles, ne se supprime pas ; un item
+// d'origine, produit, pris par une recette ou déclaré dans une ville non plus ; baisser un taux ne supprime rien (ce qui ne peut plus être produit passe en manque).
 
 const LIMITES = [
     { value: "", label: "Aucune" },
@@ -29,6 +30,24 @@ const LIMITES = [
     { value: "civilisation", label: "Une par civilisation" },
     { value: "port", label: "Une par port" },
 ];
+
+// Items, du plus simple au plus travaillé : clé de la liste renvoyée par l'API, et textes de la section
+const GENRES = [
+    {
+        genre: "brut", liste: "items_bruts", titre: "Items bruts", ajout: "Ajouter un item brut", icone: "fa-solid fa-wheat-awn", exemple: "Ex. Olive",
+        aide: "Produits par les sources, et pris par les recettes des ateliers. Un item brut ne se donne pas à un bâtiment : il ne rapporte rien seul.",
+    },
+    {
+        genre: "fini", liste: "items_finis", titre: "Items finis", ajout: "Ajouter un item fini", icone: "fa-solid fa-box", exemple: "Ex. Huile",
+        aide: "Produits par un atelier avec des items bruts, ou sans source par un bâtiment spécial. Ils renforcent les bâtiments qui les reçoivent.",
+    },
+    {
+        genre: "complexe", liste: "items_complexes", titre: "Items complexes", ajout: "Ajouter un item complexe", icone: "fa-solid fa-gem", exemple: "Ex. Festin",
+        aide: "Produits par un atelier, avec un ingrédient de plus qu'un item fini. Ils rapportent davantage au bâtiment qui les reçoit.",
+    },
+];
+// Catégories de bâtiments qui mettent des items dans l'inventaire
+const PRODUCTRICES = ["source", "bonus", "special"];
 
 const normaliser = (texte) => (texte || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const identifiant = (label) => normaliser(label).replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").replace(/^[0-9_]+/, "").slice(0, 40);
@@ -165,8 +184,10 @@ function Recettes({ recettes, onChange, donnees }) {
     );
 }
 
-function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
+// production : la fenêtre ouverte depuis « Productions » ne montre que ce que le bâtiment produit
+function TypeModal({ ouverte, type, production = false, donnees, onFermer, onEnregistre }) {
     const creation = !type;
+    const reduite = production && !creation;
     const reglage = (cle) => donnees.reglages.find((r) => r.cle === cle)?.valeur;
     const [valeurs, setValeurs] = useState(() => ({
         type: type?.type ?? "",
@@ -175,6 +196,7 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
         points: { UC: type?.points?.UC ?? "", UM: type?.points?.UM ?? "", UR: type?.points?.UR ?? "" },
         limite: type?.limite ?? "",
         produit: type?.produit ?? [],
+        especes: type?.especes ?? null,
         places: type?.places ?? "",
         recettes: versRecettes(type?.recettes),
         production_max: type?.production_max ?? "",
@@ -203,7 +225,7 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
             limite: valeurs.limite || null,
             effet: valeurs.effet,
         };
-        if (categorie === "source") Object.assign(corps, { produit: valeurs.produit, places: entier(valeurs.places) });
+        if (categorie === "source") Object.assign(corps, { produit: valeurs.produit, places: entier(valeurs.places), especes: valeurs.especes });
         if (categorie === "bonus") Object.assign(corps, { recettes: depuisRecettes(valeurs.recettes), production_max: entier(valeurs.production_max) });
         if (receveur) corps.emplacements = entier(valeurs.emplacements);
         if (categorie === "special") corps.item = valeurs.item || null;
@@ -212,7 +234,7 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
         try {
             onEnregistre(creation
                 ? await creerTypeBatiment({ ...corps, type: valeurs.type, categorie })
-                : await modifierTypeBatiment(type.type, corps), creation ? "Bâtiment ajouté" : "Bâtiment modifié");
+                : await modifierTypeBatiment(type.type, corps), creation ? "Bâtiment ajouté" : reduite ? "Production modifiée" : "Bâtiment modifié");
         } catch (error) {
             setErreur(`${creation ? "Ajout impossible" : "Modification impossible"} : ${messageErreur(error)}`);
         } finally {
@@ -222,13 +244,14 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
 
     const incomplet = !valeurs.label.trim() || (creation && (!valeurs.type || !categorie))
         || (categorie === "source" && !paturage && !valeurs.produit.length)
+        || (paturage && Object.values(valeurs.especes ?? {}).some((items) => !items.length))
         || (categorie === "bonus" && (!valeurs.recettes.length || valeurs.recettes.some((r) => !r.item || !r.ingredients.length
             || r.ingredients.some((i) => !i.items.length || !(entier(i.nombre) >= 1)))));
 
     return (
-        <Modale ouverte={ouverte} titre={creation ? "Ajouter un bâtiment" : `Modifier « ${type.label} »`} valider={creation ? "Ajouter" : "Enregistrer"}
+        <Modale ouverte={ouverte} titre={creation ? (production ? "Ajouter un bâtiment producteur" : "Ajouter un bâtiment") : reduite ? `Production de « ${type.label} »` : `Modifier « ${type.label} »`} valider={creation ? "Ajouter" : "Enregistrer"}
             onFermer={onFermer} onValider={enregistrer} occupe={occupe} desactive={incomplet} large erreur={erreur}>
-            <fieldset className="fieldset">
+            {reduite ? null : <fieldset className="fieldset">
                 <legend className="fieldset-legend">Nom</legend>
                 <input type="text" className="input input-ghost bg-base-100 brightness-98 w-full" value={valeurs.label} maxLength={80}
                     onChange={(e) => changerLabel(e.target.value)} aria-label="Nom du type de bâtiment" placeholder="Ex. Moulin à eau" />
@@ -240,20 +263,20 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
                         <span className="text-xs opacity-60">Lettres minuscules sans accent, chiffres et _ ; ne change plus ensuite.</span>
                     </label>
                 ) : <p className="label text-xs font-mono">{type.type}</p>}
-            </fieldset>
+            </fieldset>}
 
             {creation ? (
                 <fieldset className="fieldset">
                     <legend className="fieldset-legend">Catégorie</legend>
                     <Choix label="Catégorie" name="categorie-type" required value={categorie} onChange={(v) => changer("categorie", v)}
-                        options={donnees.categories_creables.map((c) => ({ value: c, label: donnees.categories[c], icone: CATEGORIE_ICONES[c] }))} />
+                        options={donnees.categories_creables.filter((c) => !production || PRODUCTRICES.includes(c)).map((c) => ({ value: c, label: donnees.categories[c], icone: CATEGORIE_ICONES[c] }))} />
                     <p className="label text-xs">Ne change plus ensuite.</p>
                 </fieldset>
             ) : null}
 
             {categorie ? (
                 <>
-                    <fieldset className="fieldset">
+                    {reduite ? null : <fieldset className="fieldset">
                         <legend className="fieldset-legend">Points</legend>
                         <div className="grid grid-cols-3 gap-2">
                             {donnees.unites.map((u) => (
@@ -261,13 +284,19 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
                                     onChange={(v) => setValeurs((prev) => ({ ...prev, points: { ...prev.points, [u]: v } }))} />
                             ))}
                         </div>
-                    </fieldset>
+                    </fieldset>}
 
                     {categorie === "source" ? (
                         <fieldset className="fieldset">
                             <legend className="fieldset-legend">Production</legend>
                             {paturage
-                                ? <p className="text-sm opacity-70">Le pâturage produit selon ses animaux.</p>
+                                ? donnees.especes.map((e) => (
+                                    <div key={e.espece} className="flex flex-col gap-1 mb-1">
+                                        <span className="text-sm">{e.label}</span>
+                                        <Pastilles label={`Items bruts, ${e.label}`} options={bruts} valeurs={valeurs.especes?.[e.espece] ?? []}
+                                            onChange={(v) => changer("especes", { ...valeurs.especes, [e.espece]: v })} />
+                                    </div>
+                                ))
                                 : <Pastilles label="Items bruts produits" options={bruts} valeurs={valeurs.produit} onChange={(v) => changer("produit", v)} />}
                             <Nombre label="Items produits" value={valeurs.places} min={1} max={donnees.taux_max} onChange={(v) => changer("places", v)}
                                 placeholder={`Taux général : ${reglage("places_par_source")}`} aide="Vide : le taux général. Items bruts, du type choisi par le joueur, que la source met dans l'inventaire." />
@@ -298,18 +327,18 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
                         </fieldset>
                     ) : null}
 
-                    {categorie !== "monument" ? (
+                    {reduite ? null : categorie !== "monument" ? (
                         <fieldset className="fieldset">
                             <legend className="fieldset-legend">Limite</legend>
                             <Choix label="Limite" name="limite-type" required value={valeurs.limite} onChange={(v) => changer("limite", v)} options={LIMITES} />
                         </fieldset>
                     ) : <p className="text-sm opacity-70">Un monument se construit une fois par civilisation.</p>}
 
-                    <fieldset className="fieldset">
+                    {reduite ? null : <fieldset className="fieldset">
                         <legend className="fieldset-legend">Effet <span className="font-normal opacity-60">(facultatif)</span></legend>
                         <textarea className="textarea textarea-ghost bg-base-100 brightness-98 w-full" rows={2} maxLength={500} value={valeurs.effet}
                             onChange={(e) => changer("effet", e.target.value)} aria-label="Effet" placeholder="Ce qu'il fait en RP, affiché aux joueurs" />
-                    </fieldset>
+                    </fieldset>}
                 </>
             ) : null}
         </Modale>
@@ -359,20 +388,51 @@ function Taux({ donnees, onEnregistre }) {
     );
 }
 
+// « Pain ← 2 Blé », une ligne par recette
+const recettesTexte = (donnees, type) => Object.entries(type.recettes ?? {})
+    .map(([item, besoins]) => `${labelItem(donnees, item)} ← ${Object.entries(besoins).map(([c, n]) => `${n} ${labelItem(donnees, c)}`).join(" + ")}`);
+
+// Ce qu'un bâtiment met dans l'inventaire : { lignes, quantite }
+function productionDe(donnees, type) {
+    const taux = (propre, cle) => (propre ? `${propre}` : `${donnees.reglages.find((r) => r.cle === cle)?.valeur} (taux général)`);
+    const noms = (items) => items.map((i) => labelItem(donnees, i)).join(" ou ");
+    if (type.categorie === "source") {
+        return {
+            lignes: type.especes ? donnees.especes.map((e) => `${e.label} : ${noms(e.items)}`) : [noms(type.produit)],
+            quantite: `Items produits : ${taux(type.places, "places_par_source")}`,
+        };
+    }
+    if (type.categorie === "bonus") return { lignes: recettesTexte(donnees, type), quantite: `Production au plus : ${taux(type.production_max, "production_max")}` };
+    return { lignes: [labelItem(donnees, type.item)], quantite: "1 item, sans source" };
+}
+
+function LigneProduction({ type, donnees, onModifier }) {
+    const { lignes, quantite } = productionDe(donnees, type);
+    return (
+        <li className="flex items-center gap-3 bg-base-200 rounded-2xl p-3" data-production={type.type}>
+            <FontAwesomeIcon icon={iconeBatiment(type.type, type.categorie)} className="opacity-70 w-5" />
+            <span className="flex flex-col flex-1 min-w-0">
+                <span className="font-semibold break-words">{type.label}</span>
+                {lignes.map((ligne) => <span key={ligne} className="text-sm break-words">{ligne}</span>)}
+                <span className="text-xs opacity-70">{quantite}</span>
+            </span>
+            <button type="button" className="btn btn-sm btn-ghost btn-circle" aria-label={`Modifier la production : ${type.label}`} onClick={() => onModifier(type)}>
+                <FontAwesomeIcon icon="fa-solid fa-pen" />
+            </button>
+        </li>
+    );
+}
+
 function LigneType({ type, donnees, onModifier, onRetablir, onSupprimer }) {
     const reglage = (cle) => donnees.reglages.find((r) => r.cle === cle)?.valeur;
-    const fini = (cle) => [...donnees.items_finis, ...(donnees.items_complexes ?? [])].find((i) => i.item === cle)?.label ?? cle;
-    const brut = (cle) => donnees.items_bruts.find((i) => i.item === cle)?.label ?? cle;
-    const nomItem = (cle) => cle.split(SEPARATEUR).map((c) => (donnees.items_bruts.some((i) => i.item === c) ? brut(c) : fini(c))).join(" ou ");
-    const recettes = Object.entries(type.recettes ?? {})
-        .map(([item, besoins]) => `${fini(item)} ← ${Object.entries(besoins).map(([c, n]) => `${n} ${nomItem(c)}`).join(" + ")}`);
+    const recettes = recettesTexte(donnees, type);
     const details = [
         pointsTexte(type.points) === "aucun point" ? null : pointsTexte(type.points),
-        type.categorie === "source" ? `${type.produit.length ? type.produit.map(brut).join(", ") : "selon ses animaux"} · ${type.places ?? reglage("places_par_source")} items${type.places ? "" : " (taux général)"}` : null,
+        type.categorie === "source" ? `${type.produit.length ? type.produit.map((i) => labelItem(donnees, i)).join(", ") : "selon ses animaux"} · ${type.places ?? reglage("places_par_source")} items${type.places ? "" : " (taux général)"}` : null,
         type.categorie === "bonus" ? `${recettes.join(" ; ") || "aucune recette"} · ${type.production_max ?? reglage("production_max")} au plus${type.production_max ? "" : " (taux général)"}` : null,
         ["civil", "militaire", "religieux"].includes(type.categorie)
             ? `${type.emplacements ?? reglage("emplacements_par_batiment")} emplacement${(type.emplacements ?? reglage("emplacements_par_batiment")) > 1 ? "s" : ""}${type.emplacements ? "" : " (taux général)"}` : null,
-        type.categorie === "special" && type.item ? `${fini(type.item)} sans source` : null,
+        type.categorie === "special" && type.item ? `${labelItem(donnees, type.item)} sans source` : null,
         type.limite ? LIMITES.find((l) => l.value === type.limite)?.label.toLowerCase() : null,
     ].filter(Boolean);
     const blocage = type.requis ? "Nécessaire aux règles (connexions, capitale, items…)" : type.declares ? `Déclaré ${type.declares} fois dans les villes` : null;
@@ -406,14 +466,17 @@ function LigneType({ type, donnees, onModifier, onRetablir, onSupprimer }) {
     );
 }
 
-function ItemModal({ ouverte, item, donnees, onFermer, onEnregistre }) {
+function ItemModal({ ouverte, item, genre, donnees, onFermer, onEnregistre }) {
     const creation = !item;
     const [valeurs, setValeurs] = useState(() => ({
         item: item?.item ?? "",
         label: item?.label ?? "",
         donne_a: item?.donne_a ?? [],
         unite: item?.unite ?? "UC",
+        sans_source: item?.sans_source ?? false,
     }));
+    const infos = GENRES.find((g) => g.genre === genre);
+    const recevable = genre !== "brut";
     const [identifiantLibre, setIdentifiantLibre] = useState(false);
     const [occupe, setOccupe] = useState(false);
     const [erreur, setErreur] = useState(null);
@@ -423,8 +486,9 @@ function ItemModal({ ouverte, item, donnees, onFermer, onEnregistre }) {
         setOccupe(true);
         setErreur(null);
         try {
-            const corps = { ...valeurs };
-            onEnregistre(creation ? await creerItemComplexe(corps) : await modifierItemComplexe(item.item, corps), creation ? "Item ajouté" : "Item modifié");
+            const corps = { genre, item: valeurs.item, label: valeurs.label };
+            if (recevable) Object.assign(corps, { donne_a: valeurs.donne_a, unite: valeurs.unite, sans_source: valeurs.sans_source });
+            onEnregistre(creation ? await creerItemScore(corps) : await modifierItemScore(item.item, corps), creation ? "Item ajouté" : "Item modifié");
         } catch (error) {
             setErreur(`${creation ? "Ajout impossible" : "Modification impossible"} : ${messageErreur(error)}`);
         } finally {
@@ -432,15 +496,15 @@ function ItemModal({ ouverte, item, donnees, onFermer, onEnregistre }) {
         }
     };
 
-    const incomplet = !valeurs.label.trim() || !valeurs.item || !valeurs.donne_a.length;
+    const incomplet = !valeurs.label.trim() || !valeurs.item || (recevable && !valeurs.donne_a.length);
 
     return (
-        <Modale ouverte={ouverte} titre={creation ? "Ajouter un item complexe" : `Modifier « ${item.label} »`} valider={creation ? "Ajouter" : "Enregistrer"}
+        <Modale ouverte={ouverte} titre={creation ? infos.ajout : `Modifier « ${item.label} »`} valider={creation ? "Ajouter" : "Enregistrer"}
             onFermer={onFermer} onValider={enregistrer} occupe={occupe} desactive={incomplet} large erreur={erreur}>
             <fieldset className="fieldset">
                 <legend className="fieldset-legend">Nom</legend>
                 <input type="text" className="input input-ghost bg-base-100 brightness-98 w-full" value={valeurs.label} maxLength={80} aria-label="Nom de l'item"
-                    placeholder="Ex. Festin"
+                    placeholder={infos.exemple}
                     onChange={(e) => { const label = e.target.value; setValeurs((prev) => ({ ...prev, label, item: creation && !identifiantLibre ? identifiant(label) : prev.item })); }} />
                 {creation ? (
                     <label className="flex flex-col gap-1 mt-2">
@@ -450,8 +514,18 @@ function ItemModal({ ouverte, item, donnees, onFermer, onEnregistre }) {
                     </label>
                 ) : <p className="label text-xs font-mono">{item.item}</p>}
             </fieldset>
-            <p className="text-sm opacity-70">Sa recette se donne dans l'atelier qui le produit (un bâtiment à bonus).</p>
-            <fieldset className="fieldset">
+            {genre === "fini" && creation ? (
+                <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" className="checkbox checkbox-sm" checked={valeurs.sans_source} onChange={(e) => changer("sans_source", e.target.checked)} />
+                    <span className="text-sm">Sans source : produit par un bâtiment spécial, sans recette. Ne change plus ensuite.</span>
+                </label>
+            ) : null}
+            <p className="text-sm opacity-70">
+                {genre === "brut" ? "Choisissez ensuite, dans « Productions », les sources qui le produisent et les recettes qui le prennent."
+                    : valeurs.sans_source ? "Choisissez ensuite, dans « Productions », le bâtiment spécial qui le produit."
+                        : "Sa recette se donne dans l'atelier qui le produit, dans « Productions »."}
+            </p>
+            {recevable ? <><fieldset className="fieldset">
                 <legend className="fieldset-legend">Reçu par</legend>
                 <Pastilles label="Bâtiments qui le reçoivent" options={(donnees.receveurs_possibles ?? []).map((b) => ({ value: b.type, label: b.label }))}
                     valeurs={valeurs.donne_a} onChange={(v) => changer("donne_a", v)} />
@@ -460,28 +534,40 @@ function ItemModal({ ouverte, item, donnees, onFermer, onEnregistre }) {
                 <legend className="fieldset-legend">Unité</legend>
                 <Choix label="Unité" name="unite-item" required value={valeurs.unite} onChange={(v) => changer("unite", v)}
                     options={donnees.unites.map((u) => ({ value: u, label: u }))} />
-            </fieldset>
+            </fieldset></> : null}
         </Modale>
     );
 }
 
-function LigneItem({ item, donnees, onModifier, onSupprimer }) {
+function LigneItem({ item, icone, donnees, onModifier, onRetablir, onSupprimer }) {
     const batiment = (cle) => donnees.batiments.find((b) => b.type === cle)?.label ?? cle;
+    const noms = (types) => types.map(batiment).join(", ");
+    const details = [
+        item.donne_a ? `+${item.points} ${item.unite} pour ${noms(item.donne_a)}` : null,
+        item.produit_par.length ? `produit par ${noms(item.produit_par)}` : "aucun bâtiment ne le produit",
+        item.ingredient_de.length ? `pris par ${noms(item.ingredient_de)}` : item.donne_a ? null : "aucune recette ne le prend",
+        item.sans_source ? "sans source" : null,
+    ].filter(Boolean);
     const blocage = item.origine === "code" ? "Item d'origine (catalogue du code)"
-        : item.produit_par.length ? `Produit par ${item.produit_par.map(batiment).join(", ")}` : item.utilise ? `Reçu ${item.utilise} fois dans les villes` : null;
+        : item.produit_par.length ? `Produit par ${noms(item.produit_par)}` : item.ingredient_de.length ? `Pris par ${noms(item.ingredient_de)}`
+            : item.utilise ? `Déclaré ${item.utilise} fois dans les villes` : null;
     return (
         <li className="flex items-center gap-3 bg-base-200 rounded-2xl p-3" data-item={item.item}>
-            <FontAwesomeIcon icon="fa-solid fa-gem" className="opacity-70 w-5" />
+            <FontAwesomeIcon icon={icone} className="opacity-70 w-5" />
             <span className="flex flex-col flex-1 min-w-0">
                 <span className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold break-words">{item.label}</span>
                     <span className="text-xs font-mono opacity-50">{item.item}</span>
+                    {item.origine === "ajoute" ? <span className="badge badge-sm badge-soft badge-success">ajouté</span> : null}
+                    {item.modifie ? <span className="badge badge-sm badge-soft badge-warning">modifié</span> : null}
                 </span>
-                <span className="text-sm opacity-70 break-words">
-                    +{donnees.reglages.find((r) => r.cle === "points_par_item_complexe")?.valeur} {item.unite} pour {item.donne_a.map(batiment).join(", ")}
-                    {item.produit_par.length ? ` · produit par ${item.produit_par.map(batiment).join(", ")}` : " · aucun bâtiment ne le produit"}
-                </span>
+                <span className="text-sm opacity-70 break-words">{details.join(" · ")}</span>
             </span>
+            {item.modifie ? (
+                <button type="button" className="btn btn-sm btn-ghost btn-circle" aria-label={`Rétablir ${item.label}`} title="Rendre la valeur d'origine" onClick={() => onRetablir(item)}>
+                    <FontAwesomeIcon icon="fa-solid fa-rotate-left" />
+                </button>
+            ) : null}
             <button type="button" className="btn btn-sm btn-ghost btn-circle" aria-label={`Modifier ${item.label}`} onClick={() => onModifier(item)}>
                 <FontAwesomeIcon icon="fa-solid fa-pen" />
             </button>
@@ -499,7 +585,7 @@ export default function AdminScoreRpPage() {
     const autorise = Boolean(user?.is_admin);
     const [donnees, setDonnees] = useState(null);
     const [erreur, setErreur] = useState(null);
-    const [modale, setModale] = useState(null);   // { type } ou { item } : null pour un ajout
+    const [modale, setModale] = useState(null);   // { type, production? } ou { item, genre } : null pour un ajout
     const [filtre, setFiltre] = useState("");
     const [version, setVersion] = useState(0);    // remonte le formulaire des taux après un enregistrement
 
@@ -516,6 +602,12 @@ export default function AdminScoreRpPage() {
             .map((categorie) => ({ categorie, types: visibles.filter((t) => t.categorie === categorie) }))
             .filter(({ types }) => types.length);
     }, [donnees, filtre]);
+
+    const productions = useMemo(() => (donnees ? [
+        { categorie: "source", titre: "Sources", types: donnees.batiments.filter((t) => t.categorie === "source") },
+        { categorie: "bonus", titre: "Ateliers", types: donnees.batiments.filter((t) => t.categorie === "bonus") },
+        { categorie: "special", titre: "Spéciaux sans source", types: donnees.batiments.filter((t) => t.categorie === "special" && t.item) },
+    ].filter(({ types }) => types.length) : []), [donnees]);
 
     if (!user) return <AccesRefuse texte="Vous devez être connecté pour accéder à cette page." lien="/login" label="Se connecter" />;
     if (!autorise) return <AccesRefuse texte="Seuls les administrateurs gèrent les bâtiments des Ouvrages Tempérance." lien="/" label="Retour à l'accueil" />;
@@ -549,7 +641,7 @@ export default function AdminScoreRpPage() {
 
     const supprimerItem = async (item) => {
         const ok = await confirmer({ titre: `Supprimer « ${item.label} » ?`, texte: "Il disparaît des recettes et de la liste des joueurs, définitivement.", valider: "Supprimer", danger: true });
-        if (ok) action(() => supprimerItemComplexe(item.item), "Item supprimé");
+        if (ok) action(() => supprimerItemScore(item.item), "Item supprimé");
     };
 
     return (
@@ -559,7 +651,7 @@ export default function AdminScoreRpPage() {
                 <div className="flex flex-col gap-6 w-full">
                     <TitleH1 text="Bâtiments des Ouvrages Tempérance" icon="fa-solid fa-building" />
                     <p className="text-sm opacity-70 px-1">
-                        Ce que les joueurs peuvent déclarer dans leurs villes, et ce que chaque bâtiment rapporte. Chaque changement s'applique
+                        Ce que les joueurs peuvent déclarer dans leurs villes, ce que chaque bâtiment rapporte et produit, et les items. Chaque changement s'applique
                         aussitôt à toutes les villes. Pensez à reporter les règles dans SCORE_RP.md.
                     </p>
 
@@ -600,22 +692,44 @@ export default function AdminScoreRpPage() {
 
                             <section className="flex flex-col gap-3">
                                 <TitleH2
-                                    text={`Items complexes (${(donnees.items_complexes ?? []).length})`}
-                                    icon="fa-solid fa-gem"
-                                    fonctions={[{ id: 1, title: "Ajouter", icon: "fas fa-plus", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: true, tooltip: { text: "Ajouter un item complexe", position: "bottom" }, function: () => setModale({ item: null }) }]}
+                                    text={`Productions (${productions.reduce((total, { types }) => total + types.length, 0)})`}
+                                    icon="fa-solid fa-boxes-stacked"
+                                    fonctions={[{ id: 1, title: "Ajouter", icon: "fas fa-plus", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: true, tooltip: { text: "Ajouter un bâtiment producteur", position: "bottom" }, function: () => setModale({ type: null, production: true }) }]}
                                 />
                                 <p className="text-sm opacity-70 px-1">
-                                    Un item complexe est produit par un atelier (sa recette prend un ingrédient de plus qu'un item fini), et rapporte
-                                    +{donnees.reglages.find((r) => r.cle === "points_par_item_complexe")?.valeur} au bâtiment qui le reçoit.
+                                    Ce que chaque bâtiment met dans l'inventaire : le type d'item au choix du joueur pour une source, les recettes d'un atelier.
                                 </p>
-                                {(donnees.items_complexes ?? []).length === 0 ? <p className="italic opacity-70 px-1">Aucun item complexe pour l'instant.</p> : (
+                                {productions.map(({ categorie, titre, types }) => (
+                                    <div key={categorie} className="flex flex-col gap-2">
+                                        <h3 className="font-semibold flex items-center gap-2 px-1">
+                                            <FontAwesomeIcon icon={CATEGORIE_ICONES[categorie]} className="opacity-70" />
+                                            {titre} <span className="opacity-50 font-normal">({types.length})</span>
+                                        </h3>
+                                        <ul className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                                            {types.map((type) => (
+                                                <LigneProduction key={type.type} type={type} donnees={donnees} onModifier={(t) => setModale({ type: t, production: true })} />
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </section>
+
+                            {GENRES.map(({ genre, liste, titre, ajout, icone, aide }) => (
+                                <section key={genre} className="flex flex-col gap-3">
+                                    <TitleH2
+                                        text={`${titre} (${donnees[liste].length})`}
+                                        icon={icone}
+                                        fonctions={[{ id: 1, title: "Ajouter", icon: "fas fa-plus", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: true, tooltip: { text: ajout, position: "bottom" }, function: () => setModale({ item: null, genre }) }]}
+                                    />
+                                    <p className="text-sm opacity-70 px-1">{aide}</p>
                                     <ul className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                                        {donnees.items_complexes.map((item) => (
-                                            <LigneItem key={item.item} item={item} donnees={donnees} onModifier={(i) => setModale({ item: i })} onSupprimer={supprimerItem} />
+                                        {donnees[liste].map((item) => (
+                                            <LigneItem key={item.item} item={item} icone={icone} donnees={donnees} onModifier={(i) => setModale({ item: i, genre })}
+                                                onRetablir={(i) => action(() => retablirItemScore(i.item), "Valeur d'origine rétablie")} onSupprimer={supprimerItem} />
                                         ))}
                                     </ul>
-                                )}
-                            </section>
+                                </section>
+                            ))}
 
                             {donnees.retires.length ? (
                                 <section className="flex flex-col gap-2">
@@ -638,11 +752,11 @@ export default function AdminScoreRpPage() {
                 </div>
 
                 {modale && "type" in modale ? (
-                    <TypeModal key={modale.type?.type ?? "nouveau"} ouverte type={modale.type} donnees={donnees}
+                    <TypeModal key={modale.type?.type ?? "nouveau"} ouverte type={modale.type} production={modale.production} donnees={donnees}
                         onFermer={() => setModale(null)} onEnregistre={recu} />
                 ) : null}
                 {modale && "item" in modale ? (
-                    <ItemModal key={modale.item?.item ?? "nouvel-item"} ouverte item={modale.item} donnees={donnees}
+                    <ItemModal key={modale.item?.item ?? "nouvel-item"} ouverte item={modale.item} genre={modale.genre} donnees={donnees}
                         onFermer={() => setModale(null)} onEnregistre={recu} />
                 ) : null}
             </main>

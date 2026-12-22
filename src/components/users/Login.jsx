@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { alerte } from "@/utils/alerte"
 import ExternalLoginButtons from "@/components/users/ExternalLoginButtons"
 import { alerteErreur } from "@/utils/alerteErreur";
-import { seConnecter, ErreurConnexion, DUREES_SESSION } from "@/services/connexion";
+import { pageApresConnexion, seConnecter, ErreurConnexion, DUREES_SESSION } from "@/services/connexion";
 
 export default function Login() {
     const navigate = useNavigate()
@@ -16,7 +16,7 @@ export default function Login() {
         e.preventDefault()
         try {
             await seConnecter(email, password, expiryHours)
-            navigate("/profil")
+            navigate(pageApresConnexion())
         } catch (error) {
             if (error instanceof ErreurConnexion) alerte({ icon: "error", title: error.titre, text: error.message })
             else alerteErreur("Connexion impossible", error)

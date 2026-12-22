@@ -807,10 +807,11 @@ export const creerTypeBatiment = (corps) => avecCatalogueNeuf(apiRequest("POST",
 export const modifierTypeBatiment = (type, corps) => avecCatalogueNeuf(apiRequest("PUT", `/score-rp/admin/batiments/${type}`, corps));
 export const supprimerTypeBatiment = (type) => avecCatalogueNeuf(apiRequest("DELETE", `/score-rp/admin/batiments/${type}`));
 export const retablirTypeBatiment = (type) => avecCatalogueNeuf(apiRequest("POST", `/score-rp/admin/batiments/${type}/retablir`));
-// Items complexes : { item, label, recette: { item fini: nombre }, donne_a: [type…], unite }
-export const creerItemComplexe = (corps) => avecCatalogueNeuf(apiRequest("POST", "/score-rp/admin/items", corps));
-export const modifierItemComplexe = (item, corps) => avecCatalogueNeuf(apiRequest("PUT", `/score-rp/admin/items/${item}`, corps));
-export const supprimerItemComplexe = (item) => avecCatalogueNeuf(apiRequest("DELETE", `/score-rp/admin/items/${item}`));
+// Items : { genre: brut | fini | complexe, item, label } et, sauf pour un brut, { donne_a: [type…], unite, sans_source }
+export const creerItemScore = (corps) => avecCatalogueNeuf(apiRequest("POST", "/score-rp/admin/items", corps));
+export const modifierItemScore = (item, corps) => avecCatalogueNeuf(apiRequest("PUT", `/score-rp/admin/items/${item}`, corps));
+export const supprimerItemScore = (item) => avecCatalogueNeuf(apiRequest("DELETE", `/score-rp/admin/items/${item}`));
+export const retablirItemScore = (item) => avecCatalogueNeuf(apiRequest("POST", `/score-rp/admin/items/${item}/retablir`));
 export const modifierReglagesScoreRp = (valeurs) => avecCatalogueNeuf(apiRequest("PUT", "/score-rp/admin/reglages", { valeurs }));
 
 // { ville, peut_modifier, details, score: { UC, UM, UM_retenues, UR, UR_total, religions }, groupe, batiments, connexions,

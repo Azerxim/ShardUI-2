@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import '@/components/layout/Navbar.css';
 import { syncSessionUser, clearSession } from '@/services/session';
-import { CARTE, DECOUVRIR, GROUPES } from '@/config/navbar';
+import { CARTE, DECOUVRIR, GROUPES, ROYAUME } from '@/config/navbar';
 import NavbarLaunch from '@/components/layout/NavbarLaunch';
 import RechercheGlobale from '@/components/layout/RechercheGlobale';
 import ExternalLoginButtons from '@/components/users/ExternalLoginButtons';
@@ -128,7 +128,9 @@ function ContenuMenu({ active, User, fermer, nonLues, ouvrirNotifications }) {
 
     return (
         <>
-            <MenuLien lien={{ id: 'home', href: '/', icon: 'fa-solid fa-house', text: 'Accueil' }} active={active} />
+            {/* Connecté, « / » est « Mon royaume » : l'accueil du site garde son adresse à lui */}
+            {User ? <MenuLien lien={ROYAUME} active={active} /> : null}
+            <MenuLien lien={{ id: 'home', href: User ? '/accueil' : '/', icon: 'fa-solid fa-house', text: 'Accueil' }} active={active} />
             {/* Sous 1024 px (lg), la loupe de la barre laisse sa place : la recherche s'ouvre d'ici */}
             <li className="lg:hidden">
                 <button type="button" onClick={rechercher} className={menuItemClass(false)}>
@@ -183,6 +185,7 @@ function ContenuCompte({ active, User }) {
                     <b className="text-primary">{User.full_name || User.username}</b>
                 </div>
             </li>
+            <MenuLien lien={ROYAUME} active={active} />
             <MenuLien lien={{ id: 'profil', href: '/profil', icon: 'fa-solid fa-user', text: 'Profil' }} active={active} />
             <li>
                 <button type="button" onClick={deconnecter} className={`${menuItemClass(false)} hover:bg-error hover:text-error-content`}>
@@ -456,6 +459,13 @@ function NavbarSaison({ active }) {
                     </a>
                     {/* Sections principales visibles sur grand écran ; le menu latéral les garde toutes */}
                     <nav aria-label="Sections" className="hidden xl:flex items-center gap-1">
+                        {/* La barre est pleine à 1280 px : l'icône seule à partir de 1366 px, le libellé à partir de 1700 px (sinon, menu latéral) */}
+                        {User ? (
+                            <a href={ROYAUME.href} aria-label={ROYAUME.text} aria-current={active === ROYAUME.id ? 'page' : undefined} className={`${barItemClass(active === ROYAUME.id)} max-[1365px]:hidden`}>
+                                <FontAwesomeIcon icon={ROYAUME.icon} />
+                                <span className="hidden min-[1700px]:inline">{ROYAUME.text}</span>
+                            </a>
+                        ) : null}
                         {DECOUVRIR.map((lien) => (
                             <a key={lien.id} href={lien.href} aria-current={active === lien.id ? 'page' : undefined} className={barItemClass(active === lien.id)}>
                                 <FontAwesomeIcon icon={lien.icon} />

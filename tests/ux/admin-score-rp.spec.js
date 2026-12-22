@@ -136,3 +136,85 @@ test("l'administrateur ajoute un item complexe, puis le supprime", async ({ page
   await expect(ligne).toHaveCount(0);
   expect((await apiGet("/score-rp/catalogue")).items_complexes.some((i) => i.item === item)).toBe(false);
 });
+
+test("l'administrateur ajoute un item brut et un item fini, règle leurs productions, puis remet tout en place", async ({ page, context }) => {
+  const suffixe = uniqueSuffix().toLowerCase().replace(/[^a-z0-9_]/g, "");
+  const [olive, huile] = [`olive_${suffixe}`, `huile_${suffixe}`];
+  await signIn(context, admin);
+  await page.goto("/admin/score-rp");
+  const section = (titre) => page.getByRole("heading", { name: titre }).locator("xpath=ancestor::section[1]");
+  const fenetre = page.locator("dialog[open]");
+
+  // Item brut : un nom, sans bâtiment ni unité
+  await section(/Items bruts \(\d+\)/).getByRole("button", { name: "Ajouter" }).click();
+  await fenetre.getByLabel("Nom de l'item").fill("Olive");
+  await fenetre.getByLabel("Identifiant de l'item").fill(olive);
+  await expect(fenetre.getByRole("group", { name: "Bâtiments qui le reçoivent" })).toHaveCount(0);
+  await fenetre.getByRole("button", { name: "Ajouter" }).click();
+  const ligneOlive = page.locator(`li[data-item="${olive}"]`);
+  await expect(ligneOlive).toContainText("aucun bâtiment ne le produit");
+
+  // Item fini
+  await section(/Items finis \(\d+\)/).getByRole("button", { name: "Ajouter" }).click();
+  await fenetre.getByLabel("Nom de l'item").fill("Huile");
+  await fenetre.getByLabel("Identifiant de l'item").fill(huile);
+  await fenetre.getByRole("group", { name: "Bâtiments qui le reçoivent" }).getByText("Maison", { exact: true }).click();
+  await fenetre.getByRole("button", { name: "Ajouter" }).click();
+  const ligneHuile = page.locator(`li[data-item="${huile}"]`);
+  await expect(ligneHuile).toContainText("+1 UC pour Maison");
+
+  // Le verger produit l'olive : la fenêtre ne montre que la production
+  await page.getByRole("button", { name: "Modifier la production : Verger" }).click();
+  await expect(fenetre.getByLabel("Nom du type de bâtiment")).toHaveCount(0);
+  await fenetre.getByRole("group", { name: "Items bruts produits" }).getByText("Olive", { exact: true }).click();
+  await fenetre.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.locator('li[data-production="verger"]')).toContainText("Pomme ou Cacao ou Olive");
+  await expect(ligneOlive).toContainText("produit par Verger");
+  await expect(ligneOlive.getByRole("button", { name: "Supprimer Olive" })).toBeDisabled();
+
+  // La taverne presse l'olive ; ses autres recettes restent
+  await page.getByRole("button", { name: "Modifier la production : Taverne" }).click();
+  await fenetre.getByRole("button", { name: "Ajouter une recette" }).click();
+  await choisir(fenetre.locator('[data-recette="2"]'), huile);
+  await fenetre.getByRole("group", { name: "Bruts, ingrédient 1 de la recette 3" }).getByText("Olive", { exact: true }).click();
+  await fenetre.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.locator('li[data-production="taverne"]')).toContainText("Huile ← 2 Olive");
+  await expect(page.locator('li[data-production="taverne"]')).toContainText("Bière ←");
+
+  // Espèces du pâturage
+  await page.getByRole("button", { name: "Modifier la production : Pâturage" }).click();
+  await fenetre.getByRole("group", { name: "Items bruts, Cochons" }).getByText("Cuir", { exact: true }).click();
+  await fenetre.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.locator('li[data-production="paturage"]')).toContainText("Cochons : Viande ou Cuir");
+  const catalogue = await apiGet("/score-rp/catalogue");
+  expect(catalogue.batiments.find((b) => b.type === "verger").produit).toEqual(["pomme", "cacao", olive]);
+  expect(catalogue.batiments.find((b) => b.type === "taverne").recettes).toHaveLength(3);
+  expect(catalogue.especes.find((e) => e.espece === "cochons").items).toEqual(["viande", "cuir"]);
+
+  // Tout rétablir, puis supprimer les deux items
+  for (const [type, label] of [["verger", "Verger"], ["taverne", "Taverne"], ["paturage", "Pâturage"]]) {
+    await page.locator(`li[data-type="${type}"]`).getByRole("button", { name: `Rétablir ${label}` }).click();
+    await expect(page.getByRole("button", { name: `Rétablir ${label}` })).toHaveCount(0);
+  }
+  for (const [ligne, label] of [[ligneHuile, "Huile"], [ligneOlive, "Olive"]]) {
+    await ligne.getByRole("button", { name: `Supprimer ${label}` }).click();
+    await fenetre.getByRole("button", { name: "Supprimer" }).click();
+    await expect(ligne).toHaveCount(0);
+  }
+});
+
+test("un item d'origine se renomme et se rétablit, sans pouvoir être supprimé", async ({ page, context }) => {
+  await signIn(context, admin);
+  await page.goto("/admin/score-rp");
+  const pain = page.locator('li[data-item="pain"]');
+  await expect(pain.getByRole("button", { name: "Supprimer Pain" })).toBeDisabled();
+  await pain.getByRole("button", { name: "Modifier Pain" }).click();
+  const fenetre = page.locator("dialog[open]");
+  await fenetre.getByLabel("Nom de l'item").fill("Miche");
+  await fenetre.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(pain).toContainText("modifié");
+  await expect(page.locator('li[data-production="boulangerie"]')).toContainText("Miche ← 2 Blé");
+  await pain.getByRole("button", { name: "Rétablir Miche" }).click();
+  await expect(pain).toContainText("Pain");
+  await expect(pain).not.toContainText("modifié");
+});

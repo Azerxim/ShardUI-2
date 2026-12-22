@@ -51,7 +51,7 @@ test("se connecter avec Minecraft une fois le compte lié", async ({ browser }) 
   const { context, page } = await openAs(browser, null, `m${digits}`);
   await page.goto("/login");
   await page.getByRole("button", { name: "Se connecter avec Minecraft" }).click();
-  await page.waitForURL("**/profil");
+  await page.waitForURL((url) => url.pathname === "/");
 
   const session = await page.evaluate(() => JSON.parse(localStorage.getItem("user")));
   expect(session.username).toBe(joueur.account.username);

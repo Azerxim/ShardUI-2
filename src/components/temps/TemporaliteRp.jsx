@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { ANS_RP_PAR_SEMAINE, DEBUT_RP, dureeReelle, instantRp } from '@/config/temporalite';
 import { SAISON } from '@/config/saison';
 
-// Temporalité du RP sur l'accueil : la date du jour dans le RP, l'avancement de l'année et la règle de conversion
+// Temporalité du RP sur l'accueil et sur « Mon royaume » : la date du jour dans le RP, l'avancement de l'année et la règle de conversion
 // (config/temporalite.js). Un jour RP dure moins d'un quart d'heure réel : la date est relue toutes les 30 secondes.
 
 const REGLES = [

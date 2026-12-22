@@ -9,6 +9,9 @@ export const LAUNCH = [
   { id: "codex", href: "/codex", icon: "fa-solid fa-scroll", text: "Codex" },
 ];
 
+// Page du joueur connecté (pages/royaume/MonRoyaumePage.jsx), aussi affichée sur « / »
+export const ROYAUME = { id: "royaume", href: "/mon-royaume", icon: "fa-solid fa-crown", text: "Mon royaume" };
+
 export const DECOUVRIR = [
   { id: "codex", href: "/codex", icon: "fa-solid fa-scroll", text: "Codex" },
 ];

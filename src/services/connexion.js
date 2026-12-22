@@ -4,6 +4,10 @@
 import { getApiURL } from "@/services/api";
 import { getUserToken } from "@/utils/getAuthToken";
 import { setSessionUser } from "@/services/session";
+import { lancementAVenir } from "@/config/saison";
+
+// Page ouverte après une connexion ou une inscription : « Mon royaume », ou le profil avant le lancement de la saison
+export const pageApresConnexion = () => (lancementAVenir() ? "/profil" : "/");
 
 // Durées de validité proposées (heures)
 export const DUREES_SESSION = [

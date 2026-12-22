@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { alerte } from "@/utils/alerte";
 
+import { pageApresConnexion } from "@/services/connexion";
 import Navbar from "@/components/layout/Navbar";
 import { OAUTH_PROVIDERS } from "@/utils/oauthProviders";
 import { completeOAuth } from "@/services/api";
@@ -34,6 +35,8 @@ export default function OAuthCallbackPage() {
                 if (data.mode === "login") {
                     localStorage.setItem("token", data.access_token);
                     localStorage.setItem("user", JSON.stringify(data.user));
+                    navigate(pageApresConnexion(), { replace: true });
+                    return;
                 } else {
                     await alerte({ icon: "success", title: `Compte ${label} lié`, text: `Vous pouvez désormais vous connecter au site avec ${label}.` });
                 }

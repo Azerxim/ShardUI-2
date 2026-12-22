@@ -45,6 +45,7 @@ import { definition as fasBookOpen } from "@fortawesome/free-solid-svg-icons/faB
 import { definition as fasBookOpenReader } from "@fortawesome/free-solid-svg-icons/faBookOpenReader";
 import { definition as fasBookSkull } from "@fortawesome/free-solid-svg-icons/faBookSkull";
 import { definition as fasBookmark } from "@fortawesome/free-solid-svg-icons/faBookmark";
+import { definition as fasBox } from "@fortawesome/free-solid-svg-icons/faBox";
 import { definition as fasBoxArchive } from "@fortawesome/free-solid-svg-icons/faBoxArchive";
 import { definition as fasBoxOpen } from "@fortawesome/free-solid-svg-icons/faBoxOpen";
 import { definition as fasBoxesStacked } from "@fortawesome/free-solid-svg-icons/faBoxesStacked";
@@ -346,6 +347,7 @@ export default [
     fasBookOpenReader,
     fasBookSkull,
     fasBookmark,
+    fasBox,
     fasBoxArchive,
     fasBoxOpen,
     fasBoxesStacked,

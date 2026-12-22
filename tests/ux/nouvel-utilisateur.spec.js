@@ -32,15 +32,18 @@ test("l'inscription ouvre directement la session avec le pseudo choisi", async (
   await page.fill("#password", account.password);
   await page.fill("#confirmPassword", account.password);
   await page.getByRole("button", { name: "Inscription", exact: true }).click();
-  await page.waitForURL("**/profil");
+  // L'accueil d'un joueur connecté : « Mon royaume »
+  await page.waitForURL((url) => url.pathname === "/");
+  await expect(main().getByText("Vous n'avez pas encore de royaume.")).toBeVisible();
 
   const session = await page.evaluate(() => ({ user: JSON.parse(localStorage.getItem("user")), token: localStorage.getItem("token") }));
   expect(session.token).toBeTruthy();
   expect(session.user.full_name).toBe(account.pseudo);
-  await expect(main().locator("h1")).toContainText(account.pseudo);
 });
 
 test("le profil guide les premières étapes", async () => {
+  await page.goto("/profil");
+  await expect(main().locator("h1")).toContainText(account.pseudo);
   await expect(main().getByText("Prochaines étapes")).toBeVisible();
   await expect(main().getByText(/aucune civilisation, religion ou commerce/i)).toBeVisible();
   await expect(main().getByRole("link", { name: /lire le codex/i })).toBeVisible();
