@@ -22,7 +22,7 @@ test.beforeAll(async () => {
     z: -45,
     is_capital: true,
     is_public: true,
-  }, { immeubles: 3 });
+  }, { immeubles: 10 });
 });
 
 test.beforeEach(async ({ page, context }) => {

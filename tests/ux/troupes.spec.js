@@ -33,10 +33,10 @@ test.beforeAll(async () => {
   const dimensionId = dimension?.id ?? 1;
   const camp = async (session, nom, x) => {
     const civilisationId = (await apiPost("/civilisations/create", session.token, { title: `${nom} ${suffixe}`, is_public: true })).civilisation.id;
-    // 12 soldats : une caserne (5) et une tour (7), deux immeubles (20 habitants) pour ne pas dépasser 75 %
+    // 12 soldats : quatre forteresses (3 chacune), six immeubles (18 habitants) pour ne pas dépasser 75 %
     const ville = await creerVille(session.token, {
       title: `Bourg de ${nom} ${suffixe}`, civilisation_id: civilisationId, dimension_id: dimensionId, x, z: 0, is_capital: false, is_public: true,
-    }, { immeubles: 2, casernes: 1, tours: 1 });
+    }, { immeubles: 6, forteresses: 4 });
     return { civilisationId, ville };
   };
   nord = await camp(attaquant, "Ost", 0);

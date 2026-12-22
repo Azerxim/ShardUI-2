@@ -1,5 +1,5 @@
 // ===== Score RP : affichage =====
-// Les règles (types, points, limites, chaînes) viennent de l'API (getScoreCatalogue, Shard-API score_rp/catalogue.py) ;
+// Les règles (types, points, limites, recettes) viennent de l'API (getScoreCatalogue, Shard-API score_rp/catalogue.py) ;
 // ce fichier ne garde que les icônes et les libellés.
 
 export const UNITES = {
@@ -26,12 +26,8 @@ const TYPE_ICONES = {
     maison: "fa-solid fa-house",
     immeuble: "fa-solid fa-building",
     caserne: "fa-solid fa-shield-halved",
-    tour: "fa-solid fa-tower-observation",
     forteresse: "fa-solid fa-chess-rook",
-    cimetiere: "fa-solid fa-cross",
-    chapelle: "fa-solid fa-church",
-    monastere: "fa-solid fa-place-of-worship",
-    temple: "fa-solid fa-gopuram",
+    eglise: "fa-solid fa-place-of-worship",
     cathedrale: "fa-solid fa-church",
     champ: "fa-solid fa-wheat-awn",
     paturage: "fa-solid fa-cow",
@@ -40,22 +36,19 @@ const TYPE_ICONES = {
     mine: "fa-solid fa-gem",
     carriere: "fa-solid fa-mountain",
     rucher: "fa-solid fa-bug",
-    vignoble: "fa-solid fa-wine-glass",
-    jardin_herbes: "fa-solid fa-seedling",
+    verger: "fa-solid fa-apple-whole",
     boulangerie: "fa-solid fa-bread-slice",
     taverne: "fa-solid fa-beer-mug-empty",
     boucherie: "fa-solid fa-drumstick-bite",
-    tannerie: "fa-solid fa-scroll",
     tisserand: "fa-solid fa-shirt",
-    menuiserie: "fa-solid fa-chair",
     poissonnerie: "fa-solid fa-fish",
     forge: "fa-solid fa-hammer",
     ecurie: "fa-solid fa-horse",
     archerie: "fa-solid fa-bullseye",
-    tailleur_pierre: "fa-solid fa-cubes",
     ciergerie: "fa-solid fa-fire",
-    pressoir: "fa-solid fa-wine-bottle",
-    atelier_encens: "fa-solid fa-smog",
+    confiserie: "fa-solid fa-candy-cane",
+    orfevrerie: "fa-solid fa-ring",
+    fromagerie: "fa-solid fa-cheese",
     marche: "fa-solid fa-store",
     entrepot: "fa-solid fa-warehouse",
     hotel_monnaies: "fa-solid fa-coins",
@@ -87,17 +80,6 @@ export const pointsListe = (points) => ["UC", "UM"]
     .concat([{ unite: "UR", valeur: points?.UR_total ?? 0 }])
     .filter(({ valeur }) => valeur);
 
-// Items bruts produits par une source, comme l'API : un pâturage selon ses espèces d'au moins N animaux
-export const itemsProduits = (batiment, catalogue) => {
-    const type = catalogue?.batiments.find((t) => t.type === batiment.type);
-    if (!type || type.categorie !== "source") return [];
-    if (batiment.type !== "paturage") return type.produit;
-    const minimum = catalogue.constantes.animaux_min;
-    return [...new Set(catalogue.especes
-        .filter((espece) => (batiment.animaux?.[espece.espece] ?? 0) >= minimum)
-        .flatMap((espece) => espece.items))];
-};
-
 // { UC: 20, UM: 20 } (points d'un type du catalogue ou d'un monument proposé) → « 20 UC, 20 UM »
 export const pointsTexte = (points) => ["UC", "UM", "UR"]
     .filter((unite) => points?.[unite])
@@ -105,10 +87,12 @@ export const pointsTexte = (points) => ["UC", "UM", "UR"]
     .join(", ") || "aucun point";
 
 // Libellé d'un item, quel que soit son étage (brut, fini, complexe)
-export const labelItem = (catalogue, item) => catalogue?.items_bruts.find((i) => i.item === item)?.label
+const labelUnItem = (catalogue, item) => catalogue?.items_bruts.find((i) => i.item === item)?.label
     ?? catalogue?.items_finis.find((i) => i.item === item)?.label
     ?? catalogue?.items_complexes?.find((i) => i.item === item)?.label
     ?? item;
+// Un ingrédient « a|b » se prend au choix : « Coton ou Laine »
+export const labelItem = (catalogue, item) => String(item ?? "").split("|").map((i) => labelUnItem(catalogue, i)).join(" ou ");
 
 // Items finis et complexes qu'un type de bâtiment peut recevoir
 export const itemsRecevables = (catalogue, type) => [...(catalogue?.items_finis ?? []), ...(catalogue?.items_complexes ?? [])]

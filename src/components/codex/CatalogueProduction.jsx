@@ -6,8 +6,8 @@ import { labelItem, pointsTexte } from "@/config/scoreRp";
 
 // ===== Annexe du Codex : ce que produisent les bâtiments =====
 // Générée depuis le catalogue du score RP (getScoreCatalogue, Shard-API score_rp/catalogue.py), réglages et bâtiments
-// ajoutés par les administrateurs compris : sources (items bruts), ateliers (items finis ou complexes, ce qu'ils
-// prennent), bâtiments sans source, recettes des items complexes. Rien ne s'affiche si le catalogue ne répond pas.
+// ajoutés par les administrateurs compris : sources (items bruts au choix), ateliers et leurs recettes (items finis
+// ou complexes), bâtiments sans source, bâtiments qui reçoivent les items. Rien ne s'affiche si le catalogue ne répond pas.
 
 function Tableau({ titre, entetes, lignes }) {
     if (!lignes.length) return null;
@@ -47,29 +47,36 @@ export default function CatalogueProduction({ id }) {
     const sources = catalogue.batiments.filter((b) => b.categorie === "source").sort(parLabel);
     const ateliers = catalogue.batiments.filter((b) => b.categorie === "bonus").sort(parLabel);
     const sansSource = catalogue.batiments.filter((b) => b.sans_source && b.item).sort(parLabel);
+    const receveurs = catalogue.batiments.filter((b) => ["civil", "militaire", "religieux"].includes(b.categorie)).sort(parLabel);
     const recette = (r) => Object.entries(r).map(([i, n]) => `${n} × ${labelItem(catalogue, i)}`).join(" + ");
+    const recevables = (type) => tous.filter((i) => i.donne_a.includes(type) && !i.sans_source).map((i) => i.label).join(", ");
+    const lignesAteliers = ateliers.flatMap((b) => b.recettes.map((r, n) => [`${b.type}-${r.item}`, n === 0 ? b.label : "",
+        `${labelItem(catalogue, r.item)}${r.complexe ? " (complexe)" : ""}`, recette(r.entrees),
+        `+${item(r.item)?.points ?? c.points_par_item} ${item(r.item)?.unite ?? ""}`, (item(r.item)?.donne_a ?? []).map(label).join(", ")]));
 
     return (
         <section id={id} className="mb-16 scroll-mt-24 flex flex-col gap-4">
             <TitleH1 text="Production" icon="fa-solid fa-boxes-stacked" />
             <p className="opacity-80 max-w-3xl">
-                Ce que chaque bâtiment met dans l'inventaire des villes reliées, ou y prend. Un atelier produit {c.production_max} items
-                au plus ; un bâtiment civil, militaire ou religieux en reçoit {c.emplacements_par_batiment} au plus : +{c.points_par_item} par
-                item fini, +{c.points_par_item_complexe} par item complexe ou sans source. Une connexion coupée ou occupée laisse passer
+                Ce que chaque bâtiment met dans l'inventaire des villes reliées, ou y prend. Une source produit {c.places_par_source} items
+                bruts d'un type choisi ; un atelier produit {c.production_max} items au plus, toutes recettes confondues. Chaque source et
+                chaque atelier emploie {c.cout_civil} habitant{c.cout_civil > 1 ? "s" : ""} (−{c.cout_civil} UC). Un bâtiment civil,
+                militaire ou religieux reçoit autant d'items que ses emplacements : +{c.points_par_item} par item fini,
+                +{c.points_par_item_complexe} par item complexe ou sans source. Un ingrédient « a ou b » se prend au choix. Une connexion coupée ou occupée laisse passer
                 les items {c.alerte_jours_rp} jours RP ({c.alerte_entrepot_jours_rp} avec un entrepôt), puis ils s'arrêtent.
             </p>
             <Tableau
                 titre="Sources"
-                entetes={["Bâtiment", "Met dans l'inventaire"]}
+                entetes={["Bâtiment", "Met dans l'inventaire (un type au choix)"]}
                 lignes={sources.map((b) => [b.type, b.label,
-                    b.type === "paturage" ? `${b.places ?? c.places_par_source} items selon ses animaux (${c.places_paturage_mixte} s'il en a de plusieurs espèces)` : `${b.places ?? c.places_par_source} × ${items(b.produit)}`])}
+                    b.type === "paturage"
+                        ? `${b.places ?? c.places_par_source} × un item de ses animaux (${(catalogue.especes ?? []).map((e) => `${e.label.toLowerCase()} : ${items(e.items ?? [])}`).join(" ; ")})`
+                        : `${b.places ?? c.places_par_source} × ${b.produit.map((i) => labelItem(catalogue, i)).join(" ou ")}`])}
             />
             <Tableau
                 titre="Ateliers"
-                entetes={["Bâtiment", "Prend, pour chaque item", "Produit", "Pour"]}
-                lignes={ateliers.map((b) => [b.type, b.label, recette(b.entrees ?? {}),
-                    `${labelItem(catalogue, b.item)} (${b.production_max ?? c.production_max} au plus, +${item(b.item)?.points ?? c.points_par_item} ${item(b.item)?.unite ?? ""})`,
-                    b.renforce.map(label).join(", ")])}
+                entetes={["Atelier", "Produit", "Prend, pour chaque item", "Rapporte", "Pour"]}
+                lignes={lignesAteliers}
             />
             <Tableau
                 titre="Bâtiments qui produisent sans source"
@@ -77,13 +84,11 @@ export default function CatalogueProduction({ id }) {
                 lignes={sansSource.map((b) => [b.type, b.label, `1 × ${labelItem(catalogue, b.item)} (+${item(b.item)?.points ?? c.points_par_item_sans_source} ${item(b.item)?.unite ?? ""})`,
                     b.renforce.map(label).join(", "), pointsTexte(b.points)])}
             />
-            {(catalogue.items_complexes ?? []).length ? (
-                <Tableau
-                    titre="Recettes des items complexes"
-                    entetes={["Item", "Recette", "Reçu par"]}
-                    lignes={[...catalogue.items_complexes].sort(parLabel).map((i) => [i.item, i.label, recette(i.recette), `${i.donne_a.map(label).join(", ")} (+${i.points} ${i.unite})`])}
-                />
-            ) : <p className="text-sm italic opacity-70">Aucun item complexe pour l'instant : leurs recettes paraîtront ici.</p>}
+            <Tableau
+                titre="Bâtiments qui reçoivent les items"
+                entetes={["Bâtiment", "Rapporte", "Emplacements", "Items reçus"]}
+                lignes={receveurs.map((b) => [b.type, b.label, pointsTexte(b.points), b.emplacements ?? c.emplacements_par_batiment, recevables(b.type)])}
+            />
         </section>
     );
 }

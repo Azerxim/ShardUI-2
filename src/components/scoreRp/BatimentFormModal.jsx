@@ -22,12 +22,19 @@ function ResumeType({ type, catalogue }) {
     const libelle = (cle) => catalogue.batiments.find((t) => t.type === cle)?.label ?? cle;
     const lignes = [];
     const points = Object.entries(type.points || {}).filter(([, v]) => v);
+    // « coton|laine » : « coton ou laine »
+    const ingredient = (cle) => cle.split("|").map((i) => (bruts[i] ?? items[i]?.label ?? i).toLowerCase()).join(" ou ");
     if (points.length) lignes.push(`Rapporte ${points.map(([u, v]) => `${v} ${u}`).join(" et ")}.`);
-    if (type.categorie === "source") lignes.push(`Produit ${type.places ?? catalogue.constantes.places_par_source} ${type.type === "paturage" ? "items selon ses animaux" : `× ${type.produit.map((i) => bruts[i]).join(", ")}`} dans l'inventaire, pour les bâtiments à bonus.`);
+    if (type.emplacements) lignes.push(`Reçoit ${type.emplacements} item${type.emplacements > 1 ? "s" : ""} de l'inventaire au plus.`);
+    if (type.categorie === "source") lignes.push(`Produit ${type.places ?? catalogue.constantes.places_par_source} items d'un seul type dans l'inventaire${type.type === "paturage" ? ", selon ses animaux" : ` : ${type.produit.map((i) => bruts[i]).join(", ")}`}.`);
     if (type.categorie === "bonus") {
-        const entrees = Object.entries(type.entrees ?? {}).map(([i, n]) => `${n} ${(bruts[i] ?? items[i]?.label ?? i).toLowerCase()}`).join(" et ");
-        lignes.push(`Produit jusqu'à ${type.production_max ?? catalogue.constantes.production_max} ${items[type.item]?.label.toLowerCase()}, chacun pour ${entrees} pris dans l'inventaire : +${items[type.item]?.points ?? catalogue.constantes.points_par_item} ${items[type.item]?.unite} par item reçu par ${type.renforce.map(libelle).join(", ")}.`);
+        lignes.push(`Produit ${type.production_max ?? catalogue.constantes.production_max} items au plus, pris dans l'inventaire :`);
+        for (const recette of type.recettes ?? []) {
+            const item = items[recette.item];
+            lignes.push(`· ${item?.label} (+${item?.points} ${item?.unite}) : ${Object.entries(recette.entrees).map(([i, n]) => `${n} ${ingredient(i)}`).join(" + ")}`);
+        }
     }
+    if (type.cout_civil) lignes.push(`Emploie ${type.cout_civil} habitant${type.cout_civil > 1 ? "s" : ""} : −${type.cout_civil} UC pour la ville.`);
     if (type.sans_source) lignes.push(`Produit 1 ${items[type.item]?.label} sans source : +${items[type.item]?.points ?? catalogue.constantes.points_par_item} ${items[type.item]?.unite} pour ${type.renforce.map(libelle).join(", ")}.`);
     if (type.limite === "ville") lignes.push("Un seul par ville.");
     if (type.limite === "civilisation") lignes.push("Un seul par civilisation.");
@@ -181,7 +188,7 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
                         ))}
                     </div>
                     <p className="label text-xs whitespace-normal">
-                        Une espèce compte à partir de {catalogue.constantes.animaux_min} animaux. Une seule espèce : {type.places ?? catalogue.constantes.places_par_source} places ; plusieurs : {Math.min(type.places ?? catalogue.constantes.places_par_source, catalogue.constantes.places_paturage_mixte)} en tout.
+                        Une espèce compte à partir de {catalogue.constantes.animaux_min} animaux. Le pâturage produit {type.places ?? catalogue.constantes.places_par_source} items d'un type que donnent ses espèces (laine, lait, œufs…).
                     </p>
                 </fieldset>
             ) : null}

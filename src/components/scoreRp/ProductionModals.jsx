@@ -2,16 +2,18 @@ import { useState } from "react";
 
 import Modale from "@/components/scoreRp/Modale";
 import { definirProduction, definirReceptions } from "@/services/api";
-import { itemsProduits, itemsRecevables, labelItem } from "@/config/scoreRp";
+import Choix from "@/components/ui/Choix";
+import { itemsRecevables } from "@/config/scoreRp";
 import { messageErreur } from "@/utils/alerteErreur";
 
 // ===== Système de production : ce qu'un bâtiment produit ou reçoit =====
 // Tout passe par l'inventaire du réseau de villes reliées (getScoreVille : inventaire) : un bâtiment ne se relie plus à
 // un autre, il choisit ce qu'il produit ou reçoit, et l'API refuse ce que l'inventaire ne permet pas (« il manque… »).
-// ProductionModal : combien d'items un bâtiment à bonus produit (0 à son maximum), chacun prenant ses entrées.
-// RepartitionModal : comment un pâturage de plusieurs espèces répartit ses places entre leurs items.
-// ReceptionsModal : les items finis ou complexes qu'un bâtiment civil, militaire ou religieux reçoit (2 emplacements,
-// le même item peut revenir). Montées seulement quand elles s'ouvrent ; onEnregistre(score de la ville recalculé).
+// ProductionModal : combien un atelier produit de chacune de ses recettes (son maximum en tout), chaque item prenant
+// ses ingrédients (« coton ou laine » : l'un ou l'autre).
+// ChoixSourceModal : le type d'item brut qu'une source produit (un pâturage : parmi ceux de ses espèces).
+// ReceptionsModal : les items finis ou complexes qu'un bâtiment civil, militaire ou religieux reçoit (ses
+// emplacements, le même item peut revenir). Montées seulement quand elles s'ouvrent ; onEnregistre(score recalculé).
 
 // { item: libre } de l'inventaire du réseau
 const libres = (inventaire) => Object.fromEntries((inventaire?.items ?? []).map((i) => [i.item, i.libre]));
@@ -44,35 +46,55 @@ function useEnvoi(onEnregistre) {
 }
 
 export function ProductionModal({ ouverte, batiment, inventaire, catalogue, onFermer, onEnregistre }) {
-    const [quantite, setQuantite] = useState(batiment.quantite ?? 0);
+    const recettes = batiment.recettes ?? [];
+    const [quantites, setQuantites] = useState(() => Object.fromEntries(recettes.map((r) => [r.item, r.quantite ?? 0])));
     const { occupe, erreur, envoyer } = useEnvoi(onEnregistre);
     const maximum = batiment.production_max ?? catalogue.constantes.production_max;
-    const item = labelItem(catalogue, batiment.item);
-    const fini = [...catalogue.items_finis, ...(catalogue.items_complexes ?? [])].find((i) => i.item === batiment.item);
-    const entrees = Object.entries(batiment.entrees ?? {});
+    const total = Object.values(quantites).reduce((t, n) => t + n, 0);
     const dispo = libres(inventaire);
-    // Ce que le bâtiment prend déjà lui revient s'il change d'avis
-    const disponible = (entree, n) => (dispo[entree] ?? 0) + n * (batiment.produits ?? 0);
+
+    // Par ingrédient (« coton|laine » : l'un ou l'autre) : ce que les quantités choisies prennent, et ce qui est
+    // disponible (l'inventaire libre, plus ce que l'atelier prend déjà : il lui revient s'il change d'avis)
+    const ingredients = {};
+    for (const recette of recettes) {
+        for (const entree of recette.entrees) {
+            const ligne = ingredients[entree.ingredient] ??= { label: entree.label, besoin: 0, deja: 0 };
+            ligne.besoin += entree.nombre * (quantites[recette.item] ?? 0);
+            ligne.deja += entree.nombre * (recette.produits ?? 0);
+        }
+    }
+    const disponible = (cle) => cle.split("|").reduce((t, item) => t + (dispo[item] ?? 0), 0) + ingredients[cle].deja;
 
     return (
-        <Modale ouverte={ouverte} titre={`Production de « ${batiment.nom} »`} onFermer={onFermer} erreur={erreur}
-            onValider={() => envoyer(() => definirProduction(batiment.id, { quantite }))} occupe={occupe}>
+        <Modale ouverte={ouverte} titre={`Production de « ${batiment.nom} »`} onFermer={onFermer} erreur={erreur} desactive={total > maximum}
+            onValider={() => envoyer(() => definirProduction(batiment.id, { productions: Object.fromEntries(Object.entries(quantites).filter(([, n]) => n > 0)) }))}
+            occupe={occupe}>
             <p className="text-sm opacity-80">
-                {batiment.label} produit des <b>{item.toLowerCase()}</b>, {maximum} au plus. Chacun prend
-                {" "}{entrees.map(([e, n]) => `${n} ${labelItem(catalogue, e).toLowerCase()}`).join(" et ")} dans l'inventaire, et rapporte
-                {" "}+{fini?.points ?? catalogue.constantes.points_par_item} {fini?.unite} au bâtiment qui le reçoit.
+                {batiment.label} produit {maximum} items au plus, toutes recettes confondues. Chaque item prend ses ingrédients dans
+                l'inventaire et rapporte ses points au bâtiment qui le reçoit : +{catalogue.constantes.points_par_item} pour un item
+                fini, +{catalogue.constantes.points_par_item_complexe} pour un item complexe.
             </p>
-            <div className="flex items-center gap-3 rounded-xl px-3 py-2 bg-base-200">
-                <span className="flex-1 font-semibold">{item}</span>
-                <Compteur label={item} valeur={quantite} max={maximum} onChange={setQuantite} />
-            </div>
+            <ul className="flex flex-col gap-1">
+                {recettes.map((recette) => (
+                    <li key={recette.item} className="flex items-center gap-3 rounded-xl px-3 py-2 bg-base-200" data-recette={recette.item}>
+                        <span className="flex flex-col flex-1 min-w-0">
+                            <span className="font-semibold">
+                                {recette.label} <span className="text-xs font-normal opacity-70">+{recette.points} {recette.unite}{recette.complexe ? " · complexe" : ""}</span>
+                            </span>
+                            <span className="text-xs opacity-70">{recette.entrees.map((e) => `${e.nombre} ${e.label.toLowerCase()}`).join(" + ")}</span>
+                        </span>
+                        <Compteur label={recette.label} valeur={quantites[recette.item] ?? 0} max={(quantites[recette.item] ?? 0) + maximum - total}
+                            onChange={(v) => setQuantites((prev) => ({ ...prev, [recette.item]: v }))} />
+                    </li>
+                ))}
+            </ul>
+            <p className="text-sm">{total} / {maximum} item{maximum > 1 ? "s" : ""}</p>
             <ul className="text-sm flex flex-col gap-1">
-                {entrees.map(([entree, n]) => {
-                    const besoin = n * quantite;
-                    const a = disponible(entree, n);
+                {Object.entries(ingredients).filter(([, l]) => l.besoin > 0).map(([cle, ligne]) => {
+                    const a = disponible(cle);
                     return (
-                        <li key={entree} className={besoin > a ? "text-error" : "opacity-80"}>
-                            {labelItem(catalogue, entree)} : {besoin} pris sur {a} disponible{a > 1 ? "s" : ""} dans l'inventaire
+                        <li key={cle} className={ligne.besoin > a ? "text-error" : "opacity-80"}>
+                            {ligne.label} : {ligne.besoin} pris sur {a} disponible{a > 1 ? "s" : ""} dans l'inventaire
                         </li>
                     );
                 })}
@@ -81,30 +103,22 @@ export function ProductionModal({ ouverte, batiment, inventaire, catalogue, onFe
     );
 }
 
-export function RepartitionModal({ ouverte, batiment, catalogue, onFermer, onEnregistre }) {
-    const items = itemsProduits(batiment, catalogue);
-    const places = Object.values(batiment.production ?? {}).reduce((total, n) => total + n, 0);
-    const [repartition, setRepartition] = useState(() => Object.fromEntries(items.map((i) => [i, batiment.repartition?.[i] ?? 0])));
+export function ChoixSourceModal({ ouverte, batiment, catalogue, onFermer, onEnregistre }) {
+    const possibles = batiment.produits_possibles ?? [];
+    const actuel = Object.keys(batiment.production ?? {})[0] ?? "";
+    const [item, setItem] = useState(actuel);
     const { occupe, erreur, envoyer } = useEnvoi(onEnregistre);
-    const total = Object.values(repartition).reduce((t, n) => t + n, 0);
+    const places = Object.values(batiment.production ?? {})[0] ?? catalogue.constantes.places_par_source;
 
     return (
-        <Modale ouverte={ouverte} titre={`Répartition de « ${batiment.nom} »`} onFermer={onFermer} erreur={erreur} desactive={total > places}
-            onValider={() => envoyer(() => definirProduction(batiment.id, { repartition: Object.fromEntries(Object.entries(repartition).filter(([, n]) => n > 0)) }))}
-            occupe={occupe}>
+        <Modale ouverte={ouverte} titre={`Production de « ${batiment.nom} »`} onFermer={onFermer} erreur={erreur} desactive={!item}
+            onValider={() => envoyer(() => definirProduction(batiment.id, { item }))} occupe={occupe}>
             <p className="text-sm opacity-80">
-                Le pâturage produit {places} items en tout, à répartir entre ceux de ses espèces. Ce qui n'est pas réparti l'est à parts égales.
+                {batiment.label} produit {places} items d'un seul type dans l'inventaire.
+                {batiment.type === "paturage" ? " Un pâturage produit ce que donnent ses espèces." : ""}
             </p>
-            <ul className="flex flex-col gap-1">
-                {items.map((item) => (
-                    <li key={item} className="flex items-center gap-3 rounded-xl px-3 py-2 bg-base-200">
-                        <span className="flex-1">{labelItem(catalogue, item)}</span>
-                        <Compteur label={labelItem(catalogue, item)} valeur={repartition[item]} max={repartition[item] + places - total}
-                            onChange={(v) => setRepartition((prev) => ({ ...prev, [item]: v }))} />
-                    </li>
-                ))}
-            </ul>
-            <p className="text-sm">{total} / {places} réparti{total > 1 ? "s" : ""}</p>
+            <Choix label="Ce qu'elle produit" name={`produit-${batiment.id}`} champ="produit" required value={item} onChange={setItem}
+                options={possibles.map((p) => ({ value: p.item, label: p.label }))} />
         </Modale>
     );
 }
@@ -129,7 +143,7 @@ export function ReceptionsModal({ ouverte, batiment, inventaire, catalogue, onFe
         <Modale ouverte={ouverte} titre={`Items reçus par « ${batiment.nom} »`} onFermer={onFermer} erreur={erreur}
             onValider={() => envoyer(() => definirReceptions(batiment.id, choix))} occupe={occupe}>
             <p className="text-sm opacity-80">
-                {batiment.label} reçoit {emplacements} items au plus, pris dans l'inventaire : +{catalogue.constantes.points_par_item} par item
+                {batiment.label} reçoit {emplacements} item{emplacements > 1 ? "s" : ""} au plus, pris dans l'inventaire : +{catalogue.constantes.points_par_item} par item
                 fini, +{catalogue.constantes.points_par_item_complexe} par item complexe ou sans source. Le même item peut revenir.
             </p>
             {recevables.length === 0 ? (

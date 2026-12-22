@@ -282,8 +282,8 @@ test("dans une alliance, chaque civilisation vote par son représentant", async 
 
 test("dans une religion, le vote se fait par les fidèles ou par les villes où elle domine", async ({ page, context }) => {
   const religion = (await apiPost("/religions/create", electeur.token, { title: `Culte ${suffixe}`, is_public: true })).religion;
-  // Le culte domine la ville : sa chapelle, déclarée dans le score RP, lui donne toutes les unités religieuses
-  await apiPost("/score-rp/batiments", fondateur.token, { ville_id: villeId, type: "chapelle", nom: "Chapelle du culte", religion_id: religion.id });
+  // Le culte domine la ville : son église, déclarée dans le score RP, lui donne toutes les unités religieuses
+  await apiPost("/score-rp/batiments", fondateur.token, { ville_id: villeId, type: "eglise", nom: "Église du culte", religion_id: religion.id });
   await apiPost("/elections/postes", fondateur.token, { entity_type: "ville", entity_id: villeId, title: "Bourgmestre", personnage_id: aldric.id });
 
   // La foi se déclare sur la fiche du personnage

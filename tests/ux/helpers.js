@@ -204,14 +204,14 @@ export async function submitOpenModal(page, title) {
   return readAlert(page);
 }
 
-// Score RP : déclare des bâtiments dans une ville. Habitants = UC (immeuble 10, maison 5) ; soldats = UM (caserne 5,
-// tour 7), au plus 75 % des UC ; un hôtel de ville permet d'en faire la capitale.
-export async function batir(token, villeId, { immeubles = 0, maisons = 0, casernes = 0, tours = 0, hotelDeVille = false } = {}) {
+// Score RP : déclare des bâtiments dans une ville. Habitants = UC (immeuble 3, maison 1) ; soldats = UM (caserne 1,
+// forteresse 3), au plus 75 % des UC ; un hôtel de ville permet d'en faire la capitale.
+export async function batir(token, villeId, { immeubles = 0, maisons = 0, casernes = 0, forteresses = 0, hotelDeVille = false } = {}) {
   const declarer = (type, nom, champs = {}) => apiPost("/score-rp/batiments", token, { ville_id: villeId, type, nom, ...champs });
   for (let i = 1; i <= immeubles; i += 1) await declarer("immeuble", `Immeuble ${i}`);
   for (let i = 1; i <= maisons; i += 1) await declarer("maison", `Maison ${i}`);
   for (let i = 1; i <= casernes; i += 1) await declarer("caserne", `Caserne ${i}`);
-  for (let i = 1; i <= tours; i += 1) await declarer("tour", `Tour ${i}`);
+  for (let i = 1; i <= forteresses; i += 1) await declarer("forteresse", `Forteresse ${i}`);
   if (hotelDeVille) await declarer("hotel_de_ville", "Hôtel de ville");
 }
 

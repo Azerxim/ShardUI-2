@@ -37,7 +37,7 @@ test.beforeAll(async () => {
     return { civilisationId, ville };
   };
   nord = await camp(attaquant, "Ost", 0, { casernes: 1 });
-  sud = await camp(defenseur, "Bastide", 500, { immeubles: 1 });
+  sud = await camp(defenseur, "Bastide", 500, { immeubles: 2 });
   await apiPost("/score-rp/batiments", defenseur.token, { ville_id: sud.ville.id, type: "remparts", nom: "Murailles" });
   await apiPost("/score-rp/batiments", defenseur.token, { ville_id: sud.ville.id, type: "maison", nom: "Maison close", interieur_remparts: true });
   guerreId = (await apiPost("/guerres/declarer", attaquant.token, { title: `Siège de la Bastide ${suffixe}`, attaquant_id: nord.civilisationId, defenseur_id: sud.civilisationId })).guerre.id;
@@ -45,7 +45,7 @@ test.beforeAll(async () => {
 });
 
 test("l'attaquant occupe un immeuble depuis la fiche de la guerre", async ({ page, context }) => {
-  expect(await habitants()).toBe(15);
+  expect(await habitants()).toBe(7);
   await blockExternalRequests(page);
   await signIn(context, attaquant);
   await page.goto(`/guerre/${guerreId}#occupations`);
@@ -63,7 +63,7 @@ test("l'attaquant occupe un immeuble depuis la fiche de la guerre", async ({ pag
   await expect(ligne).toContainText("Immeuble 1");
   await expect(ligne).toContainText("Occupé");
   await expect(page.locator("main.container")).toContainText(`Ost ${suffixe} occupe Immeuble 1`);   // chronologie
-  expect(await habitants()).toBe(10);   // l'immeuble ne rapporte plus que 5 UC sur 10
+  expect(await habitants()).toBe(5.5);   // l'immeuble ne rapporte plus que 1,5 UC sur 3
 });
 
 test("le défenseur le déclare repris", async ({ page, context }) => {
@@ -73,7 +73,7 @@ test("le défenseur le déclare repris", async ({ page, context }) => {
   await section(page).getByRole("button", { name: "Déclarer repris" }).click();
   await readAlert(page);
   await expect(section(page).getByText("Aucun bâtiment ni aucune connexion n'est occupé.")).toBeVisible();
-  expect(await habitants()).toBe(15);
+  expect(await habitants()).toBe(7);
 });
 
 test("l'attaquant conteste la reprise", async ({ page, context }) => {
@@ -97,14 +97,14 @@ test("le modérateur RP tranche depuis son tableau de bord", async ({ page, cont
   await page.locator("dialog[open]").getByRole("button", { name: "Trancher" }).click();
   await readAlert(page);
   await expect(groupe).toContainText("Aucune reprise contestée.");
-  expect(await habitants()).toBe(10);
+  expect(await habitants()).toBe(5.5);
   const { occupations } = await apiGet(`/score-rp/guerres/${guerreId}/occupations`);
   expect(occupations[0]).toMatchObject({ status: "active", decision: "occupant" });
 });
 
 test("la fin de la guerre lève l'occupation", async () => {
   await apiPut(`/guerres/${guerreId}/terminer`, moderateur.token, { issue: "La Bastide capitule" });
-  expect(await habitants()).toBe(15);
+  expect(await habitants()).toBe(7);
   const { occupations } = await apiGet(`/score-rp/guerres/${guerreId}/occupations`);
   expect(occupations[0]).toMatchObject({ status: "levee", levee_raison: "fin de la guerre" });
 });

@@ -17,9 +17,9 @@ import { confirmer, toast } from "@/utils/fenetres";
 import { alerteErreur, messageErreur } from "@/utils/alerteErreur";
 
 // ===== Bâtiments du score RP (administrateurs) =====
-// Le catalogue du code (Shard-API score_rp/catalogue.py) ajusté depuis le site : taux généraux (places d'une source,
-// production d'un bâtiment à bonus, points des items, délais d'alerte), bâtiments modifiés, ajoutés, retirés ou
-// rétablis, et items complexes avec leur recette (score_rp/admin.py). Les règles côté API : la catégorie d'un bâtiment
+// Le catalogue du code (Shard-API score_rp/catalogue.py) ajusté depuis le site : taux généraux (items d'une source,
+// production d'un atelier, emplacements, habitants employés, points des items, délais d'alerte), bâtiments modifiés,
+// ajoutés, retirés ou rétablis (un atelier avec ses recettes), et items complexes (score_rp/admin.py). Les règles côté API : la catégorie d'un bâtiment
 // ne change pas ; un bâtiment déclaré dans une ville, ou nécessaire aux règles, ne se supprime pas ; un item complexe
 // produit ou reçu non plus ; baisser un taux ne supprime rien (ce qui ne peut plus être produit passe en manque).
 
@@ -72,6 +72,99 @@ function Nombre({ label, value, onChange, min = 0, max, placeholder, aide }) {
     );
 }
 
+// Un ingrédient « a|b » : plusieurs items au choix
+const SEPARATEUR = "|";
+const versRecettes = (recettes) => Object.entries(recettes || {}).map(([item, besoins]) => ({
+    item,
+    ingredients: Object.entries(besoins).map(([cle, nombre]) => ({ items: cle.split(SEPARATEUR), nombre })),
+}));
+const depuisRecettes = (lignes) => Object.fromEntries(lignes.map((r) => [
+    r.item,
+    Object.fromEntries(r.ingredients.filter((i) => i.items.length).map((i) => [i.items.join(SEPARATEUR), entier(i.nombre)])),
+]));
+
+// Volet repliable, ouvert au départ si demandé, puis laissé à l'utilisateur
+function Volet({ ouvert, titre, children }) {
+    const [ouvre, setOuvre] = useState(ouvert);
+    return (
+        <details open={ouvre} onToggle={(e) => setOuvre(e.currentTarget.open)}>
+            <summary className="text-xs cursor-pointer opacity-70">{titre}</summary>
+            {children}
+        </details>
+    );
+}
+
+// Recettes d'un atelier : item produit et ses ingrédients (chacun un item, ou plusieurs au choix)
+function Recettes({ recettes, onChange, donnees }) {
+    const produits = [
+        ...donnees.items_finis.filter((i) => !i.sans_source).map((i) => ({ value: i.item, label: i.label, groupe: "fini" })),
+        ...(donnees.items_complexes ?? []).map((i) => ({ value: i.item, label: i.label, groupe: "complexe" })),
+    ];
+    const tous = [
+        ...donnees.items_bruts.map((i) => ({ value: i.item, label: i.label, groupe: "Bruts" })),
+        ...produits.map((i) => ({ ...i, groupe: i.groupe === "fini" ? "Finis" : "Complexes" })),
+    ];
+    const label = (cle) => tous.find((i) => i.value === cle)?.label ?? cle;
+    const changer = (index, recette) => onChange(recettes.map((r, i) => (i === index ? recette : r)));
+    const changerIngredient = (recette, index, j, ingredient) => changer(index, { ...recette, ingredients: recette.ingredients.map((x, k) => (k === j ? ingredient : x)) });
+
+    return (
+        <div className="flex flex-col gap-3">
+            {recettes.map((recette, index) => (
+                <div key={index} className="flex flex-col gap-2 bg-base-100 rounded-xl p-3" data-recette={index}>
+                    <div className="flex items-center gap-2">
+                        <span className="font-semibold flex-1">Recette {index + 1}{recette.item ? ` : ${label(recette.item)}` : ""}</span>
+                        <button type="button" className="btn btn-sm btn-ghost btn-circle text-error" aria-label={`Retirer la recette ${index + 1}`}
+                            onClick={() => onChange(recettes.filter((_, i) => i !== index))}>
+                            <FontAwesomeIcon icon="fa-solid fa-trash" />
+                        </button>
+                    </div>
+                    <span className="text-sm">Item produit</span>
+                    <Choix label={`Item produit, recette ${index + 1}`} name={`recette-${index}`} required forme="catalogue"
+                        groupes={{ fini: "Finis", complexe: "Complexes" }} value={recette.item} onChange={(v) => changer(index, { ...recette, item: v })}
+                        options={produits.filter((p) => p.value === recette.item || !recettes.some((r) => r.item === p.value))} />
+                    <span className="text-sm mt-1">Ingrédients pris dans l'inventaire</span>
+                    {recette.ingredients.map((ingredient, j) => (
+                        <div key={j} className="flex flex-col gap-1 border-l-2 border-base-300 pl-2">
+                            <div className="flex items-end gap-2">
+                                <span className="flex-1 text-sm break-words">
+                                    {ingredient.items.length ? ingredient.items.map(label).join(" ou ") : <span className="italic opacity-60">Choisissez un item</span>}
+                                </span>
+                                <span className="w-24">
+                                    <Nombre label={`Nombre, ingrédient ${j + 1}`} value={ingredient.nombre} min={1} max={donnees.taux_max}
+                                        onChange={(v) => changerIngredient(recette, index, j, { ...ingredient, nombre: v })} />
+                                </span>
+                                <button type="button" className="btn btn-sm btn-ghost btn-circle" aria-label={`Retirer l'ingrédient ${j + 1}`}
+                                    onClick={() => changer(index, { ...recette, ingredients: recette.ingredients.filter((_, k) => k !== j) })}>
+                                    <FontAwesomeIcon icon="fa-solid fa-xmark" />
+                                </button>
+                            </div>
+                            <Volet ouvert={!ingredient.items.length} titre="Items possibles (plusieurs : au choix)">
+                                {["Bruts", "Finis", "Complexes"].map((groupe) => (
+                                    <div key={groupe} className="mt-1">
+                                        <span className="text-xs opacity-60">{groupe}</span>
+                                        <Pastilles label={`${groupe}, ingrédient ${j + 1} de la recette ${index + 1}`}
+                                            options={tous.filter((i) => i.groupe === groupe && i.value !== recette.item)} valeurs={ingredient.items}
+                                            onChange={(v) => changerIngredient(recette, index, j, { ...ingredient, items: v })} />
+                                    </div>
+                                ))}
+                            </Volet>
+                        </div>
+                    ))}
+                    <button type="button" className="btn btn-sm btn-ghost self-start" disabled={recette.ingredients.length >= 4}
+                        onClick={() => changer(index, { ...recette, ingredients: [...recette.ingredients, { items: [], nombre: 1 }] })}>
+                        <FontAwesomeIcon icon="fa-solid fa-plus" /> Ajouter un ingrédient
+                    </button>
+                </div>
+            ))}
+            <button type="button" className="btn btn-sm self-start" disabled={recettes.length >= 6}
+                onClick={() => onChange([...recettes, { item: "", ingredients: [{ items: [], nombre: 2 }] }])}>
+                <FontAwesomeIcon icon="fa-solid fa-plus" /> Ajouter une recette
+            </button>
+        </div>
+    );
+}
+
 function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
     const creation = !type;
     const reglage = (cle) => donnees.reglages.find((r) => r.cle === cle)?.valeur;
@@ -83,8 +176,9 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
         limite: type?.limite ?? "",
         produit: type?.produit ?? [],
         places: type?.places ?? "",
-        accepte: type?.accepte ?? [],
+        recettes: versRecettes(type?.recettes),
         production_max: type?.production_max ?? "",
+        emplacements: type?.emplacements ?? "",
         item: type?.item ?? "",
         effet: type?.effet ?? "",
     }));
@@ -100,12 +194,7 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
     // Rangés par unité (catalogue à pastilles UC / UM / UR) : la liste reste courte
     const finis = donnees.items_finis.map((i) => ({ value: i.item, label: i.label, groupe: i.unite }));
     const groupesFinis = Object.fromEntries(donnees.unites.map((u) => [u, u]));
-    // Un bâtiment à bonus produit un item fini (pas un item sans source) ou un item complexe (il prend alors sa recette)
-    const produits = [
-        ...donnees.items_finis.filter((i) => !i.sans_source).map((i) => ({ value: i.item, label: i.label, groupe: i.unite })),
-        ...(donnees.items_complexes ?? []).map((i) => ({ value: i.item, label: i.label, groupe: "complexe" })),
-    ];
-    const complexe = (donnees.items_complexes ?? []).some((i) => i.item === valeurs.item);
+    const receveur = ["civil", "militaire", "religieux"].includes(categorie);
 
     const enregistrer = async () => {
         const corps = {
@@ -115,7 +204,8 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
             effet: valeurs.effet,
         };
         if (categorie === "source") Object.assign(corps, { produit: valeurs.produit, places: entier(valeurs.places) });
-        if (categorie === "bonus") Object.assign(corps, { accepte: complexe ? [] : valeurs.accepte, item: valeurs.item || null, production_max: entier(valeurs.production_max) });
+        if (categorie === "bonus") Object.assign(corps, { recettes: depuisRecettes(valeurs.recettes), production_max: entier(valeurs.production_max) });
+        if (receveur) corps.emplacements = entier(valeurs.emplacements);
         if (categorie === "special") corps.item = valeurs.item || null;
         setOccupe(true);
         setErreur(null);
@@ -132,7 +222,8 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
 
     const incomplet = !valeurs.label.trim() || (creation && (!valeurs.type || !categorie))
         || (categorie === "source" && !paturage && !valeurs.produit.length)
-        || (categorie === "bonus" && (!valeurs.item || (!complexe && !valeurs.accepte.length)));
+        || (categorie === "bonus" && (!valeurs.recettes.length || valeurs.recettes.some((r) => !r.item || !r.ingredients.length
+            || r.ingredients.some((i) => !i.items.length || !(entier(i.nombre) >= 1)))));
 
     return (
         <Modale ouverte={ouverte} titre={creation ? "Ajouter un bâtiment" : `Modifier « ${type.label} »`} valider={creation ? "Ajouter" : "Enregistrer"}
@@ -179,25 +270,24 @@ function TypeModal({ ouverte, type, donnees, onFermer, onEnregistre }) {
                                 ? <p className="text-sm opacity-70">Le pâturage produit selon ses animaux.</p>
                                 : <Pastilles label="Items bruts produits" options={bruts} valeurs={valeurs.produit} onChange={(v) => changer("produit", v)} />}
                             <Nombre label="Items produits" value={valeurs.places} min={1} max={donnees.taux_max} onChange={(v) => changer("places", v)}
-                                placeholder={`Taux général : ${reglage("places_par_source")}`} aide="Vide : le taux général. Items bruts que la source met dans l'inventaire." />
+                                placeholder={`Taux général : ${reglage("places_par_source")}`} aide="Vide : le taux général. Items bruts, du type choisi par le joueur, que la source met dans l'inventaire." />
                         </fieldset>
                     ) : null}
 
                     {categorie === "bonus" ? (
                         <fieldset className="fieldset">
-                            <legend className="fieldset-legend">Production</legend>
-                            <span className="text-sm">Item produit</span>
-                            <Choix label="Item produit" name="item-fini" required forme="catalogue" groupes={{ ...groupesFinis, complexe: "Complexes" }} value={valeurs.item} onChange={(v) => changer("item", v)} options={produits} />
-                            {complexe ? (
-                                <p className="text-sm opacity-70 mt-2">Item complexe : chacun prend sa recette dans l'inventaire.</p>
-                            ) : (
-                                <>
-                                    <span className="text-sm mt-2">Items bruts transformés</span>
-                                    <Pastilles label="Items bruts acceptés" options={bruts} valeurs={valeurs.accepte} onChange={(v) => changer("accepte", v)} />
-                                </>
-                            )}
+                            <legend className="fieldset-legend">Recettes</legend>
+                            <Recettes recettes={valeurs.recettes} onChange={(v) => changer("recettes", v)} donnees={donnees} />
                             <Nombre label="Production au plus" value={valeurs.production_max} min={1} max={donnees.taux_max} onChange={(v) => changer("production_max", v)}
-                                placeholder={`Taux général : ${reglage("production_max")}`} aide="Vide : le taux général. Items que le bâtiment produit au plus." />
+                                placeholder={`Taux général : ${reglage("production_max")}`} aide="Vide : le taux général. Items que l'atelier produit au plus, toutes recettes confondues." />
+                        </fieldset>
+                    ) : null}
+
+                    {receveur ? (
+                        <fieldset className="fieldset">
+                            <legend className="fieldset-legend">Items reçus</legend>
+                            <Nombre label="Emplacements" value={valeurs.emplacements} min={1} max={donnees.taux_max} onChange={(v) => changer("emplacements", v)}
+                                placeholder={`Taux général : ${reglage("emplacements_par_batiment")}`} aide="Vide : le taux général. Items que le bâtiment reçoit au plus." />
                         </fieldset>
                     ) : null}
 
@@ -254,7 +344,7 @@ function Taux({ donnees, onEnregistre }) {
                 ))}
             </div>
             <p className="text-xs opacity-70">
-                Une source ou un bâtiment à bonus peut avoir son propre taux, qui passe avant celui-ci. Baisser un taux ne supprime rien :
+                Une source, un atelier ou un bâtiment qui reçoit des items peut avoir son propre taux, qui passe avant celui-ci. Baisser un taux ne supprime rien :
                 ce qui ne peut plus être produit passe en manque, et c'est signalé aux joueurs.
             </p>
             <div className="flex justify-end gap-2">
@@ -273,10 +363,15 @@ function LigneType({ type, donnees, onModifier, onRetablir, onSupprimer }) {
     const reglage = (cle) => donnees.reglages.find((r) => r.cle === cle)?.valeur;
     const fini = (cle) => [...donnees.items_finis, ...(donnees.items_complexes ?? [])].find((i) => i.item === cle)?.label ?? cle;
     const brut = (cle) => donnees.items_bruts.find((i) => i.item === cle)?.label ?? cle;
+    const nomItem = (cle) => cle.split(SEPARATEUR).map((c) => (donnees.items_bruts.some((i) => i.item === c) ? brut(c) : fini(c))).join(" ou ");
+    const recettes = Object.entries(type.recettes ?? {})
+        .map(([item, besoins]) => `${fini(item)} ← ${Object.entries(besoins).map(([c, n]) => `${n} ${nomItem(c)}`).join(" + ")}`);
     const details = [
         pointsTexte(type.points) === "aucun point" ? null : pointsTexte(type.points),
         type.categorie === "source" ? `${type.produit.length ? type.produit.map(brut).join(", ") : "selon ses animaux"} · ${type.places ?? reglage("places_par_source")} items${type.places ? "" : " (taux général)"}` : null,
-        type.categorie === "bonus" ? `${type.accepte.length ? type.accepte.map(brut).join(", ") : "recette"} → ${fini(type.item)} · ${type.production_max ?? reglage("production_max")} au plus${type.production_max ? "" : " (taux général)"}` : null,
+        type.categorie === "bonus" ? `${recettes.join(" ; ") || "aucune recette"} · ${type.production_max ?? reglage("production_max")} au plus${type.production_max ? "" : " (taux général)"}` : null,
+        ["civil", "militaire", "religieux"].includes(type.categorie)
+            ? `${type.emplacements ?? reglage("emplacements_par_batiment")} emplacement${(type.emplacements ?? reglage("emplacements_par_batiment")) > 1 ? "s" : ""}${type.emplacements ? "" : " (taux général)"}` : null,
         type.categorie === "special" && type.item ? `${fini(type.item)} sans source` : null,
         type.limite ? LIMITES.find((l) => l.value === type.limite)?.label.toLowerCase() : null,
     ].filter(Boolean);
@@ -316,7 +411,6 @@ function ItemModal({ ouverte, item, donnees, onFermer, onEnregistre }) {
     const [valeurs, setValeurs] = useState(() => ({
         item: item?.item ?? "",
         label: item?.label ?? "",
-        recette: item?.recette ?? {},
         donne_a: item?.donne_a ?? [],
         unite: item?.unite ?? "UC",
     }));
@@ -324,14 +418,12 @@ function ItemModal({ ouverte, item, donnees, onFermer, onEnregistre }) {
     const [occupe, setOccupe] = useState(false);
     const [erreur, setErreur] = useState(null);
     const changer = (cle, valeur) => setValeurs((prev) => ({ ...prev, [cle]: valeur }));
-    const ingredients = Object.keys(valeurs.recette);
-    const recette = (cles) => setValeurs((prev) => ({ ...prev, recette: Object.fromEntries(cles.map((c) => [c, prev.recette[c] ?? 1])) }));
 
     const enregistrer = async () => {
         setOccupe(true);
         setErreur(null);
         try {
-            const corps = { ...valeurs, recette: Object.fromEntries(Object.entries(valeurs.recette).map(([c, n]) => [c, entier(n)])) };
+            const corps = { ...valeurs };
             onEnregistre(creation ? await creerItemComplexe(corps) : await modifierItemComplexe(item.item, corps), creation ? "Item ajouté" : "Item modifié");
         } catch (error) {
             setErreur(`${creation ? "Ajout impossible" : "Modification impossible"} : ${messageErreur(error)}`);
@@ -340,8 +432,7 @@ function ItemModal({ ouverte, item, donnees, onFermer, onEnregistre }) {
         }
     };
 
-    const incomplet = !valeurs.label.trim() || !valeurs.item || !ingredients.length || !valeurs.donne_a.length
-        || Object.values(valeurs.recette).some((n) => !(entier(n) >= 1));
+    const incomplet = !valeurs.label.trim() || !valeurs.item || !valeurs.donne_a.length;
 
     return (
         <Modale ouverte={ouverte} titre={creation ? "Ajouter un item complexe" : `Modifier « ${item.label} »`} valider={creation ? "Ajouter" : "Enregistrer"}
@@ -359,20 +450,7 @@ function ItemModal({ ouverte, item, donnees, onFermer, onEnregistre }) {
                     </label>
                 ) : <p className="label text-xs font-mono">{item.item}</p>}
             </fieldset>
-            <fieldset className="fieldset">
-                <legend className="fieldset-legend">Recette</legend>
-                <Pastilles label="Items finis de la recette" options={donnees.items_finis.map((i) => ({ value: i.item, label: i.label }))}
-                    valeurs={ingredients} onChange={recette} />
-                {ingredients.length ? (
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
-                        {ingredients.map((c) => (
-                            <Nombre key={c} label={donnees.items_finis.find((i) => i.item === c)?.label ?? c} value={valeurs.recette[c]} min={1} max={donnees.taux_max}
-                                onChange={(v) => setValeurs((prev) => ({ ...prev, recette: { ...prev.recette, [c]: v } }))} />
-                        ))}
-                    </div>
-                ) : null}
-                <p className="label text-xs">Items finis pris dans l'inventaire pour en produire un.</p>
-            </fieldset>
+            <p className="text-sm opacity-70">Sa recette se donne dans l'atelier qui le produit (un bâtiment à bonus).</p>
             <fieldset className="fieldset">
                 <legend className="fieldset-legend">Reçu par</legend>
                 <Pastilles label="Bâtiments qui le reçoivent" options={(donnees.receveurs_possibles ?? []).map((b) => ({ value: b.type, label: b.label }))}
@@ -388,9 +466,9 @@ function ItemModal({ ouverte, item, donnees, onFermer, onEnregistre }) {
 }
 
 function LigneItem({ item, donnees, onModifier, onSupprimer }) {
-    const fini = (cle) => donnees.items_finis.find((i) => i.item === cle)?.label ?? cle;
     const batiment = (cle) => donnees.batiments.find((b) => b.type === cle)?.label ?? cle;
-    const blocage = item.produit_par.length ? `Produit par ${item.produit_par.map(batiment).join(", ")}` : item.utilise ? `Reçu ${item.utilise} fois dans les villes` : null;
+    const blocage = item.origine === "code" ? "Item d'origine (catalogue du code)"
+        : item.produit_par.length ? `Produit par ${item.produit_par.map(batiment).join(", ")}` : item.utilise ? `Reçu ${item.utilise} fois dans les villes` : null;
     return (
         <li className="flex items-center gap-3 bg-base-200 rounded-2xl p-3" data-item={item.item}>
             <FontAwesomeIcon icon="fa-solid fa-gem" className="opacity-70 w-5" />
@@ -400,7 +478,7 @@ function LigneItem({ item, donnees, onModifier, onSupprimer }) {
                     <span className="text-xs font-mono opacity-50">{item.item}</span>
                 </span>
                 <span className="text-sm opacity-70 break-words">
-                    {Object.entries(item.recette).map(([c, n]) => `${n} × ${fini(c)}`).join(" + ")} · +{donnees.reglages.find((r) => r.cle === "points_par_item_complexe")?.valeur} {item.unite} pour {item.donne_a.map(batiment).join(", ")}
+                    +{donnees.reglages.find((r) => r.cle === "points_par_item_complexe")?.valeur} {item.unite} pour {item.donne_a.map(batiment).join(", ")}
                     {item.produit_par.length ? ` · produit par ${item.produit_par.map(batiment).join(", ")}` : " · aucun bâtiment ne le produit"}
                 </span>
             </span>
@@ -527,7 +605,7 @@ export default function AdminScoreRpPage() {
                                     fonctions={[{ id: 1, title: "Ajouter", icon: "fas fa-plus", class: "bg-base-200 hover:bg-base-300", connected: true, authorisation: true, tooltip: { text: "Ajouter un item complexe", position: "bottom" }, function: () => setModale({ item: null }) }]}
                                 />
                                 <p className="text-sm opacity-70 px-1">
-                                    Un item complexe se produit à partir d'items finis (sa recette), par un bâtiment à bonus qui le produit, et rapporte
+                                    Un item complexe est produit par un atelier (sa recette prend un ingrédient de plus qu'un item fini), et rapporte
                                     +{donnees.reglages.find((r) => r.cle === "points_par_item_complexe")?.valeur} au bâtiment qui le reçoit.
                                 </p>
                                 {(donnees.items_complexes ?? []).length === 0 ? <p className="italic opacity-70 px-1">Aucun item complexe pour l'instant.</p> : (

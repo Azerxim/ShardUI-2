@@ -156,7 +156,7 @@ const SECTIONS = [
                 lien: "/codex#royaumes",
                 texte: "Les dirigeants déclarent les bâtiments de chaque ville sur sa fiche. Ils font ses habitants, son armée et ses religions : la population ne se compte plus aux lits posés.",
                 details: [
-                    "Trois sortes de points : unités civiles (les habitants, tirés des logements), militaires (les soldats, tirés des casernes, tours et forteresses) et religieuses (la part de chaque religion, tirée des lieux de culte).",
+                    "Trois sortes de points : unités civiles (les habitants, tirés des logements), militaires (les soldats, tirés des casernes et forteresses) et religieuses (la part de chaque religion, tirée des églises et cathédrales).",
                     "Une unité militaire vaut un soldat, jamais plus de 75 % des unités civiles.",
                     "Une production qui passe par l'inventaire : un champ, une mine ou un rucher fait tourner une boulangerie, une forge ou une ciergerie, dont les items renforcent les logements, les casernes ou les lieux de culte.",
                     "L'influence des religions dans une ville se calcule à partir de ses lieux de culte, au lieu d'être saisie à la main.",
@@ -170,9 +170,9 @@ const SECTIONS = [
                 lien: "/codex#royaumes",
                 texte: "Un bâtiment ne se relie plus à un autre : il choisit ce qu'il produit ou ce qu'il reçoit, et tout passe par l'inventaire des villes reliées entre elles.",
                 details: [
-                    "Une mine, un champ ou un pâturage met ses items bruts dans l'inventaire ; une forge ou une boulangerie y prend ce qu'il lui faut pour produire jusqu'à 4 items finis.",
-                    "Une maison, une caserne ou un temple reçoit 2 items au plus : +1 pour un item fini, +2 pour un item complexe ou sans source (savoir, soins…).",
-                    "Les items complexes se fabriquent à partir d'items finis, selon une recette.",
+                    "Une mine, un champ ou un pâturage met ses items bruts dans l'inventaire ; une forge ou une boulangerie y prend ce qu'il faut à ses recettes pour produire jusqu'à 4 items.",
+                    "Une maison, une caserne ou une église reçoit 1 item, un immeuble, une forteresse ou une cathédrale 2 : +1 pour un item fini, +2 pour un item complexe ou sans source (savoir, soins…). Chaque source et chaque atelier emploie un habitant (−1 UC).",
+                    "Les items complexes (habits de luxe, armes lourdes, vin…) demandent un ingrédient de plus que les items finis.",
                     "L'inventaire n'est jamais négatif : ce qui demande plus qu'il n'y a est refusé, avec ce qui manque.",
                     "Une route coupée ou occupée laisse passer les items quelques jours RP, en alerte (une semaine avec un entrepôt), puis ce qui passait par elle est suspendu.",
                     "Pendant une guerre, un item produit par un bâtiment occupé ne vaut que la moitié.",

@@ -43,7 +43,7 @@ export const GLOSSAIRE = {
     },
     score_rp: {
         terme: "Ouvrages Tempérance (score RP)",
-        definition: "Le score RP de Tetrago : ce que pèse une ville, calculé à partir des bâtiments que ses dirigeants déclarent : unités civiles (UC, les habitants, tirées des logements), militaires (UM, les soldats, tirées des casernes, tours et forteresses, jamais plus de 75 % des UC) et religieuses (UR, la puissance de chaque religion, tirée des lieux de culte). Sources et ateliers renforcent ces bâtiments en passant par l'inventaire : une mine y met du minerai, une forge en fait des armes, qu'une caserne reçoit. Les villes reliées par une route ou un port additionnent leurs points et partagent leur inventaire.",
+        definition: "Le score RP de Tetrago : ce que pèse une ville, calculé à partir des bâtiments que ses dirigeants déclarent : unités civiles (UC, les habitants, tirées des logements), militaires (UM, les soldats, tirées des casernes et forteresses, jamais plus de 75 % des UC) et religieuses (UR, la puissance de chaque religion, tirée des églises et cathédrales). Sources et ateliers renforcent ces bâtiments en passant par l'inventaire : une mine y met du fer, une forge en fait des armes, qu'une caserne reçoit. Chaque source et chaque atelier emploie un habitant (−1 UC). Les villes reliées par une route ou un port additionnent leurs points et partagent leur inventaire.",
     },
     occupation: {
         terme: "Occupation",
@@ -63,7 +63,7 @@ export const GLOSSAIRE = {
     },
     inventaire: {
         terme: "Inventaire",
-        definition: "Ce que produisent les bâtiments d'un réseau de villes reliées, pour les Ouvrages Tempérance : items bruts des sources (minerai, blé…), items finis des ateliers (armes, pain…) et items complexes. Chaque bâtiment y prend ce qu'il lui faut, dans l'ordre où il a été déclaré ; ce qui reste est libre et peut se céder. L'inventaire n'est jamais négatif : une déclaration qui demande plus qu'il n'y a est refusée.",
+        definition: "Ce que produisent les bâtiments d'un réseau de villes reliées, pour les Ouvrages Tempérance : items bruts des sources (6 d'un type choisi : fer, blé…), items finis des ateliers (armes, pain…) et items complexes. Chaque bâtiment y prend ce qu'il lui faut, dans l'ordre où il a été déclaré ; ce qui reste est libre et peut se céder. L'inventaire n'est jamais négatif : une déclaration qui demande plus qu'il n'y a est refusée.",
     },
     reseau_villes: {
         terme: "Réseau de villes",
@@ -75,7 +75,7 @@ export const GLOSSAIRE = {
     },
     item_complexe: {
         terme: "Item complexe",
-        definition: "Item des Ouvrages Tempérance fabriqué par un atelier à partir d'items finis, selon une recette (par exemple du pain et de la viande pour un festin). Reçu par un bâtiment, il rapporte +2 au lieu de +1 pour un item fini.",
+        definition: "Item des Ouvrages Tempérance fabriqué par un atelier avec un ingrédient de plus qu'un item fini (par exemple 2 fers et 1 charbon pour des armes lourdes, au lieu de 2 fers pour des armes légères). Reçu par un bâtiment, il rapporte +2 au lieu de +1 pour un item fini.",
     },
     commerciale: {
         terme: "Zone commerciale",

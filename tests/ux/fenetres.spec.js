@@ -19,7 +19,7 @@ test.beforeAll(async () => {
   ville = await apiPost("/civilisations/villes/create", fondateur.token, {
     title: `Vitrail ${uniqueSuffix()}`, civilisation_id: civilisationId, dimension_id: dimension?.id ?? 1, x: 0, z: 0, is_capital: false, is_public: true,
   });
-  await apiPost("/score-rp/batiments", fondateur.token, { ville_id: ville.id, type: "forteresse", nom: "Fort du Val" });
+  await apiPost("/score-rp/batiments", fondateur.token, { ville_id: ville.id, type: "bibliotheque", nom: "École du Val" });
 });
 
 test("une erreur reste dans la fenêtre, avec ce qui a été saisi", async ({ page, context }) => {
@@ -28,13 +28,13 @@ test("une erreur reste dans la fenêtre, avec ce qui a été saisi", async ({ pa
   await page.goto(`/civilisation/${civilisationId}/ville/${ville.id}#batiments`);
   await section(page).getByRole("button", { name: "Déclarer" }).first().click();
   const fenetre = page.locator("dialog[open]");
-  await choisir(fenetre.getByLabel("Type de bâtiment"), "forteresse");
-  await fenetre.getByLabel("Nom du bâtiment").fill("Second fort");
+  await choisir(fenetre.getByLabel("Type de bâtiment"), "bibliotheque");
+  await fenetre.getByLabel("Nom du bâtiment").fill("Seconde école");
   await fenetre.getByRole("button", { name: "Déclarer" }).click();
 
-  // Une forteresse par ville : l'API refuse, la fenêtre reste ouverte et le dit
+  // Une bibliothèque par ville : l'API refuse, la fenêtre reste ouverte et le dit
   await expect(fenetre.getByRole("alert")).toContainText("un seul par ville");
-  await expect(fenetre.getByLabel("Nom du bâtiment")).toHaveValue("Second fort");
+  await expect(fenetre.getByLabel("Nom du bâtiment")).toHaveValue("Seconde école");
   await expect(page.locator(".alerte:visible")).toHaveCount(0);
 
   // Fermée puis rouverte : elle repart vierge, sans l'erreur
@@ -77,7 +77,7 @@ test("le type de bâtiment se choisit dans un catalogue, sans liste déroulante"
   await expect(types.getByRole("radio")).toHaveCount(1);
   await types.locator("label", { hasText: "Immeuble" }).click();
   await expect(types.getByRole("radio", { name: "Immeuble", exact: true })).toBeChecked();
-  await expect(types.locator("label", { hasText: "Immeuble" })).toContainText("10 UC");
+  await expect(types.locator("label", { hasText: "Immeuble" })).toContainText("3 UC");
 
   // Au clavier : les flèches passent d'un choix à l'autre
   await fenetre.getByLabel("Rechercher un choix").fill("");

@@ -48,7 +48,7 @@ test("relier deux villes de la civilisation additionne leurs points", async ({ p
   await expect(connexion(page, mont.title)).toContainText("Route « Route du sel »");
   await expect(section(page)).toContainText(`Reliée à ${mont.title}`);
   // Les UC de Mont comptent dans le total des villes reliées
-  await expect(section(page)).toContainText("10 UC");
+  await expect(section(page)).toContainText("3 UC");
 });
 
 test("une route trop longue sans cartographe est refusée", async () => {

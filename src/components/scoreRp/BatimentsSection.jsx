@@ -6,7 +6,7 @@ import TitleH2 from "@/components/ui/TitleH2";
 import EtatVide from "@/components/ui/EtatVide";
 import Aide from "@/components/aide/Aide";
 import BatimentFormModal from "@/components/scoreRp/BatimentFormModal";
-import { ProductionModal, ReceptionsModal, RepartitionModal } from "@/components/scoreRp/ProductionModals";
+import { ChoixSourceModal, ProductionModal, ReceptionsModal } from "@/components/scoreRp/ProductionModals";
 import ConnexionFormModal from "@/components/scoreRp/ConnexionFormModal";
 import ConnexionsListe from "@/components/scoreRp/ConnexionsListe";
 import { actionConnexion, getScoreCatalogue, getScoreVille, supprimerBatiment, supprimerConnexion } from "@/services/api";
@@ -49,7 +49,12 @@ function Points({ batiment }) {
     if (!liste.length) return null;
     return (
         <span className="flex flex-wrap gap-1 shrink-0 justify-end">
-            {liste.map(({ unite, valeur }) => (
+            {liste.map(({ unite, valeur }) => valeur < 0 ? (
+                // Une source ou un atelier : les habitants qui y travaillent
+                <span key={unite} className="badge badge-sm badge-soft badge-neutral tabular-nums font-semibold" title="Les habitants qui y travaillent">
+                    −{nombreScore(-valeur)} {unite}
+                </span>
+            ) : (
                 <span key={unite} className="badge badge-sm badge-soft badge-primary tabular-nums font-semibold">+{nombreScore(valeur)} {unite}</span>
             ))}
         </span>
@@ -73,10 +78,15 @@ function Production({ batiment, catalogue }) {
         lignes.push(<span key="source">Produit {produits.length ? produits.map(([item, n]) => `${n} × ${labelItem(catalogue, item)}`).join(", ") : "rien"}</span>);
     }
     if (batiment.categorie === "bonus") {
-        const item = labelItem(catalogue, batiment.item);
-        lignes.push(batiment.quantite
-            ? <span key="bonus" className="flex flex-wrap items-center gap-1">Produit {batiment.produits} / {batiment.quantite} × {item} (au plus {batiment.production_max}) <Statut statut={batiment.statut} /></span>
-            : <span key="bonus">Ne produit rien : choisissez combien de {item.toLowerCase()} il produit</span>);
+        const choisies = (batiment.recettes ?? []).filter((r) => r.quantite > 0);
+        lignes.push(choisies.length
+            ? (
+                <span key="bonus" className="flex flex-wrap items-center gap-1">
+                    Produit {choisies.map((r) => `${r.produits} / ${r.quantite} × ${r.label}`).join(", ")} (au plus {batiment.production_max} en tout)
+                    {[...new Set(choisies.map((r) => r.statut))].map((statut) => <Statut key={statut} statut={statut} />)}
+                </span>
+            )
+            : <span key="bonus">Ne produit rien : choisissez ce qu'il produit ({(batiment.recettes ?? []).map((r) => r.label.toLowerCase()).join(", ")})</span>);
     } else if (batiment.item) {
         lignes.push(<span key="sans-source">Produit 1 × {labelItem(catalogue, batiment.item)} sans source</span>);
     }
@@ -87,7 +97,7 @@ function Production({ batiment, catalogue }) {
                 Reçoit {compteItems(recues.map((r) => r.item), catalogue)} ({batiment.items_recus} / {batiment.emplacements})
                 {[...new Set(recues.map((r) => r.statut))].map((statut) => <Statut key={statut} statut={statut} />)}
             </span>
-        ) : <span key="recoit">Ne reçoit aucun item ({batiment.emplacements} emplacements)</span>);
+        ) : <span key="recoit">Ne reçoit aucun item ({batiment.emplacements} emplacement{batiment.emplacements > 1 ? "s" : ""})</span>);
     }
     if (!lignes.length && !batiment.anomalies) return null;
     return (
@@ -182,7 +192,7 @@ function LigneBatiment({ batiment, catalogue, details, peutModifier, actions }) 
                         </button>
                         <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box z-10 w-48 p-2 shadow">
                             {batiment.categorie === "bonus" ? <li><button type="button" onClick={() => actions.production(batiment)}><FontAwesomeIcon icon="fa-solid fa-industry" />Production</button></li> : null}
-                            {batiment.type === "paturage" && batiment.repartition !== undefined ? <li><button type="button" onClick={() => actions.repartition(batiment)}><FontAwesomeIcon icon="fa-solid fa-scale-balanced" />Répartition</button></li> : null}
+                            {batiment.categorie === "source" && (batiment.produits_possibles ?? []).length > 1 ? <li><button type="button" onClick={() => actions.choixSource(batiment)}><FontAwesomeIcon icon="fa-solid fa-wheat-awn" />Production</button></li> : null}
                             {batiment.receptions !== undefined ? <li><button type="button" onClick={() => actions.receptions(batiment)}><FontAwesomeIcon icon="fa-solid fa-box-open" />Items reçus</button></li> : null}
                             <li><button type="button" onClick={() => actions.modifier(batiment)}><FontAwesomeIcon icon="fa-solid fa-pen" />Modifier</button></li>
                             <li><button type="button" className="text-error" onClick={() => actions.supprimer(batiment)}><FontAwesomeIcon icon="fa-solid fa-trash" />Supprimer</button></li>
@@ -200,7 +210,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
     const [donnees, setDonnees] = useState(null);
     const [catalogue, setCatalogue] = useState(null);
     const [erreur, setErreur] = useState(false);
-    // { mode: "creer" | "modifier" | "connexion" | "production" | "repartition" | "receptions", batiment, cle }
+    // { mode: "creer" | "modifier" | "connexion" | "production" | "source" | "receptions", batiment, cle }
     const [modale, setModale] = useState(null);
 
     useEffect(() => {
@@ -291,7 +301,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
     const actions = {
         modifier: (batiment) => ouvrir("modifier", batiment),
         production: (batiment) => ouvrir("production", batiment),
-        repartition: (batiment) => ouvrir("repartition", batiment),
+        choixSource: (batiment) => ouvrir("source", batiment),
         receptions: (batiment) => ouvrir("receptions", batiment),
         supprimer,
     };
@@ -404,8 +414,8 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
                 <ProductionModal key={modale.cle} ouverte batiment={parId[modale.batiment.id]} inventaire={donnees?.inventaire} catalogue={catalogue}
                     onFermer={() => setModale(null)} onEnregistre={enregistre} />
             ) : null}
-            {peutModifier && catalogue && modale?.mode === "repartition" && parId[modale.batiment.id] ? (
-                <RepartitionModal key={modale.cle} ouverte batiment={parId[modale.batiment.id]} catalogue={catalogue}
+            {peutModifier && catalogue && modale?.mode === "source" && parId[modale.batiment.id] ? (
+                <ChoixSourceModal key={modale.cle} ouverte batiment={parId[modale.batiment.id]} catalogue={catalogue}
                     onFermer={() => setModale(null)} onEnregistre={enregistre} />
             ) : null}
             {peutModifier && catalogue && modale?.mode === "receptions" && parId[modale.batiment.id] ? (

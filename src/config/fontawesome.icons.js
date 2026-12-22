@@ -17,6 +17,7 @@ import { definition as fasAnglesDown } from "@fortawesome/free-solid-svg-icons/f
 import { definition as fasAnglesLeft } from "@fortawesome/free-solid-svg-icons/faAnglesLeft";
 import { definition as fasAnglesRight } from "@fortawesome/free-solid-svg-icons/faAnglesRight";
 import { definition as fasAnglesUp } from "@fortawesome/free-solid-svg-icons/faAnglesUp";
+import { definition as fasAppleWhole } from "@fortawesome/free-solid-svg-icons/faAppleWhole";
 import { definition as fasArchway } from "@fortawesome/free-solid-svg-icons/faArchway";
 import { definition as fasArrowDown } from "@fortawesome/free-solid-svg-icons/faArrowDown";
 import { definition as fasArrowDownShortWide } from "@fortawesome/free-solid-svg-icons/faArrowDownShortWide";
@@ -60,6 +61,7 @@ import { definition as fasCalendarDays } from "@fortawesome/free-solid-svg-icons
 import { definition as fasCalendarWeek } from "@fortawesome/free-solid-svg-icons/faCalendarWeek";
 import { definition as fasCalendarXmark } from "@fortawesome/free-solid-svg-icons/faCalendarXmark";
 import { definition as fasCamera } from "@fortawesome/free-solid-svg-icons/faCamera";
+import { definition as fasCandyCane } from "@fortawesome/free-solid-svg-icons/faCandyCane";
 import { definition as fasCashRegister } from "@fortawesome/free-solid-svg-icons/faCashRegister";
 import { definition as fasChair } from "@fortawesome/free-solid-svg-icons/faChair";
 import { definition as fasChampagneGlasses } from "@fortawesome/free-solid-svg-icons/faChampagneGlasses";
@@ -68,6 +70,7 @@ import { definition as fasChartSimple } from "@fortawesome/free-solid-svg-icons/
 import { definition as fasCheck } from "@fortawesome/free-solid-svg-icons/faCheck";
 import { definition as fasCheckDouble } from "@fortawesome/free-solid-svg-icons/faCheckDouble";
 import { definition as fasCheckToSlot } from "@fortawesome/free-solid-svg-icons/faCheckToSlot";
+import { definition as fasCheese } from "@fortawesome/free-solid-svg-icons/faCheese";
 import { definition as fasChessKing } from "@fortawesome/free-solid-svg-icons/faChessKing";
 import { definition as fasChessKnight } from "@fortawesome/free-solid-svg-icons/faChessKnight";
 import { definition as fasChessRook } from "@fortawesome/free-solid-svg-icons/faChessRook";
@@ -138,7 +141,6 @@ import { definition as fasGavel } from "@fortawesome/free-solid-svg-icons/faGave
 import { definition as fasGears } from "@fortawesome/free-solid-svg-icons/faGears";
 import { definition as fasGem } from "@fortawesome/free-solid-svg-icons/faGem";
 import { definition as fasGlobe } from "@fortawesome/free-solid-svg-icons/faGlobe";
-import { definition as fasGopuram } from "@fortawesome/free-solid-svg-icons/faGopuram";
 import { definition as fasGripVertical } from "@fortawesome/free-solid-svg-icons/faGripVertical";
 import { definition as fasHammer } from "@fortawesome/free-solid-svg-icons/faHammer";
 import { definition as fasHand } from "@fortawesome/free-solid-svg-icons/faHand";
@@ -251,7 +253,6 @@ import { definition as fasSignsPost } from "@fortawesome/free-solid-svg-icons/fa
 import { definition as fasSitemap } from "@fortawesome/free-solid-svg-icons/faSitemap";
 import { definition as fasSkull } from "@fortawesome/free-solid-svg-icons/faSkull";
 import { definition as fasSliders } from "@fortawesome/free-solid-svg-icons/faSliders";
-import { definition as fasSmog } from "@fortawesome/free-solid-svg-icons/faSmog";
 import { definition as fasSort } from "@fortawesome/free-solid-svg-icons/faSort";
 import { definition as fasSortDown } from "@fortawesome/free-solid-svg-icons/faSortDown";
 import { definition as fasSortUp } from "@fortawesome/free-solid-svg-icons/faSortUp";
@@ -271,7 +272,6 @@ import { definition as fasTerminal } from "@fortawesome/free-solid-svg-icons/faT
 import { definition as fasTimeline } from "@fortawesome/free-solid-svg-icons/faTimeline";
 import { definition as fasToolbox } from "@fortawesome/free-solid-svg-icons/faToolbox";
 import { definition as fasToriiGate } from "@fortawesome/free-solid-svg-icons/faToriiGate";
-import { definition as fasTowerObservation } from "@fortawesome/free-solid-svg-icons/faTowerObservation";
 import { definition as fasTrash } from "@fortawesome/free-solid-svg-icons/faTrash";
 import { definition as fasTree } from "@fortawesome/free-solid-svg-icons/faTree";
 import { definition as fasTriangleExclamation } from "@fortawesome/free-solid-svg-icons/faTriangleExclamation";
@@ -297,7 +297,6 @@ import { definition as fasWheatAwn } from "@fortawesome/free-solid-svg-icons/faW
 import { definition as fasWindowMaximize } from "@fortawesome/free-solid-svg-icons/faWindowMaximize";
 import { definition as fasWindowRestore } from "@fortawesome/free-solid-svg-icons/faWindowRestore";
 import { definition as fasWineBottle } from "@fortawesome/free-solid-svg-icons/faWineBottle";
-import { definition as fasWineGlass } from "@fortawesome/free-solid-svg-icons/faWineGlass";
 import { definition as fasWrench } from "@fortawesome/free-solid-svg-icons/faWrench";
 import { definition as fasXmark } from "@fortawesome/free-solid-svg-icons/faXmark";
 
@@ -319,6 +318,7 @@ export default [
     fasAnglesLeft,
     fasAnglesRight,
     fasAnglesUp,
+    fasAppleWhole,
     fasArchway,
     fasArrowDown,
     fasArrowDownShortWide,
@@ -362,6 +362,7 @@ export default [
     fasCalendarWeek,
     fasCalendarXmark,
     fasCamera,
+    fasCandyCane,
     fasCashRegister,
     fasChair,
     fasChampagneGlasses,
@@ -370,6 +371,7 @@ export default [
     fasCheck,
     fasCheckDouble,
     fasCheckToSlot,
+    fasCheese,
     fasChessKing,
     fasChessKnight,
     fasChessRook,
@@ -440,7 +442,6 @@ export default [
     fasGears,
     fasGem,
     fasGlobe,
-    fasGopuram,
     fasGripVertical,
     fasHammer,
     fasHand,
@@ -553,7 +554,6 @@ export default [
     fasSitemap,
     fasSkull,
     fasSliders,
-    fasSmog,
     fasSort,
     fasSortDown,
     fasSortUp,
@@ -573,7 +573,6 @@ export default [
     fasTimeline,
     fasToolbox,
     fasToriiGate,
-    fasTowerObservation,
     fasTrash,
     fasTree,
     fasTriangleExclamation,
@@ -599,7 +598,6 @@ export default [
     fasWindowMaximize,
     fasWindowRestore,
     fasWineBottle,
-    fasWineGlass,
     fasWrench,
     fasXmark,
 ];

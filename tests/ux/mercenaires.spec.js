@@ -29,12 +29,12 @@ test.beforeAll(async () => {
   moderateur = await createSession("juge");
   makeModerateur(moderateur.account.username);
   const [dimension] = await apiGet("/cartographie/dimensions/read");
-  // Armée de la ville : ses casernes (5 soldats chacune), deux immeubles (20 habitants) pour ne pas dépasser 75 %
+  // Armée de la ville : ses forteresses (3 soldats chacune) et casernes (1), sept immeubles (21 habitants) pour ne pas dépasser 75 %
   const civ = async (session, nom, soldats) => {
     const civilisationId = (await apiPost("/civilisations/create", session.token, { title: `${nom} ${suffixe}`, is_public: true })).civilisation.id;
     await creerVille(session.token, {
       title: `Fort de ${nom} ${suffixe}`, civilisation_id: civilisationId, dimension_id: dimension?.id ?? 1, x: 0, z: 0, is_capital: false, is_public: true,
-    }, { immeubles: 2, casernes: soldats / 5 });
+    }, { immeubles: 7, forteresses: Math.floor(soldats / 3), casernes: soldats % 3 });
     return civilisationId;
   };
   const nord = await civ(attaquant, "Nord", 10);
