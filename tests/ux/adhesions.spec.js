@@ -75,7 +75,8 @@ test("le joueur demande à rejoindre, peut retirer sa demande, puis la renvoie",
 test("le Fondateur accepte la demande : le joueur devient membre et peut y installer ses personnages", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, fondateur);
-  await page.goto(`/civilisation/${civilisationId}`);
+  // Le lien de la notification mène à la section, dans l'onglet « Politique »
+  await page.goto(`/civilisation/${civilisationId}#demandes-adhesion`);
   const demandes = main(page).locator("#demandes-adhesion");
   await expect(demandes).toContainText("Demandes d'adhésion (1)");
   await expect(demandes).toContainText("Forgeron venu du nord.");

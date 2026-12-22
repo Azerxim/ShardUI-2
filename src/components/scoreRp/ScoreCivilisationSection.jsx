@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import TitleH2 from "@/components/ui/TitleH2";
+import EtatVide from "@/components/ui/EtatVide";
 import { getScoreCivilisation } from "@/services/api";
 import { UNITES, nombreScore } from "@/config/scoreRp";
 
 // ===== Score RP d'une civilisation =====
 // Total de la civilisation (toutes ses villes, privées comprises) et tableau par ville visible : bâtiments déclarés,
 // UC, UM retenues (plafonnées à 75 % des UC des villes reliées) et UR. Les bâtiments se déclarent sur la fiche de chaque
-// ville. Pas de classement entre civilisations. Section masquée tant qu'aucune ville n'a de bâtiment.
+// ville. Pas de classement entre civilisations. Tant qu'aucune ville n'a de bâtiment, un état vide le dit (la section
+// ouvre l'onglet « Économie » de la fiche).
 
 export default function ScoreCivilisationSection({ civilisationId }) {
     const [donnees, setDonnees] = useState(null);
@@ -21,7 +23,21 @@ export default function ScoreCivilisationSection({ civilisationId }) {
         return () => { actif = false; };
     }, [civilisationId]);
 
-    if (!donnees || !donnees.villes.some((ville) => ville.batiments > 0)) return null;
+    if (!donnees) return null;
+    if (!donnees.villes.some((ville) => ville.batiments > 0)) {
+        return (
+            <section id="score-rp" className="flex flex-col gap-3 w-full scroll-mt-24">
+                <TitleH2 text="Score RP" icon="fas fa-chess-rook" aide="score_rp" />
+                <EtatVide
+                    icon="fa-solid fa-chess-rook"
+                    texte="Aucun bâtiment n'est encore déclaré dans ses villes."
+                    aide={donnees.villes.length
+                        ? "Les dirigeants déclarent les bâtiments sur la fiche de chaque ville : habitants, armée et religions en découlent."
+                        : "Il lui faut d'abord une ville, où ses dirigeants déclareront ses bâtiments."}
+                />
+            </section>
+        );
+    }
     const { total } = donnees;
 
     return (

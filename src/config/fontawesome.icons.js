@@ -46,6 +46,7 @@ import { definition as fasBookSkull } from "@fortawesome/free-solid-svg-icons/fa
 import { definition as fasBookmark } from "@fortawesome/free-solid-svg-icons/faBookmark";
 import { definition as fasBoxArchive } from "@fortawesome/free-solid-svg-icons/faBoxArchive";
 import { definition as fasBoxOpen } from "@fortawesome/free-solid-svg-icons/faBoxOpen";
+import { definition as fasBoxesStacked } from "@fortawesome/free-solid-svg-icons/faBoxesStacked";
 import { definition as fasBreadSlice } from "@fortawesome/free-solid-svg-icons/faBreadSlice";
 import { definition as fasBug } from "@fortawesome/free-solid-svg-icons/faBug";
 import { definition as fasBuilding } from "@fortawesome/free-solid-svg-icons/faBuilding";
@@ -158,6 +159,7 @@ import { definition as fasIdCard } from "@fortawesome/free-solid-svg-icons/faIdC
 import { definition as fasImage } from "@fortawesome/free-solid-svg-icons/faImage";
 import { definition as fasImages } from "@fortawesome/free-solid-svg-icons/faImages";
 import { definition as fasInbox } from "@fortawesome/free-solid-svg-icons/faInbox";
+import { definition as fasIndustry } from "@fortawesome/free-solid-svg-icons/faIndustry";
 import { definition as fasInfo } from "@fortawesome/free-solid-svg-icons/faInfo";
 import { definition as fasItalic } from "@fortawesome/free-solid-svg-icons/faItalic";
 import { definition as fasKey } from "@fortawesome/free-solid-svg-icons/faKey";
@@ -218,7 +220,6 @@ import { definition as fasPersonWalking } from "@fortawesome/free-solid-svg-icon
 import { definition as fasPersonWalkingArrowRight } from "@fortawesome/free-solid-svg-icons/faPersonWalkingArrowRight";
 import { definition as fasPlaceOfWorship } from "@fortawesome/free-solid-svg-icons/faPlaceOfWorship";
 import { definition as fasPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
-import { definition as fasPlug } from "@fortawesome/free-solid-svg-icons/faPlug";
 import { definition as fasPlugCircleXmark } from "@fortawesome/free-solid-svg-icons/faPlugCircleXmark";
 import { definition as fasPlus } from "@fortawesome/free-solid-svg-icons/faPlus";
 import { definition as fasPrint } from "@fortawesome/free-solid-svg-icons/faPrint";
@@ -240,7 +241,6 @@ import { definition as fasScrewdriverWrench } from "@fortawesome/free-solid-svg-
 import { definition as fasScroll } from "@fortawesome/free-solid-svg-icons/faScroll";
 import { definition as fasSeedling } from "@fortawesome/free-solid-svg-icons/faSeedling";
 import { definition as fasServer } from "@fortawesome/free-solid-svg-icons/faServer";
-import { definition as fasShareNodes } from "@fortawesome/free-solid-svg-icons/faShareNodes";
 import { definition as fasShield } from "@fortawesome/free-solid-svg-icons/faShield";
 import { definition as fasShieldHalved } from "@fortawesome/free-solid-svg-icons/faShieldHalved";
 import { definition as fasShirt } from "@fortawesome/free-solid-svg-icons/faShirt";
@@ -348,6 +348,7 @@ export default [
     fasBookmark,
     fasBoxArchive,
     fasBoxOpen,
+    fasBoxesStacked,
     fasBreadSlice,
     fasBug,
     fasBuilding,
@@ -460,6 +461,7 @@ export default [
     fasImage,
     fasImages,
     fasInbox,
+    fasIndustry,
     fasInfo,
     fasItalic,
     fasKey,
@@ -520,7 +522,6 @@ export default [
     fasPersonWalkingArrowRight,
     fasPlaceOfWorship,
     fasPlay,
-    fasPlug,
     fasPlugCircleXmark,
     fasPlus,
     fasPrint,
@@ -542,7 +543,6 @@ export default [
     fasScroll,
     fasSeedling,
     fasServer,
-    fasShareNodes,
     fasShield,
     fasShieldHalved,
     fasShirt,

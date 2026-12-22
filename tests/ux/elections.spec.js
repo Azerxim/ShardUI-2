@@ -70,7 +70,7 @@ test("le fondateur crée les postes du gouvernement, le premier représente la c
 test("le fondateur ouvre un scrutin qui met le poste de roi en jeu", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, fondateur);
-  await page.goto(`/civilisation/${civilisationId}`);
+  await page.goto(`/civilisation/${civilisationId}#politique`);
   await page.getByRole("button", { name: "Scrutin" }).click();
   const modale = page.locator("dialog[open]");
   await modale.locator('input[name="title"]').fill(`Couronnement ${suffixe}`);
@@ -245,7 +245,7 @@ test("la fiche de la civilisation ne montre que les scrutins en cours et les deu
   await apiPost("/elections", fondateur.token, { title: `Ban des récoltes ${suffixe}`, entity_type: "civilisation", entity_id: civilisationId, vote_debut: iso(60), vote_fin: iso(120) });
 
   await blockExternalRequests(page);
-  await page.goto(`/civilisation/${civilisationId}`);
+  await page.goto(`/civilisation/${civilisationId}#politique`);
   const section = page.locator("#elections");
   await expect(section.getByRole("link", { name: `Ban des récoltes ${suffixe}` })).toBeVisible();
   await expect(section.getByRole("link", { name: `Sans candidat ${suffixe}` })).toBeVisible();

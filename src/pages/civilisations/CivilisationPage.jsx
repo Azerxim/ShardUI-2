@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -9,7 +9,7 @@ import Skeleton from "@/components/ui/Skeleton";
 import TitleH1 from "@/components/ui/TitleH1";
 import EnTeteFiche from "@/components/ui/EnTeteFiche";
 import Blason from "@/components/ui/Blason";
-import SommaireFiche from "@/components/ui/SommaireFiche";
+import Onglets, { PanneauOnglet } from "@/components/ui/Onglets";
 import PostesGouvernement from "@/components/elections/PostesGouvernement";
 import ElectionsSection from "@/components/elections/ElectionsSection";
 import TitleH2 from "@/components/ui/TitleH2";
@@ -61,6 +61,27 @@ import EtatVide from '@/components/ui/EtatVide';
 const ROLE_ORDER = { Fondateur: 0, Admin: 1 };
 const TRANSFER_MODAL_ID = "civilisation-transfer-founder-modal";
 
+// Onglets de la fiche : la présentation d'abord (introduction et description), le reste rangé par thème. La colonne de
+// droite (chiffres clés, gouvernement, diplomatie) reste visible sur tous les onglets. L'adresse suit l'onglet
+// (#economie…) ; un lien vers une section intérieure (#score-rp, #commerce, #elections…) ouvre son onglet.
+const PREFIXE_ONGLETS = "civilisation";
+const ONGLETS = [
+    { id: "presentation", text: "Présentation", icon: "fa-solid fa-scroll" },
+    { id: "villes", text: "Villes", icon: "fa-solid fa-city" },
+    { id: "economie", text: "Économie", icon: "fa-solid fa-coins" },
+    { id: "politique", text: "Politique", icon: "fa-solid fa-landmark" },
+    { id: "personnages", text: "Personnages", icon: "fa-solid fa-masks-theater" },
+    { id: "bibliotheque", text: "Bibliothèque", icon: "fa-solid fa-book" },
+    { id: "historique", text: "Historique", icon: "fa-solid fa-clock-rotate-left" },
+];
+const ancreActuelle = () => decodeURIComponent(window.location.hash.slice(1));
+// Onglet qui contient l'élément d'id `ancre` (les panneaux fermés restent montés)
+const ongletDeElement = (ancre) => {
+    const panneau = ancre ? document.getElementById(ancre)?.closest('[role="tabpanel"]') : null;
+    const id = panneau?.id?.slice(PREFIXE_ONGLETS.length + 1);
+    return ONGLETS.some((onglet) => onglet.id === id) ? id : null;
+};
+
 const formatDate = (date) => date ? new Date(date).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }) : null;
 
 // Capitale d'abord, puis ordre alphabétique
@@ -96,6 +117,45 @@ export default function CivilisationPage() {
     const [score, setScore] = useState(null);
     // Couleur de la civilisation (sinon de ses frontières sur la carte) : celle de l'en-tête de la fiche
     const couleur = useCouleurCivilisation(id, civilisation ? civilisation.color ?? null : undefined);
+    const [onglet, setOnglet] = useState(() => (ONGLETS.some((o) => o.id === ancreActuelle()) ? ancreActuelle() : "presentation"));
+
+    // replaceState : l'adresse suit l'onglet sans faire défiler la page ni allonger l'historique
+    const ouvrirOnglet = useCallback((ongletId) => {
+        setOnglet(ongletId);
+        window.history.replaceState(null, "", `#${ongletId}`);
+    }, []);
+
+    // Ancre d'une section intérieure : ouvre son onglet puis y descend. Les sections se chargent chacune de leur côté :
+    // on attend qu'elle existe (5 s au plus).
+    useEffect(() => {
+        let minuteur = null;
+        const suivre = () => {
+            const ancre = ancreActuelle();
+            if (!ancre) return;
+            if (ONGLETS.some((o) => o.id === ancre)) {
+                setOnglet(ancre);
+                return;
+            }
+            let essais = 0;
+            const chercher = () => {
+                const cible = ongletDeElement(ancre);
+                if (cible) {
+                    setOnglet(cible);
+                    requestAnimationFrame(() => document.getElementById(ancre)?.scrollIntoView({ block: "start" }));
+                } else if (essais++ < 50) {
+                    minuteur = setTimeout(chercher, 100);
+                }
+            };
+            clearTimeout(minuteur);
+            chercher();
+        };
+        suivre();
+        window.addEventListener("hashchange", suivre);
+        return () => {
+            window.removeEventListener("hashchange", suivre);
+            clearTimeout(minuteur);
+        };
+    }, [id]);
 
     usePageTitle(civilisation?.title);
 
@@ -324,18 +384,24 @@ export default function CivilisationPage() {
                     </span>
                 </div>
             ) : null}
-            <SommaireFiche />
 
-            {/* Corps en deux colonnes, comme la maquette : le contenu à gauche ; chiffres clés, gouvernement et diplomatie
-                à droite. Sur téléphone, la colonne de droite passe au-dessus du contenu. */}
-            <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
-                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0">
+            {/* Corps en deux colonnes : les onglets à gauche ; à droite, visibles sur tous les onglets, comment rejoindre la
+                civilisation et ses chiffres clés, puis son gouvernement et sa diplomatie. Sur téléphone : chiffres clés, onglets,
+                puis gouvernement et diplomatie. La seconde ligne de la grille prend la place restante : pas de trou entre
+                les deux blocs de droite. */}
+            <div className="fiche grid grid-cols-1 lg:grid-cols-3 lg:grid-rows-[auto_1fr] gap-x-10 w-full items-start">
+                <div className="lg:col-span-2 lg:row-span-2 flex flex-col gap-2 min-w-0 mt-4">
+                    <Onglets onglets={ONGLETS} actif={onglet} onChange={ouvrirOnglet} label={`Fiche de ${civilisation.title}`} prefixe={PREFIXE_ONGLETS} variante="bordure" />
+
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="presentation" actif={onglet} className="flex flex-col gap-2">
                     <TitleH2 text="Introduction" icon="fas fa-pen-nib" />
                     <MarkdownTextEditor value={civilisation.description || 'Aucune description'} />
 
                     <TitleH2 text="Description" icon="fas fa-book" />
                     <DescriptionLongue type="civilisation" id={civilisation.id} auth={auth} />
+                </PanneauOnglet>
 
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="villes" actif={onglet} className="flex flex-col gap-2">
                 <TitleH2 text="Villes" icon="fas fa-city" fonctions={FctVilles} aide="ville" />
                 {villes.length === 0 ? (
                     <EtatVide
@@ -347,10 +413,6 @@ export default function CivilisationPage() {
                 ) : (
                     <VillesList villes={villes} civilisationId={civilisation.id} dimensions={dimensions} auth={auth} />
                 )}
-
-                <ScoreCivilisationSection civilisationId={civilisation.id} />
-                <CommerceSection civilisationId={civilisation.id} />
-                <MonumentsSection civilisationId={civilisation.id} />
 
                 {dirigees.length > 0 ? (
                     <>
@@ -373,7 +435,15 @@ export default function CivilisationPage() {
                         </div>
                     </>
                 ) : null}
+                </PanneauOnglet>
 
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="economie" actif={onglet} className="flex flex-col gap-2">
+                    <ScoreCivilisationSection civilisationId={civilisation.id} />
+                    <CommerceSection civilisationId={civilisation.id} />
+                    <MonumentsSection civilisationId={civilisation.id} />
+                </PanneauOnglet>
+
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="politique" actif={onglet} className="flex flex-col gap-2">
                     <ElectionsSection entityType="civilisation" entityId={civilisation.id} peutOrganiser={auth} villes={villes} derniersClos={2} />
 
                 <TitleH2 text="Membres" icon="fas fa-users" fonctions={FctMembers} />
@@ -394,7 +464,6 @@ export default function CivilisationPage() {
                         <i>Aucun membre pour cette civilisation.</i>
                     )}
                 </div>
-                <JoinHint members={members} entity="cette civilisation" civilisationId={civilisation.id} />
                 {auth ? (
                     // Accepter une demande ajoute un Membre : la liste des membres est relue
                     <DemandesAdhesion
@@ -402,12 +471,16 @@ export default function CivilisationPage() {
                         onAccepte={() => getCivilisationById(id).then((data) => updateMembers(data.members ?? [])).catch(() => { })}
                     />
                 ) : null}
+                </PanneauOnglet>
 
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="personnages" actif={onglet} className="flex flex-col gap-2">
                     {/* Seuls ses membres (et les administrateurs) installent un personnage dans la civilisation */}
                     <ResidentsSection type="civilisation" id={civilisation.id} creation={Boolean(user?.is_admin || members.some((member) => member.user_id === user?.id))} />
 
                     <MercenairesSection civilisationId={civilisation.id} />
+                </PanneauOnglet>
 
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="bibliotheque" actif={onglet} className="flex flex-col gap-2">
                 <TitleH2 text="Livres" icon="fas fa-book" fonctions={FctLivres} aide="livre" />
                 {livres.length === 0 ? (
                     <EtatVide
@@ -419,11 +492,17 @@ export default function CivilisationPage() {
                 ) : <EtagereLivres books={livres} text='livre(s)' />}
 
                     <LivresLiesSection type="civilisation" id={civilisation.id} support="journal" />
+                </PanneauOnglet>
+
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="historique" actif={onglet} className="flex flex-col gap-2">
                     <HistoriqueSection type="civilisation" id={civilisation.id} cle={civilisation} />
+                </PanneauOnglet>
                 </div>
 
-                <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none">
-                    <div className="grid grid-cols-2 gap-2 bg-base-200 rounded-3xl p-2 mt-4 lg:mt-7">
+                <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none lg:col-start-3 lg:row-start-1" aria-label="En bref">
+                    {/* Comment la rejoindre : visible sur tous les onglets */}
+                    <JoinHint members={members} entity="cette civilisation" civilisationId={civilisation.id} />
+                    <div className="grid grid-cols-2 gap-2 bg-base-200 rounded-3xl p-2 mt-4">
                         <Stat icon="fa-solid fa-users" label={members.length > 1 ? "Membres" : "Membre"} value={members.length} />
                         <Stat icon="fa-solid fa-city" label={villes.length > 1 ? "Villes" : "Ville"} value={villes.length} />
                         <a href="#score-rp" className="rounded-2xl hover:ring-2 hover:ring-primary" title="Unités civiles (UC) des bâtiments de ses villes">
@@ -436,6 +515,9 @@ export default function CivilisationPage() {
                         </a>
                         <Stat icon="fa-solid fa-book" label={livres.length > 1 ? "Livres" : "Livre"} value={livres.length} />
                     </div>
+                </aside>
+
+                <aside className="flex flex-col gap-2 min-w-0 lg:col-start-3 lg:row-start-2" aria-label="Gouvernement et diplomatie">
 
                     <TitleH2 text={gouvernement?.title || "Gouvernement"} icon="fas fa-landmark" fonctions={gouvernement ? FctGouvernement : []} />
                     {gouvernement ? (

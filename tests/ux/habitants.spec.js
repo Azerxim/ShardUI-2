@@ -10,7 +10,7 @@ test("un joueur crée depuis la civilisation un personnage qui y réside", async
   await blockExternalRequests(page);
 
   // Visiteur : pas de bouton
-  await page.goto(`/civilisation/${civilisation.id}`);
+  await page.goto(`/civilisation/${civilisation.id}#personnages`);
   await expect(page.getByRole("button", { name: "Créer", exact: true })).toHaveCount(0);
 
   await signIn(context, joueur);

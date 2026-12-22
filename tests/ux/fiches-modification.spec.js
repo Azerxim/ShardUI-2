@@ -89,7 +89,7 @@ test("la date de fondation d'une ville s'enregistre et s'affiche sur sa fiche et
   await expect(rouverte.getByText("Dans le RP : 15 mars de l'an 42")).toBeVisible();
   await rouverte.getByRole("button", { name: /fermer|annuler/i }).first().click();
 
-  await page.goto(`/civilisation/${civilisation.id}`);
+  await page.goto(`/civilisation/${civilisation.id}#villes`);
   const ligne = main(page).locator(`a[href="/civilisation/${civilisation.id}/ville/${ville.id}"]`);
   await expect(ligne.getByText("Fondée le 15 mars de l'an 42")).toBeVisible();
 });
