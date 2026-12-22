@@ -267,7 +267,7 @@ function Civilisation({ civilisation, role }) {
 
             <section className="flex flex-col gap-3">
                 <TitleH2 text="Mes villes" icon="fa-solid fa-city" />
-                {score === undefined ? <span className="loading loading-spinner"></span> : score === null ? (
+                {score === undefined ? <VillesEnChargement /> : score === null ? (
                     <p className="italic opacity-70">Impossible de charger les villes pour l'instant.</p>
                 ) : villes.length ? (
                     <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -323,6 +323,21 @@ function Civilisation({ civilisation, role }) {
                 </section>
             ) : null}
         </>
+    );
+}
+
+// Tuiles vides à la taille de celles des villes : la page ne bouge pas quand elles arrivent
+function VillesEnChargement() {
+    return (
+        <div role="status" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            <span className="sr-only">Chargement des villes…</span>
+            {["w-28", "w-36", "w-24"].map((largeur) => (
+                <div key={largeur} aria-hidden="true" className="flex flex-col gap-1 bg-base-200 rounded-2xl p-3 border-l-4 border-base-300">
+                    <span className="flex items-center h-6"><span className={`skeleton h-4 ${largeur}`} /></span>
+                    <span className="flex items-center h-5"><span className="skeleton h-3 w-48 max-w-full" /></span>
+                </div>
+            ))}
+        </div>
     );
 }
 

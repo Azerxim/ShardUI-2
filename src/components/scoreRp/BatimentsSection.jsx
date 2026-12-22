@@ -181,6 +181,7 @@ function LigneBatiment({ batiment, catalogue, details, peutModifier, actions }) 
                 <span className="flex-1 min-w-0">
                     <span className="font-semibold break-words">{batiment.nom}</span>
                     <span className="text-sm opacity-70"> · {infos.join(" · ")}</span>
+                    {batiment.commerce ? <span className="text-sm opacity-70"> · exploité par <a href={`/commerce/${batiment.commerce.id}#sources`} className="link link-hover">{batiment.commerce.title}</a></span> : null}
                     {batiment.occupe ? <span className="badge badge-sm badge-warning ml-2" title="Ne rapporte plus que la moitié de ses points ; ses items ne valent que la moitié">Occupé{batiment.occupe_par ? ` par ${batiment.occupe_par.title}` : ""}</span> : null}
                     {type?.effet && !pointsListe(batiment.points).length ? <span className="block text-xs opacity-60">{type.effet}</span> : null}
                 </span>

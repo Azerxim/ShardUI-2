@@ -244,6 +244,7 @@ const SECTIONS = [
                 details: [
                     "Un champ, une mine, un rucher ou un pâturage produit 6 items bruts d'un type à choisir ; un pâturage, selon ses animaux.",
                     "Une forge, une boulangerie ou une taverne produit jusqu'à 4 items, à répartir entre ses recettes.",
+                    "Une source peut être confiée à un commerce que l'on dirige : elle apparaît alors sur sa fiche. C'est facultatif et sans effet sur le score.",
                 ],
             },
             {

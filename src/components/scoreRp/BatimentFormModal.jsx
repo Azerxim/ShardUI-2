@@ -2,18 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import Modale from "@/components/scoreRp/Modale";
-import { declarerBatiment, getReligions, modifierBatiment } from "@/services/api";
+import { declarerBatiment, getCommerces, getReligions, modifierBatiment } from "@/services/api";
 import { ORDRE_CATEGORIES, UNITES, iconeBatiment, pointsTexte } from "@/config/scoreRp";
 import Choix from "@/components/ui/Choix";
 import { messageErreur } from "@/utils/alerteErreur";
+import { getSessionUser } from "@/services/session";
 
 // ===== Déclarer ou modifier un bâtiment =====
 // Type choisi dans le catalogue (non modifiable ensuite : maison ou immeuble pour un logement, sans compter les lits),
-// nom libre et facultatif (vide : l'API reprend le libellé du type), puis seulement les champs utiles au type : religion d'un bâtiment religieux, animaux d'un pâturage, et
+// nom libre et facultatif (vide : l'API reprend le libellé du type), puis seulement les champs utiles au type : religion d'un bâtiment religieux, animaux d'un pâturage,
+// commerce qui exploite une source (facultatif, sans effet sur le score), et
 // « dans les remparts » si la ville en a. L'API refuse ce qui enfreint une règle (limite par ville…) : son message
 // s'affiche tel quel. onEnregistre(score de la ville recalculé).
 
-const vide = { type: "", nom: "", religion_id: "", animaux: {}, interieur_remparts: false };
+const vide = { type: "", nom: "", religion_id: "", commerce_id: "", animaux: {}, interieur_remparts: false };
 
 function ResumeType({ type, catalogue }) {
     if (!type) return null;
@@ -54,10 +56,12 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
         type: batiment.type,
         nom: batiment.nom,
         religion_id: batiment.religion?.id ?? "",
+        commerce_id: batiment.commerce?.id ?? "",
         animaux: batiment.animaux ?? {},
         interieur_remparts: Boolean(batiment.interieur_remparts),
     } : vide);
     const [religions, setReligions] = useState(null);
+    const [commerces, setCommerces] = useState(null);
     const [occupe, setOccupe] = useState(false);
     const [erreur, setErreur] = useState(null);
     const edition = Boolean(batiment);
@@ -73,6 +77,32 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
             .catch(() => setReligions([]));
     }, [veutReligion, religions]);
 
+    // Commerces qu'on peut choisir : ceux que l'on dirige, soi-même ou par leur commerce dirigeant (tous pour les
+    // modérateurs RP et les administrateurs) ; même règle que l'API (_commerce_exploitant)
+    const estSource = type?.categorie === "source";
+    useEffect(() => {
+        if (!estSource || commerces !== null) return;
+        const user = getSessionUser();
+        getCommerces()
+            .then((data) => {
+                const liste = Array.isArray(data) ? data : [];
+                const diriges = new Set(liste
+                    .filter(({ members }) => (members ?? []).some((m) => m.user_id === user?.id && ["Fondateur", "Admin"].includes(m.role)))
+                    .map(({ commerce }) => commerce.id));
+                setCommerces(liste
+                    .map(({ commerce }) => commerce)
+                    .filter((c) => user?.is_admin || user?.is_moderateur || diriges.has(c.id)
+                        || (c.is_commerce_dirigeant === false && diriges.has(c.dirigeant_commerce_id)))
+                    .sort((a, b) => a.title.localeCompare(b.title, "fr")));
+            })
+            .catch(() => setCommerces([]));
+    }, [estSource, commerces]);
+    // Celui déjà choisi reste proposé, même s'il manque à la liste
+    const choixCommerces = [
+        ...(batiment?.commerce && !(commerces ?? []).some((c) => c.id === batiment.commerce.id) ? [batiment.commerce] : []),
+        ...(commerces ?? []),
+    ];
+
     const parCategorie = useMemo(() => ORDRE_CATEGORIES
         .map((categorie) => ({ categorie, types: (catalogue?.batiments ?? []).filter((t) => t.categorie === categorie) }))
         .filter(({ types }) => types.length), [catalogue]);
@@ -83,6 +113,8 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
     const enregistrer = async () => {
         const corps = { nom: valeurs.nom.trim() };
         if (champs.includes("religion")) corps.religion_id = Number(valeurs.religion_id) || null;
+        // Envoyé seulement s'il change : un commerce privé, que l'on ne voit pas, n'est pas retiré par mégarde
+        if (estSource && String(valeurs.commerce_id) !== String(batiment?.commerce?.id ?? "")) corps.commerce_id = Number(valeurs.commerce_id) || null;
         if (champs.includes("animaux")) corps.animaux = Object.fromEntries(Object.entries(valeurs.animaux).filter(([, n]) => n !== "" && n > 0));
         if (remparts) corps.interieur_remparts = valeurs.interieur_remparts;
         setOccupe(true);
@@ -190,6 +222,24 @@ export default function BatimentFormModal({ ouverte, batiment = null, villeId, c
                     <p className="label text-xs whitespace-normal">
                         Une espèce compte à partir de {catalogue.constantes.animaux_min} animaux. Le pâturage produit {type.places ?? catalogue.constantes.places_par_source} items d'un type que donnent ses espèces (laine, lait, œufs…).
                     </p>
+                </fieldset>
+            ) : null}
+
+            {estSource ? (
+                <fieldset className="fieldset">
+                    <legend className="fieldset-legend">Commerce exploitant <span className="font-normal opacity-60">(facultatif)</span></legend>
+                    {commerces === null ? <p className="italic opacity-70">Chargement…</p> : choixCommerces.length === 0 ? (
+                        <p className="opacity-70">Vous ne dirigez aucun commerce.</p>
+                    ) : (
+                        <Choix
+                            label="Commerce exploitant"
+                            name="commerce-batiment"
+                            options={choixCommerces.map((commerce) => ({ value: commerce.id, label: commerce.title, icone: "fa-solid fa-shop" }))}
+                            value={valeurs.commerce_id}
+                            onChange={(v) => changer("commerce_id", v)}
+                        />
+                    )}
+                    <p className="label text-xs whitespace-normal">Un commerce que vous dirigez, sur la fiche duquel la source s'affichera. Le score ne change pas.</p>
                 </fieldset>
             ) : null}
 

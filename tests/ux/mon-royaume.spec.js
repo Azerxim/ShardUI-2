@@ -64,6 +64,20 @@ test("connecté, « / » ouvre son royaume : demandes, raccourcis et choix de la
   await expect(main(page).getByRole("link", { name: "Villes", exact: true })).toHaveAttribute("href", `/civilisation/${sud}#villes`);
 });
 
+test("pendant le chargement des villes, des tuiles vides tiennent leur place", async ({ page, context }) => {
+  await signIn(context, roi);
+  let repondre;
+  const attente = new Promise((resolve) => { repondre = resolve; });
+  await page.route("**/score-rp/civilisation/*", async (route) => { await attente; await route.continue(); });
+  await page.goto("/mon-royaume");
+  const chargement = main(page).getByRole("status").filter({ hasText: "Chargement des villes" });
+  await expect(chargement).toBeVisible();
+  await expect(main(page).locator(".loading-spinner")).toHaveCount(0);
+  repondre();
+  await expect(main(page).getByText("Aucune ville pour l'instant.")).toBeVisible();
+  await expect(chargement).toHaveCount(0);
+});
+
 test("le menu mène au royaume et à l'accueil du site", async ({ page, context }) => {
   await signIn(context, roi);
   await page.goto("/codex");

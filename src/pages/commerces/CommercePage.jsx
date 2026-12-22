@@ -16,6 +16,7 @@ import MarkdownTextEditor from "@/components/ui/MarkdownTextEditor";
 import DescriptionLongue from "@/components/ui/DescriptionLongue";
 import MapEmbed from "@/components/carte/MapEmbed";
 import CatalogueMagasin from "@/components/commerces/CatalogueMagasin";
+import SourcesSection from "@/components/commerces/SourcesSection";
 
 import { showModal, showModalID } from "@/utils/showModal";
 import { checkMemberAuth } from "@/services/authorisation";
@@ -284,6 +285,8 @@ export default function CommercePage() {
                             ))}
                         </div>
                     )}
+
+                    <SourcesSection commerceId={commerce.id} />
 
                     {visibleDiriges.length > 0 ? (
                         <>

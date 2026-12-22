@@ -826,6 +826,9 @@ export const getScoreCivilisation = (civilisationId) => publicGet(`/score-rp/civ
 export const declarerBatiment = (batiment) => apiRequest("POST", "/score-rp/batiments", batiment);
 export const modifierBatiment = (batimentId, champs) => apiRequest("PUT", `/score-rp/batiments/${batimentId}`, champs);
 export const supprimerBatiment = (batimentId) => apiRequest("DELETE", `/score-rp/batiments/${batimentId}`);
+// Sources qu'exploite un commerce : { peut_retirer, sources } ; ses dirigeants peuvent cesser d'en exploiter une
+export const getSourcesCommerce = (commerceId) => publicGet(`/score-rp/commerce/${commerceId}/sources`);
+export const retirerSourceCommerce = (batimentId) => apiRequest("DELETE", `/score-rp/batiments/${batimentId}/commerce`);
 // Atelier : { productions: { item: nombre } } (toutes recettes confondues) ; source : { item } (le type d'item brut produit)
 export const definirProduction = (batimentId, corps) => apiRequest("PUT", `/score-rp/batiments/${batimentId}/production`, corps);
 // items : [item…] (ses emplacements au plus) reçus par un bâtiment civil, militaire ou religieux
