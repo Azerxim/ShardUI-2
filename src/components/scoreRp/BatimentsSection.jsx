@@ -5,19 +5,20 @@ import { alerte } from "@/utils/alerte";
 import TitleH2 from "@/components/ui/TitleH2";
 import EtatVide from "@/components/ui/EtatVide";
 import BatimentFormModal from "@/components/scoreRp/BatimentFormModal";
-import { ItemsModal, SourcesModal } from "@/components/scoreRp/ChaineModals";
+import { ProductionModal, ReceptionsModal, RepartitionModal } from "@/components/scoreRp/ProductionModals";
 import ConnexionFormModal from "@/components/scoreRp/ConnexionFormModal";
 import ConnexionsListe from "@/components/scoreRp/ConnexionsListe";
 import { actionConnexion, getScoreCatalogue, getScoreVille, supprimerBatiment, supprimerConnexion } from "@/services/api";
-import { CATEGORIE_ICONES, ORDRE_CATEGORIES, UNITES, iconeBatiment, nombreScore, pointsListe } from "@/config/scoreRp";
+import { CATEGORIE_ICONES, ORDRE_CATEGORIES, STATUTS_DEMANDE, UNITES, iconeBatiment, labelItem, nombreScore, pointsListe } from "@/config/scoreRp";
 import { alerteErreur } from "@/utils/alerteErreur";
 
 // ===== Bâtiments et score RP d'une ville =====
 // Score de la ville (UC, UM retenues sous le plafond de 75 % des UC, UR par religion) et bâtiments déclarés, rangés par
-// catégorie (Shard-API score_rp). Tout le monde voit les bâtiments et le score d'une ville visible ; les chaînes
-// (sources, items donnés, places libres, bonus inutilisés, règles enfreintes) sont réservées aux membres de la
-// civilisation. Les dirigeants et les modérateurs RP déclarent, modifient et suppriment, choisissent les sources et
-// répartissent les items : tout compte aussitôt, sans validation.
+// catégorie (Shard-API score_rp). Tout le monde voit les bâtiments et le score d'une ville visible ; la production
+// (ce que chaque bâtiment produit et reçoit, son état, l'inventaire du réseau de villes, les alertes) est réservée aux
+// membres de la civilisation. Les dirigeants et les modérateurs RP déclarent, modifient et suppriment, choisissent ce
+// qu'un bâtiment à bonus produit et ce qu'un bâtiment reçoit : tout compte aussitôt, sans validation. Tout passe par
+// l'inventaire : un bâtiment ne se relie plus à un autre.
 // Sous les bâtiments, les connexions de la ville (routes, liaisons maritimes) : entre villes de la civilisation, elles
 // additionnent les points ; vers une autre civilisation, elles sont proposées puis acceptées par ses dirigeants.
 
@@ -54,43 +55,43 @@ function Points({ batiment }) {
     );
 }
 
-const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
+function Statut({ statut }) {
+    const info = STATUTS_DEMANDE[statut];
+    if (!info || statut === "servie") return null;
+    return <span className={`badge badge-xs badge-soft ${info.classe}`} title={info.aide}>{info.texte}</span>;
+}
 
-function Chaine({ batiment, parId, catalogue }) {
+// « 2 × Armes, Pain »
+const compteItems = (items, catalogue) => Object.entries(items.reduce((c, i) => ({ ...c, [i]: (c[i] ?? 0) + 1 }), {}))
+    .map(([item, n]) => `${n > 1 ? `${n} × ` : ""}${labelItem(catalogue, item)}`).join(", ");
+
+function Production({ batiment, catalogue }) {
     const lignes = [];
-    const nom = (id) => parId[id]?.nom ?? "bâtiment retiré";
-    // « 2 × Mine » quand une même source alimente plusieurs fois le même bâtiment (ou l'inverse)
-    const groupes = (noms) => Object.entries(noms.reduce((compte, n) => ({ ...compte, [n]: (compte[n] ?? 0) + 1 }), {}))
-        .map(([n, fois]) => `${fois > 1 ? `${fois} × ` : ""}${n}`).join(", ");
-    if (batiment.categorie === "source" && batiment.places !== undefined) {
-        const utilisateurs = Object.values(parId).flatMap((b) => (b.sources ?? []).filter((s) => s === batiment.id).map(() => b.nom));
-        const cedees = batiment.places_cedees ? ` · ${pluriel(batiment.places_cedees, "place cédée", "places cédées")}` : "";
-        lignes.push(`${utilisateurs.length ? `Alimente ${groupes(utilisateurs)} · ` : ""}${batiment.places_libres} place${batiment.places_libres > 1 ? "s" : ""} libre${batiment.places_libres > 1 ? "s" : ""} sur ${batiment.places}${cedees}`);
+    if (batiment.production) {
+        const produits = Object.entries(batiment.production).filter(([, n]) => n > 0);
+        lignes.push(<span key="source">Produit {produits.length ? produits.map(([item, n]) => `${n} × ${labelItem(catalogue, item)}`).join(", ") : "rien"}</span>);
     }
     if (batiment.categorie === "bonus") {
-        const sources = batiment.sources ?? [];
-        const achetees = batiment.sources_achetees ?? 0;
-        const total = sources.length + achetees;
-        const morceaux = [sources.length ? groupes(sources.map(nom)) : null, achetees ? pluriel(achetees, "place achetée", "places achetées") : null].filter(Boolean);
-        lignes.push(total ? `Sources : ${morceaux.join(", ")} (${total}/${catalogue.batiments.find((t) => t.type === batiment.type)?.sources_max ?? catalogue.constantes.items_bruts_max_par_bonus})` : "Aucune source : ne produit rien");
+        const item = labelItem(catalogue, batiment.item);
+        lignes.push(batiment.quantite
+            ? <span key="bonus" className="flex flex-wrap items-center gap-1">Produit {batiment.produits} / {batiment.quantite} × {item} (au plus {batiment.production_max}) <Statut statut={batiment.statut} /></span>
+            : <span key="bonus">Ne produit rien : choisissez combien de {item.toLowerCase()} il produit</span>);
+    } else if (batiment.item) {
+        lignes.push(<span key="sans-source">Produit 1 × {labelItem(catalogue, batiment.item)} sans source</span>);
     }
-    if (batiment.items) {
-        const item = catalogue.items_finis.find((i) => i.item === batiment.item);
-        const donnes = batiment.items.map((i) => `${i.nombre > 1 ? `${i.nombre} × ` : ""}${nom(i.receveur_id)}`);
-        const reste = batiment.bonus_inutilises ? `${batiment.bonus_inutilises} bonus inutilisé${batiment.bonus_inutilises > 1 ? "s" : ""}` : null;
-        const cedes = batiment.bonus_cedes ? `${batiment.bonus_cedes} bonus cédé${batiment.bonus_cedes > 1 ? "s" : ""}` : null;
-        if (donnes.length || reste || cedes) lignes.push([donnes.length ? `${item?.label ?? "Items"} → ${donnes.join(", ")}` : null, cedes, reste].filter(Boolean).join(" · "));
-    }
-    if (batiment.items_recus) {
-        const achetes = batiment.items_achetes ? ` (dont ${batiment.items_achetes} acheté${batiment.items_achetes > 1 ? "s" : ""})` : "";
-        lignes.push(`${batiment.items_recus} item${batiment.items_recus > 1 ? "s" : ""} reçu${batiment.items_recus > 1 ? "s" : ""} sur ${catalogue.constantes.items_finis_max_par_batiment}${achetes}`);
-        // Connexion coupée depuis peu : l'entrepôt de la ville garde encore ces items
-        if (batiment.items_gardes) lignes.push(`${batiment.items_gardes} item${batiment.items_gardes > 1 ? "s" : ""} gardé${batiment.items_gardes > 1 ? "s" : ""} par l'entrepôt malgré la coupure`);
+    if (batiment.receptions !== undefined) {
+        const recues = batiment.receptions;
+        lignes.push(recues.length ? (
+            <span key="recoit" className="flex flex-wrap items-center gap-1">
+                Reçoit {compteItems(recues.map((r) => r.item), catalogue)} ({batiment.items_recus} / {batiment.emplacements})
+                {[...new Set(recues.map((r) => r.statut))].map((statut) => <Statut key={statut} statut={statut} />)}
+            </span>
+        ) : <span key="recoit">Ne reçoit aucun item ({batiment.emplacements} emplacements)</span>);
     }
     if (!lignes.length && !batiment.anomalies) return null;
     return (
-        <div className="flex flex-col text-xs opacity-80 pl-7">
-            {lignes.map((ligne) => <span key={ligne}>{ligne}</span>)}
+        <div className="flex flex-col text-xs opacity-80 pl-7" data-production={batiment.id}>
+            {lignes}
             {(batiment.anomalies ?? []).map((message) => (
                 <span key={message} className="text-error flex items-center gap-1"><FontAwesomeIcon icon="fa-solid fa-triangle-exclamation" />{message}</span>
             ))}
@@ -98,7 +99,59 @@ function Chaine({ batiment, parId, catalogue }) {
     );
 }
 
-function LigneBatiment({ batiment, parId, catalogue, details, peutModifier, actions }) {
+// Inventaire du réseau de la ville : ce que chaque item a pour origine (produit, acheté) et pour destination (pris par
+// un bâtiment, cédé), et ce qui reste libre ; puis ce qui n'est pas servi
+function Inventaire({ inventaire, alertes, civilisationId }) {
+    const items = (inventaire?.items ?? []).filter((i) => i.produit || i.achete || i.pris || i.cede);
+    const autres = (inventaire?.villes ?? []).length > 1 ? ` (réseau : ${inventaire.villes.map((v) => v.title).join(", ")})` : "";
+    const ordre = { brut: 0, fini: 1, complexe: 2 };
+    return (
+        <div className="flex flex-col gap-2" id="inventaire">
+            <h3 className="flex items-center gap-2 font-semibold text-sm uppercase tracking-wide opacity-70 mt-1">
+                <FontAwesomeIcon icon="fa-solid fa-boxes-stacked" />Inventaire{autres}
+            </h3>
+            {items.length === 0 ? (
+                <p className="text-sm italic opacity-70">L'inventaire est vide : les sources et les bâtiments sans source le remplissent.</p>
+            ) : (
+                <div className="overflow-x-auto">
+                    <table className="table table-sm">
+                        <thead>
+                            <tr><th>Item</th><th className="text-right">Produit</th><th className="text-right">Acheté</th><th className="text-right">Pris</th><th className="text-right">Cédé</th><th className="text-right">Libre</th></tr>
+                        </thead>
+                        <tbody>
+                            {[...items].sort((a, b) => ordre[a.etage] - ordre[b.etage] || a.label.localeCompare(b.label, "fr")).map((i) => (
+                                <tr key={i.item} data-item={i.item}>
+                                    <td>{i.label}</td>
+                                    {["produit", "achete", "pris", "cede", "libre"].map((cle) => (
+                                        <td key={cle} className={`text-right tabular-nums ${cle === "libre" && i.libre ? "font-semibold" : ""} ${!i[cle] ? "opacity-40" : ""}`}>{i[cle]}</td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+            {alertes?.length ? (
+                <ul className="flex flex-col gap-1 text-sm" aria-label="Alertes">
+                    {alertes.map((a, index) => (
+                        <li key={`${a.genre}-${a.batiment_id}-${a.item}-${index}`} className="flex flex-wrap items-center gap-2">
+                            <FontAwesomeIcon icon="fa-solid fa-triangle-exclamation" className={a.statut === "alerte" || a.statut === "partielle" ? "text-warning" : "text-error"} />
+                            <span><b>{a.nom}</b> : {a.genre === "production" ? "produit" : "reçoit"} {a.label.toLowerCase()}</span>
+                            <Statut statut={a.statut} />
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+            {items.some((i) => i.libre > 0) ? (
+                <p className="text-sm opacity-80">
+                    Les items libres peuvent se céder : <a href={`/civilisation/${civilisationId}#commerce`} className="link">commerce de la civilisation</a>.
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
+function LigneBatiment({ batiment, catalogue, details, peutModifier, actions }) {
     const type = catalogue.batiments.find((t) => t.type === batiment.type);
     const infos = [
         batiment.label,
@@ -113,7 +166,7 @@ function LigneBatiment({ batiment, parId, catalogue, details, peutModifier, acti
                 <span className="flex-1 min-w-0">
                     <span className="font-semibold break-words">{batiment.nom}</span>
                     <span className="text-sm opacity-70"> · {infos.join(" · ")}</span>
-                    {batiment.occupe ? <span className="badge badge-sm badge-warning ml-2" title="Ne rapporte plus que la moitié de ses points ; ses items ne valent que +1">Occupé{batiment.occupe_par ? ` par ${batiment.occupe_par.title}` : ""}</span> : null}
+                    {batiment.occupe ? <span className="badge badge-sm badge-warning ml-2" title="Ne rapporte plus que la moitié de ses points ; ses items ne valent que la moitié">Occupé{batiment.occupe_par ? ` par ${batiment.occupe_par.title}` : ""}</span> : null}
                     {type?.effet && !pointsListe(batiment.points).length ? <span className="block text-xs opacity-60">{type.effet}</span> : null}
                 </span>
                 <Points batiment={batiment} />
@@ -123,15 +176,16 @@ function LigneBatiment({ batiment, parId, catalogue, details, peutModifier, acti
                             <FontAwesomeIcon icon="fa-solid fa-ellipsis-vertical" />
                         </button>
                         <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box z-10 w-48 p-2 shadow">
-                            {batiment.categorie === "bonus" ? <li><button type="button" onClick={() => actions.sources(batiment)}><FontAwesomeIcon icon="fa-solid fa-link" />Sources</button></li> : null}
-                            {batiment.items ? <li><button type="button" onClick={() => actions.items(batiment)}><FontAwesomeIcon icon="fa-solid fa-share-nodes" />Répartir les items</button></li> : null}
+                            {batiment.categorie === "bonus" ? <li><button type="button" onClick={() => actions.production(batiment)}><FontAwesomeIcon icon="fa-solid fa-industry" />Production</button></li> : null}
+                            {batiment.type === "paturage" && batiment.repartition !== undefined ? <li><button type="button" onClick={() => actions.repartition(batiment)}><FontAwesomeIcon icon="fa-solid fa-scale-balanced" />Répartition</button></li> : null}
+                            {batiment.receptions !== undefined ? <li><button type="button" onClick={() => actions.receptions(batiment)}><FontAwesomeIcon icon="fa-solid fa-box-open" />Items reçus</button></li> : null}
                             <li><button type="button" onClick={() => actions.modifier(batiment)}><FontAwesomeIcon icon="fa-solid fa-pen" />Modifier</button></li>
                             <li><button type="button" className="text-error" onClick={() => actions.supprimer(batiment)}><FontAwesomeIcon icon="fa-solid fa-trash" />Supprimer</button></li>
                         </ul>
                     </div>
                 ) : null}
             </div>
-            {details ? <Chaine batiment={batiment} parId={parId} catalogue={catalogue} /> : null}
+            {details ? <Production batiment={batiment} catalogue={catalogue} /> : null}
         </li>
     );
 }
@@ -141,7 +195,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
     const [donnees, setDonnees] = useState(null);
     const [catalogue, setCatalogue] = useState(null);
     const [erreur, setErreur] = useState(false);
-    // { mode: "creer" | "modifier" | "sources" | "items", batiment, cle }
+    // { mode: "creer" | "modifier" | "connexion" | "production" | "repartition" | "receptions", batiment, cle }
     const [modale, setModale] = useState(null);
 
     useEffect(() => {
@@ -152,8 +206,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
         return () => { actif = false; };
     }, [ville.id]);
 
-    const tous = useMemo(() => [...(donnees?.batiments ?? []), ...(donnees?.autres_batiments ?? [])], [donnees]);
-    const parId = useMemo(() => Object.fromEntries(tous.map((b) => [b.id, b])), [tous]);
+    const parId = useMemo(() => Object.fromEntries((donnees?.batiments ?? []).map((b) => [b.id, b])), [donnees]);
     const categories = useMemo(() => ORDRE_CATEGORIES
         .map((categorie) => ({ categorie, batiments: (donnees?.batiments ?? []).filter((b) => b.categorie === categorie) }))
         .filter(({ batiments }) => batiments.length), [donnees]);
@@ -170,7 +223,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
         const reponse = await alerte({
             icon: "warning",
             title: `Supprimer « ${batiment.nom} » ?`,
-            text: "Ses chaînes disparaissent avec lui : les sources qu'il utilisait sont libérées, les items qu'il donnait ou recevait sont perdus.",
+            text: "Ce qu'il produisait quitte l'inventaire, et ce qu'il prenait y revient. Les bâtiments qui se servaient de ses items passent en manque.",
             showCancelButton: true,
             confirmButtonText: "Supprimer",
             cancelButtonText: "Annuler",
@@ -208,7 +261,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
         const reponse = await alerte({
             icon: "warning",
             title: proposition ? "Retirer la proposition ?" : `Supprimer la connexion vers ${connexion.autre.title} ?`,
-            text: proposition ? "L'autre civilisation n'aura plus à y répondre." : "Les villes ne sont plus reliées : leurs points ne s'additionnent plus et les chaînes entre elles s'arrêtent.",
+            text: proposition ? "L'autre civilisation n'aura plus à y répondre." : "Les villes ne sont plus reliées : leurs points ne s'additionnent plus et leurs inventaires se séparent.",
             showCancelButton: true,
             confirmButtonText: proposition ? "Retirer" : "Supprimer",
             cancelButtonText: "Annuler",
@@ -232,8 +285,9 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
     };
     const actions = {
         modifier: (batiment) => ouvrir("modifier", batiment),
-        sources: (batiment) => ouvrir("sources", batiment),
-        items: (batiment) => ouvrir("items", batiment),
+        production: (batiment) => ouvrir("production", batiment),
+        repartition: (batiment) => ouvrir("repartition", batiment),
+        receptions: (batiment) => ouvrir("receptions", batiment),
         supprimer,
     };
 
@@ -289,7 +343,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
                             icon="fa-solid fa-chess-rook"
                             texte="Aucun bâtiment n'est déclaré dans cette ville."
                             aide={peutModifier
-                                ? "Déclarez logements, casernes, lieux de culte, et les chaînes qui les renforcent : le score de la ville se calcule aussitôt."
+                                ? "Déclarez logements, casernes, lieux de culte, et les sources et ateliers qui les renforcent : le score de la ville se calcule aussitôt."
                                 : "Les dirigeants de la civilisation déclarent ses bâtiments ; le score de la ville en découle."}
                             action={peutModifier ? { label: "Déclarer un bâtiment", icon: "fa-solid fa-plus", onClick: () => ouvrir("creer") } : null}
                         />
@@ -302,7 +356,7 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
                             </h3>
                             <ul className="flex flex-col">
                                 {batiments.map((batiment) => (
-                                    <LigneBatiment key={batiment.id} batiment={batiment} parId={parId} catalogue={catalogue} details={donnees.details} peutModifier={peutModifier} actions={actions} />
+                                    <LigneBatiment key={batiment.id} batiment={batiment} catalogue={catalogue} details={donnees.details} peutModifier={peutModifier} actions={actions} />
                                 ))}
                             </ul>
                         </div>
@@ -310,17 +364,8 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
 
                     <ConnexionsListe connexions={donnees.connexions ?? []} peutModifier={peutModifier} actions={actionsConnexions} />
 
-                    {donnees.details && (donnees.inventaire?.bonus_inutilises.length || donnees.inventaire?.places_libres.length) ? (
-                        <p className="text-sm opacity-80 flex items-start gap-2">
-                            <FontAwesomeIcon icon="fa-solid fa-box-open" className="mt-0.5" />
-                            <span>
-                                À céder : {[
-                                    ...donnees.inventaire.places_libres.map((p) => `${p.nombre} place${p.nombre > 1 ? "s" : ""} de ${parId[p.source_id]?.nom}`),
-                                    ...donnees.inventaire.bonus_inutilises.map((p) => `${p.nombre} ${(catalogue.items_finis.find((i) => i.item === p.item)?.label ?? p.item).toLowerCase()} de ${parId[p.producteur_id]?.nom}`),
-                                ].join(", ")}.{" "}
-                                <a href={`/civilisation/${donnees.ville.civilisation_id}#commerce`} className="link">Céder à une civilisation voisine</a>
-                            </span>
-                        </p>
+                    {donnees.details && donnees.inventaire ? (
+                        <Inventaire inventaire={donnees.inventaire} alertes={donnees.alertes} civilisationId={donnees.ville.civilisation_id} />
                     ) : null}
                 </>
             )}
@@ -350,29 +395,17 @@ export default function BatimentsSection({ ville, onChange = () => { } }) {
                     onEnregistre={enregistre}
                 />
             ) : null}
-            {peutModifier && catalogue && modale?.mode === "sources" && parId[modale.batiment.id] ? (
-                <SourcesModal
-                    key={modale.cle}
-                    ouverte
-                    bonus={parId[modale.batiment.id]}
-                    tous={tous}
-                    villeId={ville.id}
-                    catalogue={catalogue}
-                    onFermer={() => setModale(null)}
-                    onEnregistre={enregistre}
-                />
+            {peutModifier && catalogue && modale?.mode === "production" && parId[modale.batiment.id] ? (
+                <ProductionModal key={modale.cle} ouverte batiment={parId[modale.batiment.id]} inventaire={donnees?.inventaire} catalogue={catalogue}
+                    onFermer={() => setModale(null)} onEnregistre={enregistre} />
             ) : null}
-            {peutModifier && catalogue && modale?.mode === "items" && parId[modale.batiment.id] ? (
-                <ItemsModal
-                    key={modale.cle}
-                    ouverte
-                    producteur={parId[modale.batiment.id]}
-                    tous={tous}
-                    villeId={ville.id}
-                    catalogue={catalogue}
-                    onFermer={() => setModale(null)}
-                    onEnregistre={enregistre}
-                />
+            {peutModifier && catalogue && modale?.mode === "repartition" && parId[modale.batiment.id] ? (
+                <RepartitionModal key={modale.cle} ouverte batiment={parId[modale.batiment.id]} catalogue={catalogue}
+                    onFermer={() => setModale(null)} onEnregistre={enregistre} />
+            ) : null}
+            {peutModifier && catalogue && modale?.mode === "receptions" && parId[modale.batiment.id] ? (
+                <ReceptionsModal key={modale.cle} ouverte batiment={parId[modale.batiment.id]} inventaire={donnees?.inventaire} catalogue={catalogue}
+                    onFermer={() => setModale(null)} onEnregistre={enregistre} />
             ) : null}
         </section>
     );

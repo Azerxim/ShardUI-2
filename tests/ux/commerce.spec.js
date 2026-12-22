@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { API_URL, apiGet, apiPost, blockExternalRequests, createSession, readAlert, signIn, uniqueSuffix } from "./helpers.js";
 
-// Commerce du score RP (PLAN_SCORE_RP.md lot 7) : deux civilisations reliées par une route avec caravanier. Depuis la
-// section « Commerce » de sa fiche, le dirigeant de l'une cède des places de sa mine à l'autre, jusqu'à une date RP ;
-// le dirigeant de l'autre les branche sur sa forge, puis y renonce. Le commerce n'est visible que des membres.
+// Commerce du système de production (docs/PLAN_PRODUCTION.md lot 5) : deux civilisations reliées par une route avec
+// caravanier. Depuis la section « Commerce » de sa fiche, le dirigeant de l'une cède des minerais libres de son
+// inventaire à l'autre, jusqu'à une date RP ; ils arrivent dans l'inventaire de l'acheteur, dont la forge s'en sert,
+// puis il y renonce. Le commerce n'est visible que des membres.
 test.describe.configure({ mode: "serial" });
 
 let fondateur;
@@ -44,12 +45,12 @@ test("le commerce n'est visible que des membres", async () => {
   expect(reponse.status).toBe(403);
 });
 
-test("le dirigeant cède deux places de sa mine depuis la fiche de sa civilisation", async ({ page, context }) => {
+test("le dirigeant cède deux minerais depuis la fiche de sa civilisation", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, fondateur);
   await page.goto(`/civilisation/${civilisationId}#commerce`);
   await expect(section(page)).toContainText("Liaisons commerciales");
-  await expect(section(page)).toContainText("3 places de Mine du Val");
+  await expect(section(page)).toContainText("Libres : 3 × Minerai");
 
   await section(page).getByRole("button", { name: "Céder" }).click();
   const fenetre = page.locator("dialog[open]");
@@ -58,44 +59,52 @@ test("le dirigeant cède deux places de sa mine depuis la fiche de sa civilisati
   await fenetre.getByRole("button", { name: "Céder", exact: true }).click();
 
   const cedee = section(page).locator("li[data-cession]");
-  await expect(cedee).toContainText("2 places");
+  await expect(cedee).toContainText("2 × Minerai");
   await expect(cedee).toContainText("Cédé à");
-  await expect(cedee).toContainText("0 / 2 utilisés");
-  await expect(section(page)).toContainText("1 place de Mine du Val");
+  await expect(cedee).toContainText(nuit.title);
+  await expect(cedee).toContainText("2 / 2 livrés");
+  await expect(section(page)).toContainText("Libres : 1 × Minerai");
 });
 
-test("l'acheteur branche une place sur sa forge, puis y renonce", async ({ page, context }) => {
+test("les minerais arrivent dans l'inventaire de l'acheteur, sa forge s'en sert, puis il y renonce", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, voisin);
   await page.goto(`/civilisation/${autreId}#commerce`);
-  const recue = section(page).locator("li[data-cession]");
-  await expect(recue).toContainText("Reçu de");
+  await expect(section(page).locator("li[data-cession]")).toContainText("Reçu de");
 
-  await recue.getByRole("button", { name: "Brancher" }).click();
-  const fenetre = page.locator("dialog[open]");
-  await fenetre.getByRole("button", { name: "Une place de plus pour Forge de Nuit" }).click();
-  await fenetre.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(recue).toContainText("1 / 2 utilisés");
-  await expect(recue).toContainText("→ Forge de Nuit");
-
-  // La forge compte la place achetée parmi ses sources
+  // La forge de Nuit produit deux armes avec les minerais achetés
+  const batiments = page.locator("main.container #batiments");
+  const forge = batiments.locator("li[data-batiment]").filter({ hasText: "Forge de Nuit" });
   await page.goto(`/civilisation/${autreId}/ville/${nuit.id}#batiments`);
-  await expect(page.locator("main.container #batiments")).toContainText("1 place achetée");
+  await expect(batiments.locator('#inventaire tr[data-item="minerai"]')).toContainText("2");
+  await forge.getByRole("button", { name: "Actions pour Forge de Nuit" }).click();
+  await forge.getByRole("button", { name: "Production" }).click();
+  const fenetre = page.locator("dialog[open]");
+  await fenetre.getByRole("button", { name: "Armes : un de plus" }).click();
+  await fenetre.getByRole("button", { name: "Armes : un de plus" }).click();
+  await fenetre.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(forge).toContainText("Produit 2 / 2 × Armes");
 
   await page.goto(`/civilisation/${autreId}#commerce`);
   await section(page).locator("li[data-cession]").getByRole("button", { name: "Renoncer" }).click();
   await readAlert(page);
   await expect(section(page).getByText("Cessions terminées (1)")).toBeVisible();
   await expect(section(page).locator("> div li[data-cession]")).toHaveCount(0);
+
+  // Sans minerai, la forge passe en manque
+  await page.goto(`/civilisation/${autreId}/ville/${nuit.id}#batiments`);
+  await expect(forge).toContainText("En manque");
 });
 
-test("le cédant ne peut ni renoncer à sa place ni supprimer la mine cédée", async () => {
+test("le cédant ne peut ni renoncer à la cession ni supprimer la mine qui la fournit", async () => {
   const mine = (await apiGet(`/score-rp/ville/${val.id}`)).batiments.find((b) => b.nom === "Mine du Val");
   const commerce = await fetch(`${API_URL}/score-rp/civilisation/${civilisationId}/commerce`, { headers: { Authorization: `Bearer ${fondateur.token}` } }).then((r) => r.json());
   expect(commerce.donnees).toEqual([]);
-  const cession = await apiPost("/score-rp/cessions", fondateur.token, { batiment_id: mine.id, acheteur_id: autreId, nombre: 1, fin_rp: commerce.closes[0].fin_rp });
+  const cession = await apiPost("/score-rp/cessions", fondateur.token, { ville_id: val.id, acheteur_id: autreId, item: "minerai", nombre: 1, fin_rp: commerce.closes[0].fin_rp });
   const id = cession.donnees[0].id;
   await expect(apiPost(`/score-rp/cessions/${id}/annuler`, fondateur.token, {})).rejects.toThrow(/403/);
   const suppression = await fetch(`${API_URL}/score-rp/batiments/${mine.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${fondateur.token}` } });
   expect(suppression.status).toBe(400);
+  // Pas plus que ce qui est libre
+  await expect(apiPost("/score-rp/cessions", fondateur.token, { ville_id: val.id, acheteur_id: autreId, item: "minerai", nombre: 3, fin_rp: commerce.closes[0].fin_rp })).rejects.toThrow(/400/);
 });

@@ -38,29 +38,29 @@ test("l'administrateur ajoute un bâtiment à bonus, le modifie puis le supprime
   await page.goto("/admin/score-rp");
   await expect(page.getByRole("heading", { name: /Bâtiments \(\d+\)/ })).toBeVisible();
 
-  await page.getByRole("button", { name: "Ajouter" }).click();
+  await page.getByRole("heading", { name: /Bâtiments \(\d+\)/ }).locator("xpath=ancestor::section[1]").getByRole("button", { name: "Ajouter" }).click();
   const fenetre = page.locator("dialog[open]");
   await fenetre.getByLabel("Nom du type de bâtiment").fill("Moulin à vent");
   await expect(fenetre.getByLabel("Identifiant du type")).toHaveValue("moulin_a_vent");
   await fenetre.getByLabel("Identifiant du type").fill(cle);
   await choisir(fenetre, "bonus");
-  await expect(fenetre.getByRole("button", { name: "Ajouter" })).toBeDisabled();   // ni item brut ni item fini
+  await expect(fenetre.getByRole("button", { name: "Ajouter" })).toBeDisabled();   // ni item produit ni item brut
   await fenetre.getByRole("group", { name: "Items bruts acceptés" }).getByText("Blé", { exact: true }).click();
   await choisir(fenetre, "pain");
-  await fenetre.getByLabel("Sources au plus").fill("2");
+  await fenetre.getByLabel("Production au plus").fill("2");
   await fenetre.getByRole("button", { name: "Ajouter" }).click();
 
   const ligne = page.locator(`li[data-type="${cle}"]`);
   await expect(ligne).toContainText("Moulin à vent");
   await expect(ligne).toContainText("ajouté");
-  await expect(ligne).toContainText("Blé → Pain · 2 sources");
+  await expect(ligne).toContainText("Blé → Pain · 2 au plus");
   let catalogue = await apiGet("/score-rp/catalogue");
-  expect(catalogue.batiments.find((b) => b.type === cle)).toMatchObject({ categorie: "bonus", item: "pain", sources_max: 2 });
+  expect(catalogue.batiments.find((b) => b.type === cle)).toMatchObject({ categorie: "bonus", item: "pain", production_max: 2 });
 
   // Modifier : nom et taux propre retiré (le taux général s'applique)
   await ligne.getByRole("button", { name: "Modifier Moulin à vent" }).click();
   await fenetre.getByLabel("Nom du type de bâtiment").fill("Moulin banal");
-  await fenetre.getByLabel("Sources au plus").fill("");
+  await fenetre.getByLabel("Production au plus").fill("");
   await fenetre.getByRole("button", { name: "Enregistrer" }).click();
   await expect(ligne).toContainText("Moulin banal");
   await expect(ligne).toContainText("(taux général)");
@@ -90,16 +90,43 @@ test("un bâtiment nécessaire aux règles ne se supprime pas ; un bâtiment d'o
 test("l'administrateur change les taux, puis rend les valeurs d'origine", async ({ page, context }) => {
   await signIn(context, admin);
   await page.goto("/admin/score-rp");
-  const places = page.getByLabel("Places d'une source", { exact: true });
+  const places = page.getByLabel("Items d'une source", { exact: true });
   await expect(places).toHaveValue("3");
   await places.fill("4");
   await page.getByRole("button", { name: "Enregistrer les taux" }).click();
   await expect(page.getByText("Valeur d'origine : 3.")).toBeVisible();
   expect((await apiGet("/score-rp/catalogue")).constantes.places_par_source).toBe(4);
-  await expect(page.locator('li[data-type="mine"]')).toContainText("4 places (taux général)");
+  await expect(page.locator('li[data-type="mine"]')).toContainText("4 items (taux général)");
 
   await places.fill("3");
   await page.getByRole("button", { name: "Enregistrer les taux" }).click();
   await expect(page.getByText("Valeur d'origine : 3.")).toHaveCount(0);
   expect((await apiGet("/score-rp/catalogue")).constantes.places_par_source).toBe(3);
+});
+
+test("l'administrateur ajoute un item complexe, puis le supprime", async ({ page, context }) => {
+  const item = `festin_${uniqueSuffix()}`.replace(/[^a-z0-9_]/g, "");
+  await signIn(context, admin);
+  await page.goto("/admin/score-rp");
+  const section = page.getByRole("heading", { name: /Items complexes \(\d+\)/ }).locator("xpath=ancestor::section[1]");
+  await section.getByRole("button", { name: "Ajouter" }).click();
+  const fenetre = page.locator("dialog[open]");
+  await fenetre.getByLabel("Nom de l'item").fill("Festin");
+  await expect(fenetre.getByLabel("Identifiant de l'item")).toHaveValue("festin");
+  await fenetre.getByLabel("Identifiant de l'item").fill(item);
+  await expect(fenetre.getByRole("button", { name: "Ajouter" })).toBeDisabled();   // ni recette ni bâtiment
+  await fenetre.getByRole("group", { name: "Items finis de la recette" }).getByText("Pain", { exact: true }).click();
+  await fenetre.getByRole("group", { name: "Items finis de la recette" }).getByText("Viande", { exact: true }).click();
+  await fenetre.getByRole("group", { name: "Bâtiments qui le reçoivent" }).getByText("Maison", { exact: true }).click();
+  await fenetre.getByRole("button", { name: "Ajouter" }).click();
+
+  const ligne = page.locator(`li[data-item="${item}"]`);
+  await expect(ligne).toContainText("1 × Pain + 1 × Viande");
+  await expect(ligne).toContainText("aucun bâtiment ne le produit");
+  expect((await apiGet("/score-rp/catalogue")).items_complexes.find((i) => i.item === item)).toMatchObject({ recette: { pain: 1, viande: 1 }, donne_a: ["maison"], points: 2 });
+
+  await ligne.getByRole("button", { name: "Supprimer Festin" }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
+  await expect(ligne).toHaveCount(0);
+  expect((await apiGet("/score-rp/catalogue")).items_complexes.some((i) => i.item === item)).toBe(false);
 });

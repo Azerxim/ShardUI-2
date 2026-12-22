@@ -792,10 +792,15 @@ export const creerTypeBatiment = (corps) => avecCatalogueNeuf(apiRequest("POST",
 export const modifierTypeBatiment = (type, corps) => avecCatalogueNeuf(apiRequest("PUT", `/score-rp/admin/batiments/${type}`, corps));
 export const supprimerTypeBatiment = (type) => avecCatalogueNeuf(apiRequest("DELETE", `/score-rp/admin/batiments/${type}`));
 export const retablirTypeBatiment = (type) => avecCatalogueNeuf(apiRequest("POST", `/score-rp/admin/batiments/${type}/retablir`));
+// Items complexes : { item, label, recette: { item fini: nombre }, donne_a: [type…], unite }
+export const creerItemComplexe = (corps) => avecCatalogueNeuf(apiRequest("POST", "/score-rp/admin/items", corps));
+export const modifierItemComplexe = (item, corps) => avecCatalogueNeuf(apiRequest("PUT", `/score-rp/admin/items/${item}`, corps));
+export const supprimerItemComplexe = (item) => avecCatalogueNeuf(apiRequest("DELETE", `/score-rp/admin/items/${item}`));
 export const modifierReglagesScoreRp = (valeurs) => avecCatalogueNeuf(apiRequest("PUT", "/score-rp/admin/reglages", { valeurs }));
 
-// { ville, peut_modifier, details, score: { UC, UM, UM_retenues, UR, UR_total, religions }, groupe, batiments,
-//   autres_batiments et inventaire (membres de la civilisation seulement) }
+// { ville, peut_modifier, details, score: { UC, UM, UM_retenues, UR, UR_total, religions }, groupe, batiments, connexions,
+//   et pour les membres de la civilisation : inventaire du réseau de la ville { reseau, villes, items: [{ item, label,
+//   etage, produit, achete, pris, cede, libre }] } et alertes (demandes non servies) }
 export const getScoreVille = (villeId) => publicGet(`/score-rp/ville/${villeId}`);
 
 // { civilisation, peut_modifier, details, total, villes: [{ id, title, UC, UM, UM_retenues, UR_total, batiments }], groupes }
@@ -805,9 +810,10 @@ export const getScoreCivilisation = (civilisationId) => publicGet(`/score-rp/civ
 export const declarerBatiment = (batiment) => apiRequest("POST", "/score-rp/batiments", batiment);
 export const modifierBatiment = (batimentId, champs) => apiRequest("PUT", `/score-rp/batiments/${batimentId}`, champs);
 export const supprimerBatiment = (batimentId) => apiRequest("DELETE", `/score-rp/batiments/${batimentId}`);
-export const definirSources = (bonusId, sources) => apiRequest("PUT", `/score-rp/batiments/${bonusId}/sources`, { sources });
-// receveurs : [{ receveur_id, nombre }]
-export const definirItems = (producteurId, receveurs) => apiRequest("PUT", `/score-rp/batiments/${producteurId}/items`, { receveurs });
+// Bâtiment à bonus : { quantite } ; pâturage : { repartition: { item: nombre } }
+export const definirProduction = (batimentId, corps) => apiRequest("PUT", `/score-rp/batiments/${batimentId}/production`, corps);
+// items : [item…] (2 au plus) reçus par un bâtiment civil, militaire ou religieux
+export const definirReceptions = (batimentId, items) => apiRequest("PUT", `/score-rp/batiments/${batimentId}/receptions`, { items });
 
 
 //_______________________________ACTIONS SECRÈTES________________________________
@@ -1229,14 +1235,13 @@ export const supprimerConnexion = (connexionId, depuis) => apiRequest("DELETE", 
 // action : accepter, refuser, couper, rouvrir
 export const actionConnexion = (connexionId, action, depuis) => apiRequest("POST", `/score-rp/connexions/${connexionId}/${action}?depuis=${depuis}`);
 
-// Commerce (lot 7) : cessions de places de source et de bonus entre civilisations reliées par une liaison commerciale.
-// { civilisation, peut_modifier, date_rp_du_jour, partenaires: [{ id, title, vers, depuis }], offres, donnees, recues,
-//   closes, candidats } ; réservé aux membres de la civilisation. Les modifications renvoient ce même commerce.
+// Commerce : cessions d'items de l'inventaire entre civilisations reliées par une liaison commerciale.
+// { civilisation, peut_modifier, date_rp_du_jour, partenaires: [{ id, title, vers, depuis, villes }], offres: [{ reseau,
+//   villes, items }], donnees, recues, closes } ; réservé aux membres de la civilisation. Les modifications renvoient ce
+//   même commerce.
 export const getCommerceCivilisation = (civilisationId) => apiRequest("GET", `/score-rp/civilisation/${civilisationId}/commerce`);
-// { batiment_id, acheteur_id, nombre, fin_rp: "0012-03-01" }
+// { ville_id, acheteur_id, acheteur_ville_id?, item, nombre, fin_rp: "0012-03-01" }
 export const cederScoreRp = (cession) => apiRequest("POST", "/score-rp/cessions", cession);
-// cibles : [{ batiment_id, nombre }] (bâtiments de l'acheteur)
-export const utiliserCession = (cessionId, cibles) => apiRequest("PUT", `/score-rp/cessions/${cessionId}/usage`, { cibles });
 // Occupations (lot 8) pendant une guerre : { occupations, occupants } ; les modifications renvoient le même format
 export const getOccupationsGuerre = (guerreId) => publicGet(`/score-rp/guerres/${guerreId}/occupations`);
 // { occupant, adversaires: [{ civilisation, villes: [{ id, title, remparts, batiments, connexions }] }] }

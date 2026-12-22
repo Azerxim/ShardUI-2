@@ -103,3 +103,23 @@ export const pointsTexte = (points) => ["UC", "UM", "UR"]
     .filter((unite) => points?.[unite])
     .map((unite) => `${nombre(points[unite])} ${unite}`)
     .join(", ") || "aucun point";
+
+// Libellé d'un item, quel que soit son étage (brut, fini, complexe)
+export const labelItem = (catalogue, item) => catalogue?.items_bruts.find((i) => i.item === item)?.label
+    ?? catalogue?.items_finis.find((i) => i.item === item)?.label
+    ?? catalogue?.items_complexes?.find((i) => i.item === item)?.label
+    ?? item;
+
+// Items finis et complexes qu'un type de bâtiment peut recevoir
+export const itemsRecevables = (catalogue, type) => [...(catalogue?.items_finis ?? []), ...(catalogue?.items_complexes ?? [])]
+    .filter((item) => item.donne_a.includes(type));
+
+// État d'une production, d'une réception ou d'une cession (Shard-API score_rp/calcul.py)
+export const STATUTS_DEMANDE = {
+    servie: { texte: "Servie", classe: "badge-success", aide: "Tout ce qu'il faut est dans l'inventaire." },
+    alerte: { texte: "En alerte", classe: "badge-warning", aide: "Les items passent encore par une connexion coupée ou occupée : rouvrez-la ou trouvez-les ailleurs avant la suspension." },
+    partielle: { texte: "Partielle", classe: "badge-warning", aide: "L'inventaire ne suffit que pour une partie." },
+    suspendue: { texte: "Suspendue", classe: "badge-error", aide: "Les items sont dans une ville coupée de son réseau depuis trop longtemps." },
+    manque: { texte: "En manque", classe: "badge-error", aide: "Il manque des items dans l'inventaire." },
+    sans_liaison: { texte: "Pas de liaison", classe: "badge-neutral", aide: "Rien ne passe tant que la liaison commerciale est coupée ou absente." },
+};

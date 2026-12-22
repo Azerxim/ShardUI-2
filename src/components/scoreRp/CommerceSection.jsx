@@ -7,17 +7,17 @@ import EtatVide from "@/components/ui/EtatVide";
 import Modale from "@/components/scoreRp/Modale";
 import Choix from "@/components/ui/Choix";
 import InputDateRp from "@/components/temps/InputDateRp";
-import { annulerCession, cederScoreRp, getCommerceCivilisation, getScoreCatalogue, utiliserCession } from "@/services/api";
-import { iconeBatiment } from "@/config/scoreRp";
-import { alerteErreur } from "@/utils/alerteErreur";
+import { annulerCession, cederScoreRp, getCommerceCivilisation } from "@/services/api";
+import { STATUTS_DEMANDE } from "@/config/scoreRp";
+import { alerteErreur, messageErreur } from "@/utils/alerteErreur";
 
-// ===== Commerce d'une civilisation (score RP, lot 7) =====
+// ===== Commerce d'une civilisation (système de production) =====
 // Réservé aux membres de la civilisation (l'API répond 403 aux autres : la section ne s'affiche pas).
 // Deux civilisations reliées par une liaison commerciale (route avec caravanier, ou liaison maritime avec un bateau
-// dans le port de celle qui cède) peuvent se céder des places libres de sources (items bruts) et des bonus inutilisés
-// (items finis), jusqu'à une date RP fixée par celle qui cède. La cession réserve aussitôt ces places ou ces bonus ;
-// celle qui les reçoit les branche sur ses propres bâtiments, et peut y renoncer à tout moment. À la date prévue, tout
-// revient au cédant. Sans liaison commerciale ouverte, la cession court toujours mais rien ne passe.
+// dans le port de celle qui cède) peuvent se céder des items libres de leur inventaire, jusqu'à une date RP fixée par
+// celle qui cède. Les items quittent aussitôt l'inventaire du réseau du cédant et arrivent dans celui de la ville
+// choisie chez l'acheteur, où ses bâtiments s'en servent comme des siens. L'acheteur peut y renoncer à tout moment ; à
+// la date prévue, tout revient au cédant. Sans liaison commerciale ouverte, la cession court toujours mais rien ne passe.
 
 const DUREES = [["1 mois", 1], ["6 mois", 6], ["1 an", 12], ["2 ans", 24]];
 const JOURS_PAR_MOIS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -32,45 +32,26 @@ function ajouterMoisRp(iso, mois) {
     return `${String(Math.floor(total / 12)).padStart(4, "0")}-${deux(nouveauMois + 1)}-${deux(jour)}`;
 }
 
-const labelItem = (catalogue, item) => catalogue.items_bruts.find((i) => i.item === item)?.label
-    ?? catalogue.items_finis.find((i) => i.item === item)?.label ?? item;
-
-const quantite = (nature, n) => nature === "place" ? `${n} place${n > 1 ? "s" : ""}` : `${n} bonus`;
-
-function Batiment({ batiment }) {
-    if (!batiment) return <span className="italic">bâtiment supprimé</span>;
-    return (
-        <span className="inline-flex items-center gap-1 min-w-0">
-            <FontAwesomeIcon icon={iconeBatiment(batiment.type, batiment.categorie)} className="opacity-70" />
-            <span className="font-semibold">{batiment.nom}</span>
-            <span className="text-xs opacity-60">
-                {batiment.label} · {batiment.ville_id ? <a href={`/ville/${batiment.ville_id}#batiments`} className="link link-hover">{batiment.ville}</a> : batiment.ville}
-            </span>
-        </span>
-    );
-}
-
-function EtatLien({ cession }) {
+function EtatCession({ cession }) {
     if (cession.status !== "active") return null;
-    if (!cession.valide) return <span className="badge badge-sm badge-error badge-soft">Règle enfreinte</span>;
-    if (cession.lien === "occupee") return <span className="badge badge-sm badge-warning badge-soft" title="Chaque item ne rapporte que +1">Liaison occupée</span>;
-    if (!cession.lien) return <span className="badge badge-sm badge-neutral badge-soft" title="Rien ne passe tant que la liaison commerciale est coupée ou absente">Pas de liaison</span>;
-    return null;
+    if (cession.lien === "occupee") return <span className="badge badge-sm badge-warning badge-soft" title="Chaque item ne rapporte que la moitié de ses points">Liaison occupée</span>;
+    const info = STATUTS_DEMANDE[cession.statut];
+    if (!info || cession.statut === "servie") return null;
+    return <span className={`badge badge-sm badge-soft ${info.classe}`} title={info.aide}>{info.texte}</span>;
 }
 
-function LigneCession({ cession, catalogue, actions }) {
+const lienVille = (ville) => ville?.id ? <a href={`/ville/${ville.id}#inventaire`} className="link link-hover">{ville.title}</a> : (ville?.title ?? "ville disparue");
+
+function LigneCession({ cession, actions }) {
     const donnee = cession.sens === "donnee";
     const autre = donnee ? cession.acheteur : cession.cedant;
-    const items = cession.items.map((item) => labelItem(catalogue, item).toLowerCase()).join(" ou ");
     return (
         <li className="flex flex-col gap-1 ligne-fiche py-2" data-cession={cession.id}>
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <span className="font-semibold">{quantite(cession.nature, cession.nombre)}</span>
-                <span className="opacity-70">de</span>
-                <Batiment batiment={cession.batiment} />
-                <span className="text-xs opacity-70">({items})</span>
+                <span className="font-semibold">{cession.nombre} × {cession.label}</span>
+                <span className="text-xs opacity-70">{lienVille(cession.cedant_ville)} → {lienVille(cession.acheteur_ville)}</span>
                 <span className="flex-1" />
-                <EtatLien cession={cession} />
+                <EtatCession cession={cession} />
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs opacity-80">
                 <span>
@@ -81,16 +62,10 @@ function LigneCession({ cession, catalogue, actions }) {
                 {cession.status === "active"
                     ? <span>jusqu'au {cession.fin_rp_texte}</span>
                     : <span>{cession.status === "terminee" ? "terminée" : "annulée"} (fin prévue le {cession.fin_rp_texte})</span>}
-                {cession.status === "active" ? <span>{cession.servies} / {cession.nombre} utilisé{cession.nombre > 1 ? "s" : ""}</span> : null}
-                {cession.usage.length ? (
-                    <span>→ {cession.usage.map((u) => `${u.nombre > 1 ? `${u.nombre} × ` : ""}${u.nom}`).join(", ")}</span>
-                ) : null}
+                {cession.status === "active" ? <span>{cession.servies} / {cession.nombre} livré{cession.nombre > 1 ? "s" : ""}</span> : null}
             </div>
             {actions && cession.status === "active" && !donnee ? (
                 <div className="flex gap-2">
-                    <button type="button" className="btn btn-xs btn-primary" onClick={() => actions.brancher(cession)}>
-                        <FontAwesomeIcon icon="fa-solid fa-plug" />Brancher
-                    </button>
                     <button type="button" className="btn btn-xs btn-ghost text-error" onClick={() => actions.renoncer(cession)}>
                         <FontAwesomeIcon icon="fa-solid fa-xmark" />Renoncer
                     </button>
@@ -100,48 +75,64 @@ function LigneCession({ cession, catalogue, actions }) {
     );
 }
 
-function CederModal({ ouverte, donnees, catalogue, onFermer, onEnregistre }) {
+function CederModal({ ouverte, donnees, onFermer, onEnregistre }) {
     const acheteurs = donnees.partenaires.filter((p) => p.vers);
-    const [offre, setOffre] = useState(() => donnees.offres[0] ? `${donnees.offres[0].nature}-${donnees.offres[0].id}` : "");
-    const [acheteur, setAcheteur] = useState(() => acheteurs[0]?.id ?? "");
+    const [reseau, setReseau] = useState(() => String(donnees.offres[0]?.reseau ?? ""));
+    const offre = donnees.offres.find((o) => String(o.reseau) === reseau);
+    const [item, setItem] = useState(() => donnees.offres[0]?.items[0]?.item ?? "");
+    const [acheteur, setAcheteur] = useState(() => String(acheteurs[0]?.id ?? ""));
+    const partenaire = acheteurs.find((p) => String(p.id) === acheteur);
+    const [arrivee, setArrivee] = useState("");
     const [nombre, setNombre] = useState(1);
     const [fin, setFin] = useState(() => ajouterMoisRp(donnees.date_rp_du_jour, 12));
     const [occupe, setOccupe] = useState(false);
-    const choisie = donnees.offres.find((o) => `${o.nature}-${o.id}` === offre);
+    const [erreur, setErreur] = useState(null);
+    const choisi = offre?.items.find((i) => i.item === item);
+    // Ville d'arrivée : par défaut, la première au bout d'une liaison commerciale
+    const villeArrivee = arrivee || String(partenaire?.villes?.[0]?.id ?? "");
 
     const enregistrer = async () => {
         setOccupe(true);
+        setErreur(null);
         try {
-            onEnregistre(await cederScoreRp({ batiment_id: choisie.id, acheteur_id: Number(acheteur), nombre, fin_rp: fin }));
+            onEnregistre(await cederScoreRp({
+                ville_id: offre.villes[0].id, acheteur_id: Number(acheteur), acheteur_ville_id: villeArrivee ? Number(villeArrivee) : null,
+                item, nombre, fin_rp: fin,
+            }));
         } catch (error) {
-            alerteErreur("Cession impossible", error);
+            setErreur(messageErreur(error));
         } finally {
             setOccupe(false);
         }
     };
 
     return (
-        <Modale ouverte={ouverte} titre="Céder à une civilisation voisine" onFermer={onFermer} onValider={enregistrer} valider="Céder"
-            occupe={occupe} desactive={!choisie || !acheteur || !fin || nombre < 1 || nombre > (choisie?.nombre ?? 0)}>
+        <Modale ouverte={ouverte} titre="Céder à une civilisation voisine" onFermer={onFermer} onValider={enregistrer} valider="Céder" erreur={erreur}
+            occupe={occupe} desactive={!choisi || !acheteur || !fin || nombre < 1 || nombre > (choisi?.libre ?? 0)}>
             <p className="text-sm opacity-80">
-                Les places ou bonus cédés sont réservés jusqu'à la date choisie : vous ne pourrez ni les reprendre avant, ni supprimer
-                le bâtiment. La civilisation qui les reçoit les branche sur ses propres bâtiments, et peut y renoncer.
+                Les items cédés quittent votre inventaire jusqu'à la date choisie : vous ne pourrez ni les reprendre avant, ni cesser de
+                les produire. Ils arrivent dans l'inventaire de la ville choisie, et la civilisation qui les reçoit peut y renoncer.
             </p>
+            {donnees.offres.length > 1 ? (
+                <Choix
+                    label="Depuis"
+                    name="commerce-reseau"
+                    options={donnees.offres.map((o) => ({ value: String(o.reseau), label: o.villes.map((v) => v.title).join(", ") }))}
+                    value={reseau}
+                    required
+                    onChange={(v) => { setReseau(v); setItem(donnees.offres.find((o) => String(o.reseau) === v)?.items[0]?.item ?? ""); setNombre(1); }}
+                />
+            ) : null}
             <div className="flex flex-col gap-1">
                 <span className="label-text">Ce que vous cédez</span>
                 <Choix
                     label="Ce que vous cédez"
-                    name="commerce-offre"
+                    name="commerce-item"
                     forme="liste"
-                    options={donnees.offres.map((o) => ({
-                        value: `${o.nature}-${o.id}`,
-                        label: `${o.nom} (${o.label}, ${o.ville})`,
-                        aide: o.items.map((item) => labelItem(catalogue, item).toLowerCase()).join(" ou "),
-                        detail: o.nature === "place" ? `${o.nombre} place${o.nombre > 1 ? "s" : ""} libre${o.nombre > 1 ? "s" : ""}` : `${o.nombre} bonus inutilisé${o.nombre > 1 ? "s" : ""}`,
-                    }))}
-                    value={offre}
+                    options={(offre?.items ?? []).map((i) => ({ value: i.item, label: i.label, detail: `${i.libre} libre${i.libre > 1 ? "s" : ""}` }))}
+                    value={item}
                     required
-                    onChange={(v) => { setOffre(v); setNombre(1); }}
+                    onChange={(v) => { setItem(v); setNombre(1); }}
                 />
             </div>
             <div className="flex flex-col gap-1">
@@ -149,19 +140,30 @@ function CederModal({ ouverte, donnees, catalogue, onFermer, onEnregistre }) {
                 <Choix
                     label="À"
                     name="commerce-acheteur"
-                    options={acheteurs.map((p) => ({ value: p.id, label: p.title, couleur: p.color || null, aide: p.vers === "occupee" ? "Liaison occupée" : null }))}
+                    options={acheteurs.map((p) => ({ value: String(p.id), label: p.title, couleur: p.color || null, aide: p.vers === "occupee" ? "Liaison occupée" : null }))}
                     value={acheteur}
                     required
-                    onChange={setAcheteur}
+                    onChange={(v) => { setAcheteur(v); setArrivee(""); }}
                 />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="form-control">
-                    <span className="label-text">Nombre</span>
-                    <input type="number" className="input input-bordered w-full" min={1} max={choisie?.nombre ?? 1} value={nombre}
-                        onChange={(e) => setNombre(Number(e.target.value))} />
-                </label>
-            </div>
+            {(partenaire?.villes ?? []).length > 1 ? (
+                <div className="flex flex-col gap-1">
+                    <span className="label-text">Où arrivent les items</span>
+                    <Choix
+                        label="Où arrivent les items"
+                        name="commerce-arrivee"
+                        options={partenaire.villes.map((v) => ({ value: String(v.id), label: v.title, aide: v.reliee ? "Au bout d'une liaison commerciale" : null }))}
+                        value={villeArrivee}
+                        required
+                        onChange={setArrivee}
+                    />
+                </div>
+            ) : null}
+            <label className="form-control">
+                <span className="label-text">Nombre</span>
+                <input type="number" className="input input-bordered w-full" min={1} max={choisi?.libre ?? 1} value={nombre}
+                    onChange={(e) => setNombre(Number(e.target.value))} />
+            </label>
             <label className="form-control">
                 <span className="label-text">Jusqu'au (date RP, comprise)</span>
                 <InputDateRp value={fin} min={donnees.date_rp_du_jour} className="input input-bordered w-full" onChange={(e) => setFin(e.target.value)} />
@@ -175,74 +177,8 @@ function CederModal({ ouverte, donnees, catalogue, onFermer, onEnregistre }) {
     );
 }
 
-function BrancherModal({ ouverte, cession, donnees, catalogue, onFermer, onEnregistre }) {
-    const [nombres, setNombres] = useState(() => Object.fromEntries(cession.usage.map((u) => [u.id, u.nombre])));
-    const [occupe, setOccupe] = useState(false);
-    const place = cession.nature === "place";
-    const item = catalogue.items_finis.find((i) => i.item === cession.items[0]);
-    const sourcesMax = (type) => catalogue.batiments.find((t) => t.type === type)?.sources_max ?? catalogue.constantes.items_bruts_max_par_bonus;
-    const maxItems = catalogue.constantes.items_finis_max_par_batiment;
-    const deja = Object.fromEntries(cession.usage.map((u) => [u.id, u.nombre]));
-    const candidats = donnees.candidats.filter((c) => place
-        ? c.categorie === "bonus" && c.accepte.some((a) => cession.items.includes(a))
-        : item?.donne_a.includes(c.type));
-    const utilises = Object.values(nombres).reduce((total, n) => total + (n || 0), 0);
-
-    const changer = (id, valeur, maximum) => setNombres((prev) => ({ ...prev, [id]: Math.min(maximum, Math.max(0, valeur)) }));
-
-    const enregistrer = async () => {
-        setOccupe(true);
-        try {
-            const cibles = Object.entries(nombres).filter(([, n]) => n > 0).map(([id, n]) => ({ batiment_id: Number(id), nombre: n }));
-            onEnregistre(await utiliserCession(cession.id, cibles));
-        } catch (error) {
-            alerteErreur("Répartition non enregistrée", error);
-        } finally {
-            setOccupe(false);
-        }
-    };
-
-    return (
-        <Modale ouverte={ouverte} titre={`Brancher : ${cession.batiment?.nom ?? "cession"}`} onFermer={onFermer} onValider={enregistrer}
-            occupe={occupe} desactive={utilises > cession.nombre}>
-            <p className="text-sm opacity-80">
-                {place
-                    ? `Chaque place alimente l'un de vos bâtiments à bonus (plusieurs possibles sur un même bâtiment, dans la limite de ses sources), qui produit alors un item fini de plus.`
-                    : `Chaque bonus renforce l'un de vos bâtiments (${maxItems} items au plus par bâtiment) : +${catalogue.constantes.points_par_item} ${item?.unite ?? ""}.`}
-            </p>
-            {candidats.length === 0 ? (
-                <p className="italic opacity-70">Aucun de vos bâtiments ne peut s'en servir. Déclarez-en un d'abord.</p>
-            ) : (
-                <ul className="flex flex-col gap-1">
-                    {candidats.map((c) => {
-                        const valeur = nombres[c.id] ?? 0;
-                        // Places ou items que le bâtiment reçoit d'ailleurs que de cette cession
-                        const autres = (place ? c.sources : (c.items_recus ?? 0)) - (deja[c.id] ?? 0);
-                        const maxSources = place ? sourcesMax(c.type) : 0;
-                        const maximum = Math.max(0, (place ? maxSources : maxItems) - autres);
-                        const [moins, plus] = place ? ["Une place de moins", "Une place de plus"] : ["Un bonus de moins", "Un bonus de plus"];
-                        return (
-                            <li key={c.id} className="flex items-center gap-3 rounded-xl px-3 py-2 bg-base-200">
-                                <span className="flex-1 min-w-0"><Batiment batiment={c} /></span>
-                                {place ? <span className="text-xs opacity-70 shrink-0">{autres + valeur} source{autres + valeur > 1 ? "s" : ""} sur {maxSources}</span> : null}
-                                <span className="join shrink-0">
-                                    <button type="button" className="btn btn-sm join-item" disabled={valeur <= 0} onClick={() => changer(c.id, valeur - 1, maximum)} aria-label={`${moins} pour ${c.nom}`}>−</button>
-                                    <span className="btn btn-sm join-item pointer-events-none tabular-nums w-10">{valeur}</span>
-                                    <button type="button" className="btn btn-sm join-item" disabled={valeur >= maximum || utilises >= cession.nombre} onClick={() => changer(c.id, valeur + 1, maximum)} aria-label={`${plus} pour ${c.nom}`}>+</button>
-                                </span>
-                            </li>
-                        );
-                    })}
-                </ul>
-            )}
-            <p className={`text-sm ${utilises > cession.nombre ? "text-error" : ""}`}>{utilises} / {cession.nombre} branché{cession.nombre > 1 ? "s" : ""}</p>
-        </Modale>
-    );
-}
-
 export default function CommerceSection({ civilisationId }) {
     const [donnees, setDonnees] = useState(null);
-    const [catalogue, setCatalogue] = useState(null);
     const [modale, setModale] = useState(null);
 
     useEffect(() => {
@@ -250,11 +186,10 @@ export default function CommerceSection({ civilisationId }) {
         getCommerceCivilisation(civilisationId)
             .then((data) => { if (actif) setDonnees(data); })
             .catch(() => { if (actif) setDonnees(null); });
-        getScoreCatalogue().then((data) => { if (actif) setCatalogue(data); }).catch(() => {});
         return () => { actif = false; };
     }, [civilisationId]);
 
-    if (!donnees || !catalogue) return null;
+    if (!donnees) return null;
     const { partenaires, offres, recues, closes } = donnees;
     const donneesCedees = donnees.donnees;
     // Rien à montrer : ni liaison commerciale, ni rien à céder, ni cession
@@ -268,7 +203,7 @@ export default function CommerceSection({ civilisationId }) {
         const reponse = await alerte({
             icon: "warning",
             title: "Renoncer à cette cession ?",
-            text: "Ce que vous y aviez branché s'arrête aussitôt, et les places ou bonus reviennent à la civilisation qui les a cédés. Elle en est prévenue.",
+            text: "Les items quittent aussitôt votre inventaire et reviennent à la civilisation qui les a cédés : ce que vos bâtiments en faisaient passe en manque. Elle en est prévenue.",
             showCancelButton: true, confirmButtonText: "Renoncer", cancelButtonText: "Annuler",
         });
         if (!reponse.isConfirmed) return;
@@ -278,7 +213,7 @@ export default function CommerceSection({ civilisationId }) {
             alerteErreur("Action impossible", error);
         }
     };
-    const actions = donnees.peut_modifier ? { brancher: (cession) => ouvrir("brancher", cession), renoncer } : null;
+    const actions = donnees.peut_modifier ? { renoncer } : null;
 
     return (
         <section id="commerce" className="flex flex-col gap-3 w-full scroll-mt-24">
@@ -297,7 +232,7 @@ export default function CommerceSection({ civilisationId }) {
                 <EtatVide
                     icon="fa-solid fa-route"
                     texte="Aucune liaison commerciale."
-                    aide="Pour céder des places de source ou des bonus inutilisés, reliez l'une de vos villes à une civilisation voisine par une route avec caravanier, ou par une liaison maritime avec un bateau dans votre port."
+                    aide="Pour céder des items de votre inventaire, reliez l'une de vos villes à une civilisation voisine par une route avec caravanier, ou par une liaison maritime avec un bateau dans votre port."
                 />
             )}
             {peutCeder ? (
@@ -310,14 +245,14 @@ export default function CommerceSection({ civilisationId }) {
             {offres.length ? (
                 <p className="text-sm opacity-80 flex items-start gap-2">
                     <FontAwesomeIcon icon="fa-solid fa-box-open" className="mt-0.5" />
-                    <span>À céder : {offres.map((o) => `${quantite(o.nature, o.nombre)} de ${o.nom}`).join(", ")}.</span>
+                    <span>Libres : {offres.map((o) => `${o.items.map((i) => `${i.libre} × ${i.label}`).join(", ")}${offres.length > 1 ? ` (${o.villes.map((v) => v.title).join(", ")})` : ""}`).join(" ; ")}.</span>
                 </p>
             ) : null}
             {[["Reçues", recues], ["Cédées", donneesCedees]].map(([titre, liste]) => liste.length ? (
                 <div key={titre} className="flex flex-col gap-1">
                     <h3 className="font-semibold">{titre}</h3>
                     <ul className="flex flex-col">
-                        {liste.map((cession) => <LigneCession key={cession.id} cession={cession} catalogue={catalogue} actions={actions} />)}
+                        {liste.map((cession) => <LigneCession key={cession.id} cession={cession} actions={actions} />)}
                     </ul>
                 </div>
             ) : null)}
@@ -325,16 +260,13 @@ export default function CommerceSection({ civilisationId }) {
                 <details className="text-sm">
                     <summary className="cursor-pointer opacity-70">Cessions terminées ({closes.length})</summary>
                     <ul className="flex flex-col">
-                        {closes.map((cession) => <LigneCession key={cession.id} cession={cession} catalogue={catalogue} actions={null} />)}
+                        {closes.map((cession) => <LigneCession key={cession.id} cession={cession} actions={null} />)}
                     </ul>
                 </details>
             ) : null}
 
             {modale?.mode === "ceder" ? (
-                <CederModal key={modale.cle} ouverte donnees={donnees} catalogue={catalogue} onFermer={() => setModale(null)} onEnregistre={enregistre} />
-            ) : null}
-            {modale?.mode === "brancher" ? (
-                <BrancherModal key={modale.cle} ouverte cession={modale.cession} donnees={donnees} catalogue={catalogue} onFermer={() => setModale(null)} onEnregistre={enregistre} />
+                <CederModal key={modale.cle} ouverte donnees={donnees} onFermer={() => setModale(null)} onEnregistre={enregistre} />
             ) : null}
         </section>
     );
