@@ -5,7 +5,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 // Chaque onglet porte l'id `${prefixe}-${id}-titre` et commande le panneau `${prefixe}-${id}` (voir PanneauOnglet).
 // variante « boite » : grands onglets en pastilles ; sur téléphone, ils passent à la ligne, sur un écran moyen ils se rangent
 // en grille de 4 colonnes au plus (2 lignes égales pour 8 onglets), sur une seule ligne à partir de lg.
-// « bordure » : onglets soulignés, défilants sur téléphone.
+// « bordure » : onglets soulignés, défilants sur téléphone ; « lignes » : onglets soulignés qui passent à la ligne
+// (jamais de barre de défilement).
 // Classes écrites en entier pour que Tailwind les génère
 const COLONNES = { 1: "sm:grid-cols-1", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-4" };
 
@@ -23,12 +24,13 @@ export default function Onglets({ onglets, actif, onChange, label, prefixe, vari
     };
 
     const boite = variante === "boite";
+    const lignes = variante === "lignes";
     return (
         <div
             role="tablist"
             aria-label={label}
             onKeyDown={surTouche}
-            className={`tabs ${boite ? `flex-wrap tabs-box bg-base-200 rounded-3xl p-1.5 w-full sm:grid ${COLONNES[Math.min(onglets.length, 4)]} lg:flex lg:flex-nowrap lg:w-fit` : "flex-nowrap tabs-border overflow-x-auto overflow-y-hidden w-full"} ${className}`}
+            className={`tabs ${boite ? `flex-wrap tabs-box bg-base-200 rounded-3xl p-1.5 w-full sm:grid ${COLONNES[Math.min(onglets.length, 4)]} lg:flex lg:flex-nowrap lg:w-fit` : lignes ? "flex-wrap tabs-border w-full" : "flex-nowrap tabs-border overflow-x-auto overflow-y-hidden w-full"} ${className}`}
         >
             {onglets.map((onglet) => (
                 <button

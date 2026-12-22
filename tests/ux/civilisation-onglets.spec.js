@@ -29,6 +29,14 @@ test("la fiche s'ouvre sur la présentation ; chaque onglet garde la colonne de 
   const colonne = page.getByRole("complementary", { name: "En bref" });
   await expect(colonne).toContainText("Habitants");
 
+  // Le gouvernement est dans « Politique », les alliances et les guerres dans « Diplomatie »
+  await onglets.getByRole("tab", { name: "Politique" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Politique" }).getByRole("heading", { name: /Gouvernement de/ })).toBeVisible();
+  await onglets.getByRole("tab", { name: "Diplomatie" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Diplomatie" }).getByRole("heading", { name: "Alliances" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Diplomatie" }).getByRole("heading", { name: "Guerres" })).toBeVisible();
+  await expect(colonne).not.toContainText("Gouvernement");
+
   await onglets.getByRole("tab", { name: "Villes" }).click();
   await expect(page).toHaveURL(/#villes$/);
   await expect(page.getByRole("tabpanel", { name: "Villes" })).toContainText(ville.title);
@@ -56,10 +64,13 @@ test("un lien vers une section ouvre son onglet", async ({ page }) => {
   await expect(page.locator("#score-rp")).toBeVisible();
 });
 
-test("sur téléphone, les onglets passent à la ligne sans faire défiler la page de côté", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+for (const largeur of [390, 1024]) test(`sur un écran de ${largeur} px, les onglets passent à la ligne sans barre de défilement`, async ({ page }) => {
+  await page.setViewportSize({ width: largeur, height: 844 });
   await page.goto(`/civilisation/${civilisationId}`);
   await expect(page.getByRole("tab", { name: "Historique" })).toBeVisible();
   const deborde = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   expect(deborde).toBe(false);
+  // Les onglets passent à la ligne : aucune barre de défilement dans la barre d'onglets
+  const barre = page.getByRole("tablist", { name: /Fiche de/ });
+  expect(await barre.evaluate((el) => el.scrollWidth > el.clientWidth + 1)).toBe(false);
 });

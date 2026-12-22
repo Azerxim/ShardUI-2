@@ -49,7 +49,7 @@ test.beforeAll(async () => {
 test("le fondateur crée les postes du gouvernement, le premier représente la civilisation", async ({ page, context }) => {
   await blockExternalRequests(page);
   await signIn(context, fondateur);
-  await page.goto(`/civilisation/${civilisationId}`);
+  await page.goto(`/civilisation/${civilisationId}#politique`);
   await page.getByRole("button", { name: "Poste" }).click();
   const modale = page.locator("dialog[open]");
   await modale.getByRole("textbox").first().fill("Roi");

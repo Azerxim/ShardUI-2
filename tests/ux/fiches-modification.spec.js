@@ -37,7 +37,7 @@ const main = (page) => page.locator("main.container");
 
 test("le fondateur renomme le gouvernement de sa civilisation et change sa devise", async ({ page }) => {
   expect(gouvernementId).not.toBe(civilisation.id);
-  await page.goto(`/civilisation/${civilisation.id}`);
+  await page.goto(`/civilisation/${civilisation.id}#politique`);
   const titreAvant = `Gouvernement de ${civilisation.title}`;
   await expect(main(page).getByRole("heading", { name: titreAvant })).toBeVisible();
 

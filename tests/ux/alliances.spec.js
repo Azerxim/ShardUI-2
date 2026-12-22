@@ -91,7 +91,7 @@ test("un visiteur voit l'alliance sans actions et comprend comment la rejoindre"
 
 test("la fiche de la civilisation affiche son alliance", async ({ browser }) => {
   const { context, page } = await openAs(browser, null);
-  await page.goto(`/civilisation/${civInvitee.id}`);
+  await page.goto(`/civilisation/${civInvitee.id}#diplomatie`);
   const lien = main(page).getByRole("link", { name: new RegExp(titles.alliance) });
   await expect(lien).toBeVisible();
   await expect(lien.locator(".badge", { hasText: "Membre" })).toBeVisible();

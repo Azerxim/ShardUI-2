@@ -61,8 +61,9 @@ import EtatVide from '@/components/ui/EtatVide';
 const ROLE_ORDER = { Fondateur: 0, Admin: 1 };
 const TRANSFER_MODAL_ID = "civilisation-transfer-founder-modal";
 
-// Onglets de la fiche : la présentation d'abord (introduction et description), le reste rangé par thème. La colonne de
-// droite (chiffres clés, gouvernement, diplomatie) reste visible sur tous les onglets. L'adresse suit l'onglet
+// Onglets de la fiche : la présentation d'abord (introduction et description), le reste rangé par thème : gouvernement
+// dans « Politique », alliances, guerres et mercenaires dans « Diplomatie ». La colonne de droite (comment rejoindre la
+// civilisation, chiffres clés) reste visible sur tous les onglets. L'adresse suit l'onglet
 // (#economie…) ; un lien vers une section intérieure (#score-rp, #commerce, #elections…) ouvre son onglet.
 const PREFIXE_ONGLETS = "civilisation";
 const ONGLETS = [
@@ -70,6 +71,7 @@ const ONGLETS = [
     { id: "villes", text: "Villes", icon: "fa-solid fa-city" },
     { id: "economie", text: "Économie", icon: "fa-solid fa-coins" },
     { id: "politique", text: "Politique", icon: "fa-solid fa-landmark" },
+    { id: "diplomatie", text: "Diplomatie", icon: "fa-solid fa-handshake" },
     { id: "personnages", text: "Personnages", icon: "fa-solid fa-masks-theater" },
     { id: "bibliotheque", text: "Bibliothèque", icon: "fa-solid fa-book" },
     { id: "historique", text: "Historique", icon: "fa-solid fa-clock-rotate-left" },
@@ -386,12 +388,10 @@ export default function CivilisationPage() {
             ) : null}
 
             {/* Corps en deux colonnes : les onglets à gauche ; à droite, visibles sur tous les onglets, comment rejoindre la
-                civilisation et ses chiffres clés, puis son gouvernement et sa diplomatie. Sur téléphone : chiffres clés, onglets,
-                puis gouvernement et diplomatie. La seconde ligne de la grille prend la place restante : pas de trou entre
-                les deux blocs de droite. */}
-            <div className="fiche grid grid-cols-1 lg:grid-cols-3 lg:grid-rows-[auto_1fr] gap-x-10 w-full items-start">
-                <div className="lg:col-span-2 lg:row-span-2 flex flex-col gap-2 min-w-0 mt-4">
-                    <Onglets onglets={ONGLETS} actif={onglet} onChange={ouvrirOnglet} label={`Fiche de ${civilisation.title}`} prefixe={PREFIXE_ONGLETS} variante="bordure" />
+                civilisation et ses chiffres clés (au-dessus des onglets sur téléphone). */}
+            <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
+                <div className="lg:col-span-2 flex flex-col gap-2 min-w-0 mt-4">
+                    <Onglets onglets={ONGLETS} actif={onglet} onChange={ouvrirOnglet} label={`Fiche de ${civilisation.title}`} prefixe={PREFIXE_ONGLETS} variante="lignes" />
 
                 <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="presentation" actif={onglet} className="flex flex-col gap-2">
                     <TitleH2 text="Introduction" icon="fas fa-pen-nib" />
@@ -444,6 +444,19 @@ export default function CivilisationPage() {
                 </PanneauOnglet>
 
                 <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="politique" actif={onglet} className="flex flex-col gap-2">
+                    <TitleH2 text={gouvernement?.title || "Gouvernement"} icon="fas fa-landmark" fonctions={gouvernement ? FctGouvernement : []} />
+                    {gouvernement ? (
+                        <div className="flex flex-col gap-2 px-1">
+                            <InfoLine icon="fa-solid fa-scale-balanced">Régime : {gouvernement.type || "—"}</InfoLine>
+                            {gouvernement.devise ? <InfoLine icon="fa-solid fa-quote-left">Devise : « {gouvernement.devise} »</InfoLine> : null}
+                            {gouvernement.hymne ? <InfoLine icon="fa-solid fa-music">Hymne : {gouvernement.hymne}</InfoLine> : null}
+                            {gouvernement.description ? <p className="text-sm opacity-80 break-words">{gouvernement.description}</p> : null}
+                            <PostesGouvernement entityType="civilisation" entityId={civilisation.id} civilisationId={civilisation.id} auth={auth} />
+                        </div>
+                    ) : (
+                        <i className="px-1">Cette civilisation n'a pas de gouvernement.</i>
+                    )}
+
                     <ElectionsSection entityType="civilisation" entityId={civilisation.id} peutOrganiser={auth} villes={villes} derniersClos={2} />
 
                 <TitleH2 text="Membres" icon="fas fa-users" fonctions={FctMembers} />
@@ -476,7 +489,10 @@ export default function CivilisationPage() {
                 <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="personnages" actif={onglet} className="flex flex-col gap-2">
                     {/* Seuls ses membres (et les administrateurs) installent un personnage dans la civilisation */}
                     <ResidentsSection type="civilisation" id={civilisation.id} creation={Boolean(user?.is_admin || members.some((member) => member.user_id === user?.id))} />
+                </PanneauOnglet>
 
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="diplomatie" actif={onglet} className="flex flex-col gap-2">
+                    <ConflictsSection entityType="civilisation" entityId={civilisation.id} />
                     <MercenairesSection civilisationId={civilisation.id} />
                 </PanneauOnglet>
 
@@ -499,7 +515,7 @@ export default function CivilisationPage() {
                 </PanneauOnglet>
                 </div>
 
-                <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none lg:col-start-3 lg:row-start-1" aria-label="En bref">
+                <aside className="flex flex-col gap-2 min-w-0 order-first lg:order-none lg:sticky lg:top-28" aria-label="En bref">
                     {/* Comment la rejoindre : visible sur tous les onglets */}
                     <JoinHint members={members} entity="cette civilisation" civilisationId={civilisation.id} />
                     <div className="grid grid-cols-2 gap-2 bg-base-200 rounded-3xl p-2 mt-4">
@@ -510,30 +526,13 @@ export default function CivilisationPage() {
                         </a>
                         {/* Codex : l'armée est faite des unités militaires (UM) des bâtiments, au plus 75 % des UC. Infobulle sur
                             grand écran seulement : sur téléphone, la bulle débordait de l'écran */}
-                        <a href="/codex#guerres-1" className="rounded-2xl hover:ring-2 hover:ring-primary lg:tooltip" data-tip="Une unité militaire (UM) de ses bâtiments = un soldat, au plus 75 % des UC des villes reliées">
+                        <a href="/codex#guerres-1" className="rounded-2xl hover:ring-2 hover:ring-primary lg:tooltip lg:tooltip-left" data-tip="Une unité militaire (UM) de ses bâtiments = un soldat, au plus 75 % des UC des villes reliées">
                             <Stat icon="fa-solid fa-chess-knight" label="Armée autorisée" value={`${armee.toLocaleString('fr-FR')} soldat${armee > 1 ? 's' : ''}`} />
                         </a>
                         <Stat icon="fa-solid fa-book" label={livres.length > 1 ? "Livres" : "Livre"} value={livres.length} />
                     </div>
                 </aside>
 
-                <aside className="flex flex-col gap-2 min-w-0 lg:col-start-3 lg:row-start-2" aria-label="Gouvernement et diplomatie">
-
-                    <TitleH2 text={gouvernement?.title || "Gouvernement"} icon="fas fa-landmark" fonctions={gouvernement ? FctGouvernement : []} />
-                    {gouvernement ? (
-                        <div className="flex flex-col gap-2 px-1">
-                            <InfoLine icon="fa-solid fa-scale-balanced">Régime : {gouvernement.type || "—"}</InfoLine>
-                            {gouvernement.devise ? <InfoLine icon="fa-solid fa-quote-left">Devise : « {gouvernement.devise} »</InfoLine> : null}
-                            {gouvernement.hymne ? <InfoLine icon="fa-solid fa-music">Hymne : {gouvernement.hymne}</InfoLine> : null}
-                            {gouvernement.description ? <p className="text-sm opacity-80 break-words">{gouvernement.description}</p> : null}
-                            <PostesGouvernement entityType="civilisation" entityId={civilisation.id} civilisationId={civilisation.id} auth={auth} compact />
-                        </div>
-                    ) : (
-                        <i className="px-1">Cette civilisation n'a pas de gouvernement.</i>
-                    )}
-
-                    <ConflictsSection entityType="civilisation" entityId={civilisation.id} />
-                </aside>
             </div>
         </>
     ) : null;
