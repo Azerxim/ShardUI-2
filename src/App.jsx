@@ -1,9 +1,11 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import '@/fonts/polices.css'
 import '@/App.css'
 
 import Footer from '@/components/layout/Footer'
+import NavigationInterne from '@/components/layout/NavigationInterne'
+import { clePage } from '@/services/navigation';
 import FiletErreur from '@/components/layout/FiletErreur'
 import HorsLigne from '@/components/layout/HorsLigne'
 import { RouteTitle } from '@/utils/pageTitle';
@@ -80,13 +82,17 @@ export default function App() {
   // Rôles du site changés (services/syncRoles.js) : la page en cours est remontée, ses droits recalculés sans rechargement
   const { version: versionRoles, annonce, fermerAnnonce } = useVersionRoles();
   const { pathname } = useLocation();
+  const contenuRef = useRef(null);
   return (
     <div className='mx-auto pt-20 min-h-screen flex flex-col'>
-      <main className='flex-1'>
+      <NavigationInterne contenuRef={contenuRef} />
+      {/* tabIndex : reçoit le focus à chaque changement de page */}
+      <main ref={contenuRef} tabIndex={-1} className='flex-1 outline-none'>
         <RouteTitle />
         <FiletErreur chemin={pathname}>
           <Suspense fallback={<Attente />}>
-            <Routes key={versionRoles}>
+            {/* Une clé par page : aucune donnée d'une fiche ne reste sur la suivante */}
+            <Routes key={`${versionRoles} ${clePage(pathname)}`}>
               <Route path="/" element={<HomePage />} />
               <Route path="/accueil" element={<HomePage site />} />
               <Route path="/mon-royaume" element={<MonRoyaumePage />} />

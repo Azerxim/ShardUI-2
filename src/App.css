@@ -770,3 +770,23 @@
 .choix-coche {
   flex: none;
 }
+
+/* Changement de page qui dure (components/layout/NavigationInterne.jsx) */
+.filet-navigation {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  z-index: 1001;
+  background: var(--color-primary);
+  transform-origin: left;
+  animation: filet-navigation 4s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+
+@keyframes filet-navigation {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filet-navigation { animation: none; }
+}

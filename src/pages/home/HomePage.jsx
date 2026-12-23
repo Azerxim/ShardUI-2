@@ -48,7 +48,7 @@ export default function HomePage({ site = false }) {
 }
 
 function AccueilSaison() {
-  // Lu une fois au montage : la page est rechargée après connexion ou déconnexion
+  // Lu une fois au montage : la page est remontée après connexion ou déconnexion
   const parcours = useParcours();
   const { user, prochaine, chargement, copierIp, ouvrirDiscord } = parcours;
 

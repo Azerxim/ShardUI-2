@@ -11,14 +11,16 @@ import NavbarLaunch from '@/components/layout/NavbarLaunch';
 import RechercheGlobale from '@/components/layout/RechercheGlobale';
 import ExternalLoginButtons from '@/components/users/ExternalLoginButtons';
 import { BoutonNotifications, ContenuNotifications } from '@/components/layout/Notifications';
+import useEtatServeur from '@/components/layout/useEtatServeur';
 import useNotifications from '@/components/layout/useNotifications';
+import DynamicIcon from '@/components/ui/DynamicIcon';
 import { ouvrirRecherche } from '@/utils/recherche';
+import { useMesCivilisations } from '@/utils/mesCivilisations';
+import { couleurValide, encreSur } from '@/utils/couleurFiche';
+import { DEFAULT_CIVILISATION_ICON, civilisationIcon } from '@/utils/useCouleurCivilisation';
 import { lancementAVenir } from '@/config/saison';
 
 // ===== Constantes =====
-const link_network = `${import.meta.env.VITE_MC_API}${import.meta.env.VITE_MC_PROXY}`;
-const link_serv = `${import.meta.env.VITE_MC_API}${import.meta.env.VITE_MC_SERVER}`;
-
 // Sections du site (config/navbar.js) : menu latéral groupé, et liens visibles de la barre sur grand écran (xl)
 // Listes déroulantes de la barre : sur un écran trop bas, elles défilent au lieu de sortir de l'écran.
 // 7rem : barre fixe (top-3 + hauteur) et marge mt-6 ; flex-nowrap, sinon .menu de DaisyUI repasserait en colonnes.
@@ -34,6 +36,68 @@ const MenuLien = ({ lien, active }) => (
         </a>
     </li>
 );
+
+// ===== Accès direct à sa civilisation =====
+// Toujours visible dans la barre, téléphone compris : un clic mène à la fiche de sa civilisation (celle choisie sur « Mon
+// royaume » s'il en a plusieurs). Sans civilisation : « Mon royaume », qui dit comment en fonder ou en rejoindre une.
+function BoutonCivilisation({ courante, active }) {
+    const civilisation = courante?.civilisation;
+    const href = civilisation ? `/civilisation/${civilisation.id}` : ROYAUME.href;
+    const label = civilisation ? `Ma civilisation : ${civilisation.title}` : ROYAUME.text;
+    const chemin = window.location.pathname;
+    const ici = civilisation ? chemin === href || chemin.startsWith(`${href}/`) : active === ROYAUME.id;
+    const couleur = couleurValide(civilisation?.color);
+    return (
+        <div className="tooltip tooltip-bottom" data-tip={label}>
+            <a href={href} aria-label={label} aria-current={ici ? 'page' : undefined} className={`btn btn-ghost rounded-3xl ${ici ? 'bg-secondary text-secondary-content' : 'bg-base-200'}`}>
+                {civilisation ? (
+                    <span className="grid place-items-center size-6 -mx-1 rounded-lg text-xs" style={couleur ? { backgroundColor: couleur, color: encreSur(couleur) } : undefined}>
+                        <DynamicIcon icon={civilisationIcon(civilisation)} fallback={DEFAULT_CIVILISATION_ICON} />
+                    </span>
+                ) : <FontAwesomeIcon icon={ROYAUME.icon} />}
+                <span className="hidden min-[1700px]:inline max-w-32 truncate">{civilisation ? civilisation.title : ROYAUME.text}</span>
+            </a>
+        </div>
+    );
+}
+
+// Menu latéral : ses civilisations, et les villes de celle qui est choisie (au-delà de VILLES_MENU, l'onglet « Villes »)
+const VILLES_MENU = 6;
+function MenuCivilisations({ miennes, courante }) {
+    if (!miennes.length) return null;
+    return (
+        <>
+            <li className="menu-title pt-3 pb-1">{miennes.length > 1 ? 'Mes civilisations' : 'Ma civilisation'}</li>
+            {miennes.map(({ civilisation, villes }) => {
+                const fiche = `/civilisation/${civilisation.id}`;
+                const lienVille = 'justify-start flex-row gap-2 pl-9 pr-5 rounded-3xl text-sm';
+                return (
+                    <Fragment key={civilisation.id}>
+                        <li>
+                            <a href={fiche} className={menuItemClass(false)}>
+                                <DynamicIcon icon={civilisationIcon(civilisation)} fallback={DEFAULT_CIVILISATION_ICON} />
+                                <span className="break-words min-w-0">{civilisation.title}</span>
+                            </a>
+                        </li>
+                        {civilisation.id === courante.civilisation.id ? (
+                            <>
+                                {villes.slice(0, VILLES_MENU).map((ville) => (
+                                    <li key={ville.id}>
+                                        <a href={`${fiche}/ville/${ville.id}`} className={lienVille}>
+                                            <FontAwesomeIcon icon={ville.is_capital ? 'fa-solid fa-archway' : 'fa-solid fa-city'} className="opacity-60" />
+                                            <span className="break-words min-w-0">{ville.title}</span>
+                                        </a>
+                                    </li>
+                                ))}
+                                {villes.length > VILLES_MENU ? <li><a href={`${fiche}#villes`} className={`${lienVille} opacity-70`}>Toutes ses villes ({villes.length})</a></li> : null}
+                            </>
+                        ) : null}
+                    </Fragment>
+                );
+            })}
+        </>
+    );
+}
 
 const LienAdmin = ({ href, id, icon, text, active, moderateurs = false }) => (
     <li>
@@ -121,7 +185,7 @@ const EnteteMenu = (
     </a>
 );
 
-function ContenuMenu({ active, User, fermer, nonLues, ouvrirNotifications }) {
+function ContenuMenu({ active, User, fermer, nonLues, ouvrirNotifications, civilisations }) {
     const rechercher = () => {
         fermer();
         ouvrirRecherche();
@@ -149,6 +213,7 @@ function ContenuMenu({ active, User, fermer, nonLues, ouvrirNotifications }) {
                     </button>
                 </li>
             )}
+            {User ? <MenuCivilisations {...civilisations} /> : null}
             <li className="menu-title pt-3 pb-1">Découvrir</li>
             {DECOUVRIR.map((lien) => <MenuLien key={lien.id} lien={lien} active={active} />)}
             <MenuLien lien={{ ...CARTE, text: 'Cartographie' }} active={active} />
@@ -266,59 +331,12 @@ export default function Navbar({ active = '' }) {
 }
 
 function NavbarSaison({ active }) {
-    // Server Statistics
-    const [NetworkData, setNetworkData] = useState(null);
-    const [ServerData, setServerData] = useState(null);
+    const { reseau: NetworkData, serveur: ServerData, actualiser: reloadComponent } = useEtatServeur();
 
     useEffect(() => {
         // Réaligne le profil stocké sur celui de l'API, et efface la session si le jeton n'est plus valide
         syncSessionUser();
     }, []);
-
-    useEffect(() => {
-        fetch(link_network)
-            .then((response) => response.json())
-            .then((data) => {
-                setNetworkData(data);
-            })
-            .catch((error) => {
-                console.error('Error fetching network data:', error);
-            });
-    }, []);
-
-    useEffect(() => {
-        fetch(link_serv)
-            .then((response) => response.json())
-            .then((data) => {
-                setServerData(data);
-            })
-            .catch((error) => {
-                console.error('Error fetching server data:', error);
-            }
-            );
-    }, []);
-
-    const reloadComponent = () => {
-        // Rafraîchir les données du réseau
-        fetch(link_network)
-            .then((response) => response.json())
-            .then((data) => {
-                setNetworkData(data);
-            })
-            .catch((error) => {
-                console.error('Error fetching network data:', error);
-            });
-
-        // Rafraîchir les données du serveur
-        fetch(link_serv)
-            .then((response) => response.json())
-            .then((data) => {
-                setServerData(data);
-            })
-            .catch((error) => {
-                console.error('Error fetching server data:', error);
-            });
-    };
 
     const ServerStatisticsLoading = (
         <>
@@ -358,6 +376,8 @@ function NavbarSaison({ active }) {
 
     // User Data
     const User = JSON.parse(localStorage.getItem('user'));
+
+    const civilisations = useMesCivilisations({ relire: true });
 
     // Notifications du joueur connecté (cloche), relevées en arrière-plan
     const notifications = useNotifications(Boolean(User && localStorage.getItem('token')));
@@ -400,7 +420,7 @@ function NavbarSaison({ active }) {
     return (
         <>
             <PanneauLateral id="panneau-menu" label="Menu principal" ouvert={panneau === 'menu'} fermer={fermerPanneau} entete={EnteteMenu}>
-                <ContenuMenu active={active} User={User} fermer={fermerPanneau} nonLues={notifications.nonLues} ouvrirNotifications={ouvrirNotifications} />
+                <ContenuMenu active={active} User={User} fermer={fermerPanneau} nonLues={notifications.nonLues} ouvrirNotifications={ouvrirNotifications} civilisations={civilisations} />
             </PanneauLateral>
             <PanneauLateral
                 id="panneau-compte"
@@ -438,6 +458,7 @@ function NavbarSaison({ active }) {
             <div className="navbar fixed flex flex-row justify-between items-center gap-2 px-2 py-3 z-999 top-3 left-3 right-3 w-auto rounded-3xl bg-base-200 shadow-lg">
                 <div className="navbar-start gap-2">
                     {boutonPanneau('menu', { tip: 'Menu', label: 'Menu', icon: 'fa-solid fa-bars-staggered', text: 'Menu', textClass: 'hidden lg:inline xl:hidden' })}
+                    {User ? <BoutonCivilisation courante={civilisations.courante} active={active} /> : null}
                     {boutonPanneau('compte', { tip: 'Profil', label: User ? 'Mon compte' : 'Connexion ou inscription', icon: User ? 'fa-solid fa-user-check' : 'fa-solid fa-user-plus', text: User ? 'Compte' : 'Connexion' })}
                     {boutonPanneau('theme', { tip: 'Thème', label: 'Thème', icon: 'fa-solid fa-palette', text: 'Thème', textClass: 'hidden lg:inline xl:hidden 2xl:inline' })}
                     {User && (
@@ -462,13 +483,6 @@ function NavbarSaison({ active }) {
                     </a>
                     {/* Sections principales visibles sur grand écran ; le menu latéral les garde toutes */}
                     <nav aria-label="Sections" className="hidden xl:flex items-center gap-1">
-                        {/* La barre est pleine à 1280 px : l'icône seule à partir de 1366 px, le libellé à partir de 1700 px (sinon, menu latéral) */}
-                        {User ? (
-                            <a href={ROYAUME.href} aria-label={ROYAUME.text} aria-current={active === ROYAUME.id ? 'page' : undefined} className={`${barItemClass(active === ROYAUME.id)} max-[1365px]:hidden`}>
-                                <FontAwesomeIcon icon={ROYAUME.icon} />
-                                <span className="hidden min-[1700px]:inline">{ROYAUME.text}</span>
-                            </a>
-                        ) : null}
                         {DECOUVRIR.map((lien) => (
                             <a key={lien.id} href={lien.href} aria-current={active === lien.id ? 'page' : undefined} className={barItemClass(active === lien.id)}>
                                 <FontAwesomeIcon icon={lien.icon} />
@@ -497,7 +511,8 @@ function NavbarSaison({ active }) {
                     <RechercheGlobale />
                     {(ServerData && NetworkData ? (
                         <div className='flex gap-2'>
-                            <div className='btn flex gap-2 items-center bg-base-200 btn-ghost rounded-3xl tooltip tooltip-left' data-tip='Actualiser' onClick={() => reloadComponent()}>
+                            {/* Connecté, sur téléphone et de 1280 à 1365 px, « Actualiser » laisse sa place au bouton de sa civilisation */}
+                            <div className={`btn flex gap-2 items-center bg-base-200 btn-ghost rounded-3xl tooltip tooltip-left ${User ? 'max-sm:hidden xl:max-[1365px]:hidden' : ''}`} data-tip='Actualiser' onClick={() => reloadComponent()}>
                                 <FontAwesomeIcon icon="fa-solid fa-rotate-right" />
                             </div>
 

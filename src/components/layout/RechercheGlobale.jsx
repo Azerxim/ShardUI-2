@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { aller } from '@/services/navigation';
 import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
@@ -35,6 +36,7 @@ const normaliser = (texte) => (texte || '').normalize('NFD').replace(/[̀-ͯ]/g,
 
 const liste = (promesse) => promesse.then((data) => (Array.isArray(data) ? data : [])).catch(() => []);
 
+// Relu à la première recherche de chaque page (oublié au montage de la barre)
 let indexPromesse = null;
 
 function chargerIndex() {
@@ -91,6 +93,9 @@ export default function RechercheGlobale() {
     };
 
     // Ctrl+K (ou Cmd+K) ouvre la recherche depuis n'importe quelle page
+    // Chaque page repart d'un index à jour : ce qui vient d'être créé se trouve
+    useEffect(() => { indexPromesse = null; }, []);
+
     useEffect(() => {
         const raccourci = (event) => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -132,7 +137,7 @@ export default function RechercheGlobale() {
             setSelection((i) => Math.max(i - 1, 0));
         } else if (event.key === 'Enter' && resultats[selection]) {
             event.preventDefault();
-            window.location.href = resultats[selection].href;
+            aller(resultats[selection].href);
         }
     };
 

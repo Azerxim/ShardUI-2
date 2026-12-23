@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { aller } from "@/services/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import Navbar from "@/components/layout/Navbar";
@@ -165,7 +166,7 @@ export default function AnnoncesPage() {
             const cede = annonce.sens === "cherche";
             if (liaison && cede) {
                 const suite = await alerte({ icon: "success", title: "Réponse envoyée", text: "Vos civilisations sont reliées : vous pouvez préparer la cession dès maintenant.", showCancelButton: true, confirmButtonText: "Préparer la cession", cancelButtonText: "Plus tard" });
-                if (suite.isConfirmed && sienne) window.location.assign(lienCession(annonce, sienne));
+                if (suite.isConfirmed && sienne) aller(lienCession(annonce, sienne));
                 return;
             }
             alerte({

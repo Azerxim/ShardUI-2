@@ -64,6 +64,40 @@ test("connecté, « / » ouvre son royaume : demandes, raccourcis et choix de la
   await expect(main(page).getByRole("link", { name: "Villes", exact: true })).toHaveAttribute("href", `/civilisation/${sud}#villes`);
 });
 
+test("sa civilisation s'ouvre en un clic : barre du haut, menu et liste des civilisations", async ({ page, context }) => {
+  await signIn(context, roi);
+  await page.goto("/codex");
+  const barre = page.locator(".navbar");
+  await barre.getByRole("link", { name: `Ma civilisation : Couronne ${suffixe}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/civilisation/${nord}$`));
+  await expect(barre.getByRole("link", { name: /^Ma civilisation/ })).toHaveAttribute("aria-current", "page");
+
+  // Les deux civilisations dans le menu et en tête de la liste
+  await page.goto("/civilisations");
+  await expect(page.locator("#mes-civilisations").getByRole("link")).toHaveCount(2);
+  await barre.getByRole("button", { name: "Menu" }).click();
+  await page.locator("#panneau-menu").getByRole("link", { name: `Vallée ${suffixe}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/civilisation/${sud}$`));
+
+  // Celle choisie sur « Mon royaume » devient celle de la barre
+  await page.goto("/mon-royaume");
+  await main(page).getByRole("group", { name: "Mes civilisations" }).getByRole("button", { name: `Vallée ${suffixe}` }).click();
+  await expect(barre.getByRole("link", { name: `Ma civilisation : Vallée ${suffixe}` })).toHaveAttribute("href", `/civilisation/${sud}`);
+  await expect(main(page).getByRole("link", { name: "Ouvrir la fiche" })).toHaveAttribute("href", `/civilisation/${sud}`);
+
+  // API en panne : le lien gardé par le navigateur reste
+  await page.route("**/civilisations/list*", (route) => route.abort());
+  await page.goto("/codex");
+  await expect(barre.getByRole("link", { name: `Ma civilisation : Vallée ${suffixe}` })).toBeVisible();
+});
+
+test("sans civilisation, le bouton de la barre mène à « Mon royaume »", async ({ page, context }) => {
+  await signIn(context, await createSession("errant"));
+  await page.goto("/codex");
+  await page.locator(".navbar").getByRole("link", { name: "Mon royaume" }).click();
+  await expect(main(page).getByRole("link", { name: "Fonder ou rejoindre une civilisation" })).toBeVisible();
+});
+
 test("pendant le chargement des villes, des tuiles vides tiennent leur place", async ({ page, context }) => {
   await signIn(context, roi);
   let repondre;

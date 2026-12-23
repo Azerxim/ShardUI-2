@@ -159,6 +159,26 @@ const SECTIONS = [
                 ],
             },
             {
+                titre: "Des pages qui s'enchaînent",
+                categorie: "site",
+                icon: "fa-solid fa-gauge-high",
+                texte: "Un clic sur un lien change de page sans recharger tout le site : la barre du haut reste en place et la page suivante arrive plus vite.",
+                details: [
+                    "En revenant en arrière, vous retrouvez l'endroit où vous étiez dans la page.",
+                ],
+            },
+            {
+                titre: "Sa civilisation en un clic",
+                categorie: "civilisations",
+                icon: "fa-solid fa-flag",
+                lien: "/mon-royaume",
+                texte: "Un bouton de la barre du haut, avec le blason de votre civilisation, ouvre sa fiche depuis n'importe quelle page, sur téléphone aussi.",
+                details: [
+                    "Le menu liste vos civilisations et les villes de celle que vous avez choisie sur « Mon royaume ».",
+                    "Votre civilisation est aussi en tête de la page des civilisations, sans avoir à la chercher.",
+                ],
+            },
+            {
                 titre: "Bâtiments et inventaire redessinés",
                 categorie: "economie",
                 icon: "fa-solid fa-chess-rook",

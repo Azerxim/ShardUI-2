@@ -8,6 +8,8 @@ import DynamicModal from '@/components/modals/DynamicModal';
 import DynamicNavbar from "@/components/layout/DynamicNavbar";
 import SkeletonCivilisation from "@/components/civilisations/SkeletonCivilisation";
 import ListCard from "@/components/ui/ListCard";
+import MesCivilisations from "@/components/civilisations/MesCivilisations";
+import { noterCivilisation, noterCivilisations } from "@/utils/mesCivilisations";
 import { civilisationIcon, DEFAULT_CIVILISATION_ICON } from "@/utils/useCouleurCivilisation";
 import { couleurValide } from "@/utils/couleurFiche";
 import ListCardTree from "@/components/ui/ListCardTree";
@@ -168,6 +170,7 @@ export default function CivilisationsPage() {
 
     getCivilisations()
       .then((data) => {
+        noterCivilisations(data);
         // console.log('Civilisations fetched:', data);
         // Ajouter les liens pour redirection vers la page de détail
         const CivilisationsWithLinks = data.map(({ civilisation, members, villes }) => ({
@@ -202,6 +205,8 @@ export default function CivilisationsPage() {
   const updateCivilisation = (data) => {
     // console.log("Nouvelle civilisation ajoutée:", data);
     const nouvelle = { ...data.civilisation, members: [data.member], villes: [], link: `/civilisation/${data.civilisation.id}` };
+    // Son fondateur la retrouve aussitôt dans la barre et le menu (l'API ne détaille pas le membre à la création)
+    noterCivilisation({ civilisation: data.civilisation, members: [{ user_id: user?.id, role: "Fondateur" }], villes: [] });
     setCivilisations((prevCivilisations) => [...prevCivilisations, nouvelle]);
     setStorageCivilisations((prevStorageCivilisations) => [...prevStorageCivilisations, nouvelle]);
     localStorage.setItem('civilisations', JSON.stringify([...storageCivilisations, nouvelle]));
@@ -235,6 +240,8 @@ export default function CivilisationsPage() {
             }
           />
           {/* <DynamicNavbar active_id="civilisations" /> */}
+
+          <MesCivilisations />
 
           <BarreFiltres
             filtres={filtres}

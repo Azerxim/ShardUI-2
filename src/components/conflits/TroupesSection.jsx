@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { aller } from '@/services/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { alerte } from '@/utils/alerte';
 
@@ -291,7 +292,7 @@ export default function TroupesSection({ guerre, reloadKey = 0, onChange = () =>
                             text: 'Scellez-le maintenant en action secrète : révélé sans avoir été scellé, il n\'aurait jamais eu lieu.',
                             showCancelButton: true, confirmButtonText: 'Sceller une action secrète', cancelButtonText: 'Plus tard',
                         });
-                        if (answer.isConfirmed) window.location.href = `/actions-secretes?nouvelle=1&guerre=${guerre.id}`;
+                        if (answer.isConfirmed) aller(`/actions-secretes?nouvelle=1&guerre=${guerre.id}`);
                     }}
                 />
             ) : null}

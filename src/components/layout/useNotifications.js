@@ -6,8 +6,14 @@ import { getMesNotifications, marquerNotificationLue, marquerNotificationsLues }
 // au retour sur l'onglet, et à la demande (ouverture du panneau). Rien sans session.
 const INTERVALLE_MS = 60_000;
 
+// Dernier état connu, repris par la barre de la page suivante ; lié au jeton : jamais montré à un autre compte
+const VIDE = { chargees: false, nonLues: 0, liste: [] };
+let dernier = { jeton: null, etat: VIDE };
+const jetonActuel = () => localStorage.getItem('token');
+
 export default function useNotifications(actif) {
-    const [etat, setEtat] = useState({ chargees: false, nonLues: 0, liste: [] });
+    const [etat, setEtat] = useState(() => (actif && dernier.jeton === jetonActuel() ? dernier.etat : VIDE));
+    useEffect(() => { if (actif) dernier = { jeton: jetonActuel(), etat }; }, [actif, etat]);
     // Marquages faits sur place (lue, tout lire) : une relève partie avant l'un d'eux, et revenue après, est ignorée (elle
     // ferait réapparaître comme non lues des notifications qu'on vient de lire, sur une connexion lente)
     const marquages = useRef(0);

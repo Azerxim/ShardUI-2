@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import Navbar from "@/components/layout/Navbar";
@@ -22,6 +22,7 @@ import { useSessionUser } from "@/services/session";
 import { nombreScore } from "@/config/scoreRp";
 import { alerteErreur } from "@/utils/alerteErreur";
 import { encreSur, metalSur } from "@/utils/couleurFiche";
+import { RANGS, noterCivilisations, useMesCivilisations } from "@/utils/mesCivilisations";
 import { useParcours } from "@/utils/parcours";
 import { DEFAULT_CIVILISATION_ICON, civilisationIcon, useCouleurCivilisation } from "@/utils/useCouleurCivilisation";
 
@@ -34,17 +35,8 @@ import { DEFAULT_CIVILISATION_ICON, civilisationIcon, useCouleurCivilisation } f
 const serverURL = import.meta.env.VITE_SERVER_URL;
 // Étapes du parcours que le site sait vérifier : une fois faites, le parcours disparaît (le reste n'est retenu que par le navigateur)
 const ETAPES_DU_SITE = ["civilisation", "personnage"];
-const CLE_CHOIX = "royaume.civilisation";
-const RANGS = { Fondateur: 0, Admin: 1 };
 const asList = (value) => (Array.isArray(value) ? value : []);
 const pluriel = (n, mot, mots = `${mot}s`) => `${nombreScore(n)} ${n > 1 ? mots : mot}`;
-
-const lireChoix = () => {
-    try { return Number(localStorage.getItem(CLE_CHOIX)) || null; } catch { return null; }
-};
-const retenirChoix = (id) => {
-    try { localStorage.setItem(CLE_CHOIX, String(id)); } catch { /* stockage indisponible : choix non retenu */ }
-};
 
 // Résultat d'un appel, relu quand la clé change ; undefined tant qu'il charge, null s'il a échoué
 function useDonnees(cle, charger) {
@@ -84,29 +76,18 @@ export default function MonRoyaumePage() {
 }
 
 function Royaume({ user }) {
-    const [choix, setChoix] = useState(lireChoix);
     const parcours = useParcours();
-    const liste = useDonnees("civilisations", getCivilisations);
-
-    // Celles où il a le plus de pouvoir d'abord
-    const miennes = useMemo(() => asList(liste)
-        .flatMap(({ civilisation, members }) => {
-            const role = asList(members).find((membre) => membre.user_id === user.id)?.role;
-            return role && civilisation ? [{ civilisation, role }] : [];
-        })
-        .sort((a, b) => (RANGS[a.role] ?? 2) - (RANGS[b.role] ?? 2) || a.civilisation.title.localeCompare(b.civilisation.title, "fr")), [liste, user.id]);
-    const courante = miennes.find(({ civilisation }) => civilisation.id === choix) ?? miennes[0];
-
-    const choisir = (id) => {
-        setChoix(id);
-        retenirChoix(id);
-    };
+    const { miennes, courante, choisir } = useMesCivilisations();
+    // Les civilisations gardées par le navigateur s'affichent tout de suite ; la liste de l'API les met à jour
+    const lecture = useDonnees("civilisations", async () => { noterCivilisations(await getCivilisations()); return true; });
+    const attente = lecture === undefined && !miennes.length;
+    const echec = lecture === null && !miennes.length;
 
     return (
         <div className="flex flex-col gap-6">
             {/* Date du jour dans le RP et règle du temps, comme sur l'accueil du site */}
             <TemporaliteRp />
-            {liste === undefined ? <Skeleton /> : liste === null ? (
+            {attente ? <Skeleton /> : echec ? (
                 <>
                     <h1 className="text-3xl">Mon royaume</h1>
                     <div role="alert" className="alert alert-error alert-soft rounded-2xl">
@@ -120,14 +101,14 @@ function Royaume({ user }) {
                     {miennes.length > 1 ? (
                         <div role="group" aria-label="Mes civilisations" className="flex flex-wrap gap-2">
                             {miennes.map(({ civilisation }) => (
-                                <button key={civilisation.id} type="button" aria-pressed={civilisation === courante.civilisation} onClick={() => choisir(civilisation.id)}
-                                    className={`btn btn-sm rounded-3xl ${civilisation === courante.civilisation ? "btn-secondary" : "bg-base-200"}`}>
+                                <button key={civilisation.id} type="button" aria-pressed={civilisation.id === courante.civilisation.id} onClick={() => choisir(civilisation.id)}
+                                    className={`btn btn-sm rounded-3xl ${civilisation.id === courante.civilisation.id ? "btn-secondary" : "bg-base-200"}`}>
                                     {civilisation.title}
                                 </button>
                             ))}
                         </div>
                     ) : null}
-                    {courante ? <Civilisation key={courante.civilisation.id} {...courante} /> : <SansCivilisation />}
+                    {courante ? <Civilisation key={courante.civilisation.id} civilisation={courante.civilisation} role={courante.role} /> : <SansCivilisation />}
                 </>
             )}
 
@@ -252,6 +233,10 @@ function Civilisation({ civilisation, role }) {
                 )}
             >
                 <nav aria-label="Raccourcis de la civilisation" className="flex flex-wrap gap-2">
+                    <a href={fiche} className="btn btn-sm border-0 shadow-none rounded-3xl" style={{ backgroundColor: encre, color: couleur }}>
+                        <FontAwesomeIcon icon="fa-solid fa-flag" />
+                        Ouvrir la fiche
+                    </a>
                     {RACCOURCIS.map(({ ancre, icon, text }) => (
                         <a key={ancre} href={`${fiche}#${ancre}`} className={`btn btn-sm border-0 shadow-none rounded-3xl ${voile}`} style={{ color: encre }}>
                             <FontAwesomeIcon icon={icon} />

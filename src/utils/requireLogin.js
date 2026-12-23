@@ -1,4 +1,5 @@
 import { alerte } from "@/utils/alerte";
+import { aller } from "@/services/navigation";
 import { getSessionUser } from "@/services/session";
 
 // Lance l'action si l'utilisateur est connecté ; sinon explique pourquoi et propose connexion ou inscription.
@@ -18,7 +19,7 @@ export function requireLogin(action, actionLabel = "effectuer cette action") {
     denyButtonText: "Créer un compte",
     cancelButtonText: "Annuler",
   }).then((result) => {
-    if (result.isConfirmed) window.location.href = "/login";
-    else if (result.isDenied) window.location.href = "/register";
+    if (result.isConfirmed) aller("/login");
+    else if (result.isDenied) aller("/register");
   });
 }

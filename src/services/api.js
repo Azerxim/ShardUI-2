@@ -787,9 +787,11 @@ export const deleteMondeReleve = (releveId) => apiRequest("DELETE", `/monde/rele
 
 //_______________________________SCORE RP________________________________________
 
-// Règles du score RP (Shard-API score_rp/catalogue.py), lues une fois par chargement de page :
+// Règles du score RP (Shard-API score_rp/catalogue.py), lues une fois par page affichée
+// (components/layout/NavigationInterne.jsx les oublie à chaque changement de page) :
 // { categories, batiments, logements, items_bruts, items_finis, especes, connexions, constantes }
 let catalogueScoreRp = null;
+export const oublierCatalogueScore = () => { catalogueScoreRp = null; };
 export const getScoreCatalogue = () => {
   catalogueScoreRp ??= publicGet("/score-rp/catalogue").catch((error) => {
     catalogueScoreRp = null;

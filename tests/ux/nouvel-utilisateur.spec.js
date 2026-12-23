@@ -68,7 +68,9 @@ test("fonder une civilisation sans date de fondation fonctionne", async () => {
   await page.goto("/civilisations");
   await page.locator('button[data-tip="Nouvelle Civilisation"]').first().click();
   expect(await submitOpenModal(page, titles.civilisation)).toMatch(/succès/i);
-  await expect(main().locator("a", { hasText: titles.civilisation })).toBeVisible();
+  // Dans la liste, en tête de page et dans la barre, sans recharger
+  await expect(main().locator("a", { hasText: titles.civilisation })).toHaveCount(2);
+  await expect(page.locator(".navbar").getByRole("link", { name: `Ma civilisation : ${titles.civilisation}` })).toBeVisible();
 });
 
 test("ouvrir un commerce, puis comprendre comment le compléter", async () => {
@@ -76,6 +78,9 @@ test("ouvrir un commerce, puis comprendre comment le compléter", async () => {
   await page.locator('button[data-tip="Nouveau commerce"]').first().click();
   expect(await submitOpenModal(page, titles.commerce)).toMatch(/succès/i);
   await main().locator("a", { hasText: titles.commerce }).click();
+  // Un membre à ajouter à côté des onglets, un magasin dans le sien
+  await expect(main().getByRole("button", { name: "Ajouter" })).toHaveCount(1);
+  await main().getByRole("tab", { name: /Magasins/ }).click();
   await expect(main().getByRole("button", { name: "Ajouter" })).toHaveCount(2);
   await expect(main().getByText(/aucun magasin/i)).toBeVisible();
 });

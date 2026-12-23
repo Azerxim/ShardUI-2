@@ -1,4 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { aller } from "@/services/navigation";
 
 // ===== Notifications (cloche de la barre) =====
 // Écrites par l'API au moment des faits (crud_notifications) : appels aux armes, invitations, liens de parenté,
@@ -89,10 +90,10 @@ export function ContenuNotifications({ chargees, nonLues, liste, marquerLue, tou
             marquerLue(notification.id);
             return;
         }
-        // On attend l'enregistrement : la navigation interromprait la requête
+        // On attend l'enregistrement : un lien hors du site interromprait la requête
         event.preventDefault();
         if (!notification.lue) await marquerLue(notification.id);
-        window.location.assign(notification.link);
+        aller(notification.link);
     };
 
     return (

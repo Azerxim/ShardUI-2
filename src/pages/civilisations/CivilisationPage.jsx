@@ -58,6 +58,7 @@ import { getSessionUser } from "@/services/session";
 import { isModerateur } from "@/utils/conflits";
 import { alerteErreur } from "@/utils/alerteErreur";
 import { metalSur } from "@/utils/couleurFiche";
+import { noterCivilisation } from "@/utils/mesCivilisations";
 import { useCouleurCivilisation, civilisationIcon, DEFAULT_CIVILISATION_ICON } from "@/utils/useCouleurCivilisation";
 import EtatVide from '@/components/ui/EtatVide';
 
@@ -118,6 +119,11 @@ export default function CivilisationPage() {
     const [onglet, ouvrirOnglet] = useOngletsFiche(ONGLETS, PREFIXE_ONGLETS, id);
 
     usePageTitle(civilisation?.title);
+
+    // Sa civilisation : le lien de la barre et le menu suivent son nom, son blason, ses membres et ses villes
+    useEffect(() => {
+        if (civilisation) noterCivilisation({ civilisation, members, villes });
+    }, [civilisation, members, villes]);
 
     useEffect(() => {
         getScoreCivilisation(id).then(setScore).catch(() => setScore(null));
