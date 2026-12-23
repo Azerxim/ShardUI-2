@@ -12,13 +12,14 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 // - à l'ancienne : un `id`, puis showModalID(id) ; `onFermer` est alors appelé après la fermeture.
 //
 // ton : « normal » (liseré or), « danger » (gueules : suppression), « succes » (sinople : validation).
-// taille : « petite » (confirmation), « normale » (formulaire), « large » (chaînes, cartes).
+// taille : « petite » (confirmation), « normale » (formulaire), « large » (chaînes, cartes),
+// « tres-large » (deux colonnes : le formulaire et son effet).
 // onSubmit : le corps et le pied forment alors un formulaire (le bouton type="submit" du pied l'envoie).
 // erreur : texte affiché en haut du corps ; la fenêtre reste ouverte.
 // classe : classes ajoutées à la boîte (ex. « alerte » pour utils/alerte.jsx).
 // fondFerme : un clic à côté ferme la fenêtre (faux par défaut pour un formulaire, qu'on ne perd pas d'un clic).
 
-const TAILLES = { petite: "max-w-md", normale: "", large: "sm:max-w-2xl" };
+const TAILLES = { petite: "max-w-md", normale: "", large: "sm:max-w-2xl", "tres-large": "sm:max-w-4xl" };
 
 export default function Fenetre({
     id, ouverte, onFermer, titre, sousTitre = null, icone = null, ton = "normal", taille = "normale",

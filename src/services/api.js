@@ -812,18 +812,27 @@ export const creerItemScore = (corps) => avecCatalogueNeuf(apiRequest("POST", "/
 export const modifierItemScore = (item, corps) => avecCatalogueNeuf(apiRequest("PUT", `/score-rp/admin/items/${item}`, corps));
 export const supprimerItemScore = (item) => avecCatalogueNeuf(apiRequest("DELETE", `/score-rp/admin/items/${item}`));
 export const retablirItemScore = (item) => avecCatalogueNeuf(apiRequest("POST", `/score-rp/admin/items/${item}/retablir`));
+// Désactivé : plus proposé aux joueurs ; ce qui est déjà déclaré dans les villes reste
+export const activerTypeBatiment = (type, actif) => avecCatalogueNeuf(apiRequest("PUT", `/score-rp/admin/batiments/${type}/actif`, { actif }));
+export const activerItemScore = (item, actif) => avecCatalogueNeuf(apiRequest("PUT", `/score-rp/admin/items/${item}/actif`, { actif }));
 export const modifierReglagesScoreRp = (valeurs) => avecCatalogueNeuf(apiRequest("PUT", "/score-rp/admin/reglages", { valeurs }));
 
 // { ville, peut_modifier, details, score: { UC, UM, UM_retenues, UR, UR_total, religions }, groupe, batiments, connexions,
 //   et pour les membres de la civilisation : inventaire du réseau de la ville { reseau, villes, items: [{ item, label,
-//   etage, produit, achete, pris, cede, libre }] } et alertes (demandes non servies) }
+//   etage, produit, achete, pris, cede, libre, manque, sans_source, de, vers }] } (de, vers : les bâtiments et cessions
+//   qui le fournissent ou le prennent), alertes (demandes non servies) et conseils
 export const getScoreVille = (villeId) => publicGet(`/score-rp/ville/${villeId}`);
 
 // { civilisation, peut_modifier, details, total, villes: [{ id, title, UC, UM, UM_retenues, UR_total, batiments }], groupes }
 export const getScoreCivilisation = (civilisationId) => publicGet(`/score-rp/civilisation/${civilisationId}`);
 
-// Les modifications renvoient le score de la ville recalculé (même format que getScoreVille)
+// Les modifications renvoient le score de la ville recalculé (même format que getScoreVille). Déclarer et modifier
+// acceptent aussi productions, item ou items (voir plus bas) : tout s'enregistre ensemble, ou rien
 export const declarerBatiment = (batiment) => apiRequest("POST", "/score-rp/batiments", batiment);
+// Effet d'une déclaration ({ ville_id, type… }) ou d'une modification ({ batiment_id… }), sans rien enregistrer :
+// { refus, score: { UC | UM | UR: { avant, apres } }, UM_declarees, plafonne, inventaire: [{ item, label, avant, apres }],
+//   disponibles: { item: nombre }, retablis, en_manque: [{ id, nom }] }
+export const simulerBatiment = (corps) => apiRequest("POST", "/score-rp/batiments/simuler", corps);
 export const modifierBatiment = (batimentId, champs) => apiRequest("PUT", `/score-rp/batiments/${batimentId}`, champs);
 export const supprimerBatiment = (batimentId) => apiRequest("DELETE", `/score-rp/batiments/${batimentId}`);
 // Sources qu'exploite un commerce : { peut_retirer, sources } ; ses dirigeants peuvent cesser d'en exploiter une

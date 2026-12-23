@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { usePageTitle } from "@/utils/pageTitle";
 import { useParams, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -43,6 +43,8 @@ import EtatVide from '@/components/ui/EtatVide';
 import DestructiblesSection from '@/components/civilisations/DestructiblesSection';
 import ZonesCommercialesSection from '@/components/civilisations/ZonesCommercialesSection';
 import BatimentsSection from '@/components/scoreRp/BatimentsSection';
+import InventaireSection from '@/components/scoreRp/InventaireSection';
+import { useOuvrages } from '@/components/scoreRp/useOuvrages';
 import PostesGouvernement from '@/components/elections/PostesGouvernement';
 import PersonnalitesSection from '@/components/civilisations/PersonnalitesSection';
 import HistoriqueSection from '@/components/ui/HistoriqueSection';
@@ -53,13 +55,15 @@ const formatDate = (date) => date ? dateRp(String(date).slice(0, 10)) : null;
 const formatPopulation = (value) => Number(value) > 0 ? Number(value).toLocaleString('fr-FR') : "—";
 const villeIcon = (ville) => `fa-solid fa-${ville?.is_capital ? 'archway' : 'city'}`;
 
-// Onglets de la fiche, comme celle d'une civilisation : la présentation d'abord, puis l'économie (bâtiments, inventaire,
-// connexions), les quartiers (et ce qu'une guerre peut y détruire), les commerces, la politique (gouvernement et
-// religions), les personnages et l'historique. La colonne de droite (chiffres clés, carte, autres villes) reste visible.
+// Onglets de la fiche, comme celle d'une civilisation : la présentation d'abord, puis les bâtiments (score,
+// connexions), l'inventaire (montré aux membres seulement), les quartiers (et ce qu'une guerre peut y détruire), les commerces, la politique (gouvernement et
+// religions), les personnages et l'historique. La colonne de droite (chiffres clés, carte, autres villes) reste
+// visible sur tous les onglets.
 const PREFIXE_ONGLETS = "ville";
 const ONGLETS = [
     { id: "presentation", text: "Présentation", icon: "fa-solid fa-scroll" },
-    { id: "economie", text: "Économie", icon: "fa-solid fa-coins" },
+    { id: "batiments", text: "Bâtiments", icon: "fa-solid fa-chess-rook" },
+    { id: "inventaire", text: "Inventaire", icon: "fa-solid fa-boxes-stacked" },
     { id: "quartiers", text: "Quartiers", icon: "fa-solid fa-map-location-dot" },
     { id: "commerces", text: "Commerces", icon: "fa-solid fa-shop" },
     { id: "politique", text: "Politique", icon: "fa-solid fa-landmark" },
@@ -164,6 +168,16 @@ export default function VilleDetailPage() {
     const couleur = useCouleurCivilisation(civ_id, civilisation ? civilisation.color ?? null : undefined);
 
     const [onglet, ouvrirOnglet] = useOngletsFiche(ONGLETS, PREFIXE_ONGLETS, villeId);
+
+    const recharger = useCallback(() => setRechargement((n) => n + 1), []);
+    const ouvrages = useOuvrages(ville, recharger);
+    // Item dont l'inventaire a demandé les bâtiments : les autres pâlissent
+    const [misEnAvant, setMisEnAvant] = useState(null);
+    const changerOnglet = (id) => {
+        setMisEnAvant(null);
+        ouvrirOnglet(id);
+    };
+    const ongletsVisibles = ONGLETS.filter(({ id }) => id !== "inventaire" || ouvrages.donnees?.details || onglet === "inventaire");
 
     // La ville et ses religions viennent de la fiche de sa civilisation
     usePageTitle(ville?.title);
@@ -293,7 +307,7 @@ export default function VilleDetailPage() {
                 autres villes à droite. Sur téléphone, la colonne de droite passe au-dessus des onglets. */}
             <div className="fiche grid grid-cols-1 lg:grid-cols-3 gap-x-10 w-full items-start">
                 <div className="lg:col-span-2 flex flex-col gap-2 min-w-0 mt-4">
-                    <Onglets onglets={ONGLETS} actif={onglet} onChange={ouvrirOnglet} label={`Fiche de ${ville.title}`} prefixe={PREFIXE_ONGLETS} variante="lignes" />
+                    <Onglets onglets={ongletsVisibles} actif={onglet} onChange={changerOnglet} label={`Fiche de ${ville.title}`} prefixe={PREFIXE_ONGLETS} variante="lignes" />
 
                 <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="presentation" actif={onglet} className="flex flex-col gap-2">
                     {/* Comme sur la fiche d'une civilisation : l'introduction (celle de la carte, saisie dans la fenêtre
@@ -311,8 +325,14 @@ export default function VilleDetailPage() {
                     />
                 </PanneauOnglet>
 
-                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="economie" actif={onglet} className="flex flex-col gap-2">
-                    <BatimentsSection ville={ville} onChange={() => setRechargement((n) => n + 1)} />
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="batiments" actif={onglet} className="flex flex-col gap-2">
+                    {/* Ancien nom de l'onglet : les liens vers #economie mènent toujours ici */}
+                    <span id="economie" aria-hidden="true"></span>
+                    <BatimentsSection ville={ville} ouvrages={ouvrages} misEnAvant={misEnAvant} onToutMontrer={() => setMisEnAvant(null)} />
+                </PanneauOnglet>
+
+                <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="inventaire" actif={onglet} className="flex flex-col gap-2">
+                    <InventaireSection ouvrages={ouvrages} onVoir={(item) => { setMisEnAvant(item); ouvrirOnglet("batiments"); }} />
                 </PanneauOnglet>
 
                 <PanneauOnglet prefixe={PREFIXE_ONGLETS} id="quartiers" actif={onglet} className="flex flex-col gap-2">
@@ -414,7 +434,7 @@ export default function VilleDetailPage() {
                     </div>
 
                     {autresVilles.length > 0 ? (
-                        <>
+                        <div className="flex flex-col gap-2 min-w-0">
                             <TitleH2 text="Autres villes de la civilisation" icon="fas fa-city" />
                             <div className="flex flex-row flex-wrap gap-2 w-full">
                                 {autresVilles.map((item) => (
@@ -425,7 +445,7 @@ export default function VilleDetailPage() {
                                     </a>
                                 ))}
                             </div>
-                        </>
+                        </div>
                     ) : null}
                 </aside>
             </div>
@@ -445,6 +465,8 @@ export default function VilleDetailPage() {
                             <p>Cette ville n'existe pas ou n'est plus disponible.</p>
                         </>
                     ) : BodyHTML}
+
+                    {ville && !hidden ? ouvrages.fenetres : null}
 
                     {auth && ville ? (
                         <>

@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 //   - plus de 5 : une liste posée dans la fenêtre, avec une recherche au-delà de 8 choix ;
 //   - plus de 8 choix rangés par opt.groupe : un catalogue, des pastilles de catégorie et des tuiles.
 // options : [{ value, label, aide?, detail?, icone?, couleur?, groupe?, disabled? }]
+//   icone : nom FontAwesome (ou dessin au même format) ; teinte : sa couleur
 //   detail : texte court à droite (« 4 villes », « +5 UC ») ; couleur : pastille (blason d'une entité)
 // value : valeur choisie (comparée en texte) ; onChange(valeur en texte, "" pour aucune)
 // required : sinon un premier choix « vide » (libellé vide, « Aucun » par défaut) permet de ne rien choisir
@@ -60,7 +61,7 @@ export default function Choix({ label, options = [], value, onChange, required =
                 />
                 {opt.couleur
                     ? <span className="choix-blason" style={{ background: opt.couleur }} aria-hidden="true"></span>
-                    : opt.icone ? <FontAwesomeIcon icon={opt.icone} className="choix-icone" fixedWidth /> : null}
+                    : opt.icone ? <FontAwesomeIcon icon={opt.icone} className="choix-icone" style={opt.teinte ? { "--case-couleur": opt.teinte } : undefined} fixedWidth /> : null}
                 <span className="choix-texte">
                     <span className="choix-label">{opt.label}</span>
                     {opt.aide ? <span className="choix-aide">{opt.aide}</span> : null}

@@ -159,13 +159,24 @@ const SECTIONS = [
                 ],
             },
             {
+                titre: "Bâtiments et inventaire redessinés",
+                categorie: "economie",
+                icon: "fa-solid fa-chess-rook",
+                texte: "La fiche d'une ville a un onglet « Bâtiments » et un onglet « Inventaire » : chaque bâtiment montre dans ses cases ce qu'il produit, ce qu'il reçoit et ce qui lui manque.",
+                details: [
+                    "Une seule fenêtre déclare et règle un bâtiment, avec son effet sur le score et l'inventaire avant d'enregistrer.",
+                    "Dans l'inventaire, un clic sur un item montre d'où il vient, où il va et à qui le donner. Il reste réservé aux membres de la civilisation.",
+                    "Les logements identiques sont regroupés sur une seule carte.",
+                ],
+            },
+            {
                 titre: "Conseils pour la ville",
                 categorie: "economie",
                 icon: "fa-solid fa-lightbulb",
                 texte: "Des pistes pour développer une ville, d'après son inventaire et ses bâtiments : un atelier qui servirait des items libres, un logement qui manque…",
                 details: [
-                    "Sur la fiche de la ville, dans « Bâtiments et score », pour ceux qui voient son inventaire.",
-                    "Un bouton ouvre la bonne fenêtre ; rien n'est déclaré à la place des dirigeants.",
+                    "Sur la fiche de la ville, sous « À régler » dans l'onglet « Bâtiments », pour ceux qui voient son inventaire.",
+                    "Un bouton ouvre la bonne fenêtre ou donne l'item libre ; rien ne se fait sans un clic des dirigeants.",
                 ],
             },
             {

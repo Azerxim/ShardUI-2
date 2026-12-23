@@ -42,8 +42,12 @@ test("la fiche d'une ville s'ouvre sur la présentation ; chaque onglet garde la
 
   // Les chiffres clés mènent à leur onglet
   await colonne.getByRole("link", { name: /Habitants/ }).click();
-  await expect(onglets.getByRole("tab", { name: "Économie" })).toHaveAttribute("aria-selected", "true");
+  await expect(onglets.getByRole("tab", { name: "Bâtiments" })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#batiments")).toBeVisible();
+  // Elle reste à droite des bâtiments
+  const droite = await colonne.boundingBox();
+  const gauche = await page.locator("#batiments").boundingBox();
+  expect(droite.x).toBeGreaterThanOrEqual(gauche.x + gauche.width);
   await colonne.getByRole("link", { name: /Magasin/ }).click();
   await expect(onglets.getByRole("tab", { name: "Commerces" })).toHaveAttribute("aria-selected", "true");
 });
@@ -55,7 +59,14 @@ test("le lien court /ville/:id mène à la fiche, dans l'onglet de la section vi
   await expect(page.locator("#marches")).toBeVisible();
 
   await page.goto(`/ville/${ville.id}#batiments`);
-  await expect(page.getByRole("tab", { name: "Économie" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Bâtiments" })).toHaveAttribute("aria-selected", "true");
+  // Ancien nom de l'onglet
+  await page.goto(`/ville/${ville.id}#quartiers`);
+  await page.goto(`/ville/${ville.id}#economie`);
+  await expect(page.getByRole("tab", { name: "Bâtiments" })).toHaveAttribute("aria-selected", "true");
+  // Un visiteur qui suit un lien vers l'inventaire apprend pourquoi il ne le voit pas
+  await page.goto(`/ville/${ville.id}#inventaire`);
+  await expect(page.locator("#inventaire")).toContainText("réservé aux membres");
 });
 
 test("la fiche d'un quartier est rangée en onglets", async ({ page }) => {

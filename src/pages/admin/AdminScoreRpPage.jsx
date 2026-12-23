@@ -9,7 +9,7 @@ import Choix from "@/components/ui/Choix";
 import Modale from "@/components/scoreRp/Modale";
 import { getSessionUser } from "@/services/session";
 import {
-    creerItemScore, creerTypeBatiment, getScoreCatalogueAdmin, modifierItemScore, modifierReglagesScoreRp, modifierTypeBatiment,
+    activerItemScore, activerTypeBatiment, creerItemScore, creerTypeBatiment, getScoreCatalogueAdmin, modifierItemScore, modifierReglagesScoreRp, modifierTypeBatiment,
     retablirItemScore, retablirTypeBatiment, supprimerItemScore, supprimerTypeBatiment,
 } from "@/services/api";
 import { CATEGORIE_ICONES, ORDRE_CATEGORIES, iconeBatiment, labelItem, pointsTexte } from "@/config/scoreRp";
@@ -20,7 +20,8 @@ import { alerteErreur, messageErreur } from "@/utils/alerteErreur";
 // Le catalogue du code (Shard-API score_rp/catalogue.py) ajusté depuis le site : taux généraux (items d'une source,
 // production d'un atelier, emplacements, habitants employés, points des items, délais d'alerte), bâtiments modifiés,
 // ajoutés, retirés ou rétablis, productions (sources, espèces du pâturage, recettes des ateliers, spéciaux sans source)
-// et items bruts, finis et complexes (score_rp/admin.py). Les règles côté API : la catégorie d'un bâtiment et le genre
+// et items bruts, finis et complexes (score_rp/admin.py). Bâtiments et items s'activent et se désactivent ; un ajout
+// commence désactivé. Les règles côté API : la catégorie d'un bâtiment et le genre
 // d'un item ne changent pas ; un bâtiment déclaré dans une ville, ou nécessaire aux règles, ne se supprime pas ; un item
 // d'origine, produit, pris par une recette ou déclaré dans une ville non plus ; baisser un taux ne supprime rien (ce qui ne peut plus être produit passe en manque).
 
@@ -234,7 +235,7 @@ function TypeModal({ ouverte, type, production = false, donnees, onFermer, onEnr
         try {
             onEnregistre(creation
                 ? await creerTypeBatiment({ ...corps, type: valeurs.type, categorie })
-                : await modifierTypeBatiment(type.type, corps), creation ? "Bâtiment ajouté" : reduite ? "Production modifiée" : "Bâtiment modifié");
+                : await modifierTypeBatiment(type.type, corps), creation ? "Bâtiment ajouté, désactivé : activez-le quand il sera prêt" : reduite ? "Production modifiée" : "Bâtiment modifié");
         } catch (error) {
             setErreur(`${creation ? "Ajout impossible" : "Modification impossible"} : ${messageErreur(error)}`);
         } finally {
@@ -406,13 +407,24 @@ function productionDe(donnees, type) {
     return { lignes: [labelItem(donnees, type.item)], quantite: "1 item, sans source" };
 }
 
+// Proposé ou non aux joueurs
+function Activation({ actif, label, onChange }) {
+    return (
+        <span className="tooltip tooltip-left" data-tip={actif ? "Proposé aux joueurs" : "Désactivé : pas proposé aux joueurs"}>
+            <input type="checkbox" role="switch" className="toggle toggle-sm toggle-success" checked={actif} onChange={() => onChange(!actif)} aria-label={`Activer ${label}`} />
+        </span>
+    );
+}
+
+const Desactive = () => <span className="badge badge-sm badge-neutral">désactivé</span>;
+
 function LigneProduction({ type, donnees, onModifier }) {
     const { lignes, quantite } = productionDe(donnees, type);
     return (
         <li className="flex items-center gap-3 bg-base-200 rounded-2xl p-3" data-production={type.type}>
             <FontAwesomeIcon icon={iconeBatiment(type.type, type.categorie)} className="opacity-70 w-5" />
             <span className="flex flex-col flex-1 min-w-0">
-                <span className="font-semibold break-words">{type.label}</span>
+                <span className="flex flex-wrap items-center gap-2"><span className="font-semibold break-words">{type.label}</span>{type.actif ? null : <Desactive />}</span>
                 {lignes.map((ligne) => <span key={ligne} className="text-sm break-words">{ligne}</span>)}
                 <span className="text-xs opacity-70">{quantite}</span>
             </span>
@@ -423,7 +435,7 @@ function LigneProduction({ type, donnees, onModifier }) {
     );
 }
 
-function LigneType({ type, donnees, onModifier, onRetablir, onSupprimer }) {
+function LigneType({ type, donnees, onActiver, onModifier, onRetablir, onSupprimer }) {
     const reglage = (cle) => donnees.reglages.find((r) => r.cle === cle)?.valeur;
     const recettes = recettesTexte(donnees, type);
     const details = [
@@ -443,12 +455,19 @@ function LigneType({ type, donnees, onModifier, onRetablir, onSupprimer }) {
                 <span className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold break-words">{type.label}</span>
                     <span className="text-xs font-mono opacity-50">{type.type}</span>
+                    {type.actif ? null : <Desactive />}
                     {type.origine === "ajoute" ? <span className="badge badge-sm badge-soft badge-success">ajouté</span> : null}
                     {type.modifie ? <span className="badge badge-sm badge-soft badge-warning">modifié</span> : null}
                     {type.declares ? <span className="badge badge-sm badge-ghost">{type.declares} déclaré{type.declares > 1 ? "s" : ""}</span> : null}
                 </span>
                 {details.length ? <span className="text-sm opacity-70 break-words">{details.join(" · ")}</span> : null}
+                {type.actif && !type.disponible ? (
+                    <span className="text-sm text-warning-content bg-warning rounded-lg px-2 py-1 mt-1">
+                        Pas encore proposé aux joueurs : {type.categorie === "source" ? "activez un item qu'elle produit" : "activez l'item et les ingrédients d'une de ses recettes"}.
+                    </span>
+                ) : null}
             </span>
+            <Activation actif={type.actif} label={type.label} onChange={(actif) => onActiver(type, actif)} />
             {type.modifie ? (
                 <button type="button" className="btn btn-sm btn-ghost btn-circle" aria-label={`Rétablir ${type.label}`} title="Rendre la valeur d'origine" onClick={() => onRetablir(type)}>
                     <FontAwesomeIcon icon="fa-solid fa-rotate-left" />
@@ -488,7 +507,7 @@ function ItemModal({ ouverte, item, genre, donnees, onFermer, onEnregistre }) {
         try {
             const corps = { genre, item: valeurs.item, label: valeurs.label };
             if (recevable) Object.assign(corps, { donne_a: valeurs.donne_a, unite: valeurs.unite, sans_source: valeurs.sans_source });
-            onEnregistre(creation ? await creerItemScore(corps) : await modifierItemScore(item.item, corps), creation ? "Item ajouté" : "Item modifié");
+            onEnregistre(creation ? await creerItemScore(corps) : await modifierItemScore(item.item, corps), creation ? "Item ajouté, désactivé : activez-le quand il sera prêt" : "Item modifié");
         } catch (error) {
             setErreur(`${creation ? "Ajout impossible" : "Modification impossible"} : ${messageErreur(error)}`);
         } finally {
@@ -539,7 +558,7 @@ function ItemModal({ ouverte, item, genre, donnees, onFermer, onEnregistre }) {
     );
 }
 
-function LigneItem({ item, icone, donnees, onModifier, onRetablir, onSupprimer }) {
+function LigneItem({ item, icone, donnees, onActiver, onModifier, onRetablir, onSupprimer }) {
     const batiment = (cle) => donnees.batiments.find((b) => b.type === cle)?.label ?? cle;
     const noms = (types) => types.map(batiment).join(", ");
     const details = [
@@ -558,11 +577,13 @@ function LigneItem({ item, icone, donnees, onModifier, onRetablir, onSupprimer }
                 <span className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold break-words">{item.label}</span>
                     <span className="text-xs font-mono opacity-50">{item.item}</span>
+                    {item.actif ? null : <Desactive />}
                     {item.origine === "ajoute" ? <span className="badge badge-sm badge-soft badge-success">ajouté</span> : null}
                     {item.modifie ? <span className="badge badge-sm badge-soft badge-warning">modifié</span> : null}
                 </span>
                 <span className="text-sm opacity-70 break-words">{details.join(" · ")}</span>
             </span>
+            <Activation actif={item.actif} label={item.label} onChange={(actif) => onActiver(item, actif)} />
             {item.modifie ? (
                 <button type="button" className="btn btn-sm btn-ghost btn-circle" aria-label={`Rétablir ${item.label}`} title="Rendre la valeur d'origine" onClick={() => onRetablir(item)}>
                     <FontAwesomeIcon icon="fa-solid fa-rotate-left" />
@@ -587,6 +608,7 @@ export default function AdminScoreRpPage() {
     const [erreur, setErreur] = useState(null);
     const [modale, setModale] = useState(null);   // { type, production? } ou { item, genre } : null pour un ajout
     const [filtre, setFiltre] = useState("");
+    const [inactifsSeuls, setInactifsSeuls] = useState(false);
     const [version, setVersion] = useState(0);    // remonte le formulaire des taux après un enregistrement
 
     useEffect(() => {
@@ -597,17 +619,18 @@ export default function AdminScoreRpPage() {
     const groupes = useMemo(() => {
         if (!donnees) return [];
         const texte = normaliser(filtre.trim());
-        const visibles = donnees.batiments.filter((t) => !texte || normaliser(t.label).includes(texte) || t.type.includes(texte));
+        const visibles = donnees.batiments.filter((t) => !(inactifsSeuls && t.actif)).filter((t) => !texte || normaliser(t.label).includes(texte) || t.type.includes(texte));
         return ORDRE_CATEGORIES
             .map((categorie) => ({ categorie, types: visibles.filter((t) => t.categorie === categorie) }))
             .filter(({ types }) => types.length);
-    }, [donnees, filtre]);
+    }, [donnees, filtre, inactifsSeuls]);
+    const inactifs = donnees ? [donnees.batiments, ...GENRES.map((g) => donnees[g.liste])].flat().filter((x) => !x.actif).length : 0;
 
     const productions = useMemo(() => (donnees ? [
         { categorie: "source", titre: "Sources", types: donnees.batiments.filter((t) => t.categorie === "source") },
         { categorie: "bonus", titre: "Ateliers", types: donnees.batiments.filter((t) => t.categorie === "bonus") },
         { categorie: "special", titre: "Spéciaux sans source", types: donnees.batiments.filter((t) => t.categorie === "special" && t.item) },
-    ].filter(({ types }) => types.length) : []), [donnees]);
+    ].map((g) => ({ ...g, types: g.types.filter((t) => !(inactifsSeuls && t.actif)) })).filter(({ types }) => types.length) : []), [donnees, inactifsSeuls]);
 
     if (!user) return <AccesRefuse texte="Vous devez être connecté pour accéder à cette page." lien="/login" label="Se connecter" />;
     if (!autorise) return <AccesRefuse texte="Seuls les administrateurs gèrent les bâtiments des Ouvrages Tempérance." lien="/" label="Retour à l'accueil" />;
@@ -626,6 +649,8 @@ export default function AdminScoreRpPage() {
             alerteErreur("Action impossible", error);
         }
     };
+
+    const activer = (appel, label, actif) => action(appel, `${label} : ${actif ? "activé" : "désactivé"}`);
 
     const supprimer = async (type) => {
         const ok = await confirmer({
@@ -653,6 +678,8 @@ export default function AdminScoreRpPage() {
                     <p className="text-sm opacity-70 px-1">
                         Ce que les joueurs peuvent déclarer dans leurs villes, ce que chaque bâtiment rapporte et produit, et les items. Chaque changement s'applique
                         aussitôt à toutes les villes. Pensez à reporter les règles dans SCORE_RP.md.
+                        Un bâtiment ou un item désactivé n'est plus proposé aux joueurs ; ce qui est déjà déclaré dans les villes reste et compte toujours.
+                        Tout ce que vous ajoutez commence désactivé.
                     </p>
 
                     {erreur ? <p className="text-error">{erreur}</p> : !donnees ? (
@@ -663,6 +690,11 @@ export default function AdminScoreRpPage() {
                                 <TitleH2 text="Taux" icon="fa-solid fa-sliders" />
                                 <Taux key={version} donnees={donnees} onEnregistre={recu} />
                             </section>
+
+                            <label className="flex items-center gap-3 cursor-pointer px-1 self-start">
+                                <input type="checkbox" className="checkbox" checked={inactifsSeuls} onChange={(e) => setInactifsSeuls(e.target.checked)} />
+                                <span>Ne montrer que les bâtiments et les items désactivés ({inactifs})</span>
+                            </label>
 
                             <section className="flex flex-col gap-3">
                                 <TitleH2
@@ -681,6 +713,7 @@ export default function AdminScoreRpPage() {
                                         <ul className="grid grid-cols-1 lg:grid-cols-2 gap-2">
                                             {types.map((type) => (
                                                 <LigneType key={type.type} type={type} donnees={donnees}
+                                                    onActiver={(t, actif) => activer(() => activerTypeBatiment(t.type, actif), t.label, actif)}
                                                     onModifier={(t) => setModale({ type: t })}
                                                     onRetablir={(t) => action(() => retablirTypeBatiment(t.type), "Valeur d'origine rétablie")}
                                                     onSupprimer={supprimer} />
@@ -723,8 +756,9 @@ export default function AdminScoreRpPage() {
                                     />
                                     <p className="text-sm opacity-70 px-1">{aide}</p>
                                     <ul className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                                        {donnees[liste].map((item) => (
-                                            <LigneItem key={item.item} item={item} icone={icone} donnees={donnees} onModifier={(i) => setModale({ item: i, genre })}
+                                        {donnees[liste].filter((i) => !(inactifsSeuls && i.actif)).map((item) => (
+                                            <LigneItem key={item.item} item={item} icone={icone} donnees={donnees}
+                                                onActiver={(i, actif) => activer(() => activerItemScore(i.item, actif), i.label, actif)} onModifier={(i) => setModale({ item: i, genre })}
                                                 onRetablir={(i) => action(() => retablirItemScore(i.item), "Valeur d'origine rétablie")} onSupprimer={supprimerItem} />
                                         ))}
                                     </ul>

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import TitleH1 from "@/components/ui/TitleH1";
 import { getScoreCatalogue } from "@/services/api";
 import { labelItem, pointsTexte } from "@/config/scoreRp";
+import { catalogueActif } from "@/utils/scoreVille";
 
 // ===== Annexe du Codex : ce que produisent les bâtiments =====
 // Générée depuis le catalogue du score RP (getScoreCatalogue, Shard-API score_rp/catalogue.py), réglages et bâtiments
@@ -39,15 +40,16 @@ export default function CatalogueProduction({ id }) {
 
     if (!catalogue) return null;
     const c = catalogue.constantes;
+    const ouvert = catalogueActif(catalogue);   // sans ce qui est désactivé ; les libellés viennent du catalogue entier
     const label = (type) => catalogue.batiments.find((b) => b.type === type)?.label ?? type;
     const items = (liste) => liste.map((i) => labelItem(catalogue, i)).join(", ");
-    const tous = [...catalogue.items_finis, ...(catalogue.items_complexes ?? [])];
+    const tous = [...ouvert.items_finis, ...ouvert.items_complexes];
     const item = (cle) => tous.find((i) => i.item === cle);
     const parLabel = (a, b) => a.label.localeCompare(b.label, "fr");
-    const sources = catalogue.batiments.filter((b) => b.categorie === "source").sort(parLabel);
-    const ateliers = catalogue.batiments.filter((b) => b.categorie === "bonus").sort(parLabel);
-    const sansSource = catalogue.batiments.filter((b) => b.sans_source && b.item).sort(parLabel);
-    const receveurs = catalogue.batiments.filter((b) => ["civil", "militaire", "religieux"].includes(b.categorie)).sort(parLabel);
+    const sources = ouvert.batiments.filter((b) => b.categorie === "source").sort(parLabel);
+    const ateliers = ouvert.batiments.filter((b) => b.categorie === "bonus").sort(parLabel);
+    const sansSource = ouvert.batiments.filter((b) => b.sans_source && item(b.item)).sort(parLabel);
+    const receveurs = ouvert.batiments.filter((b) => ["civil", "militaire", "religieux"].includes(b.categorie)).sort(parLabel);
     const recette = (r) => Object.entries(r).map(([i, n]) => `${n} × ${labelItem(catalogue, i)}`).join(" + ");
     const recevables = (type) => tous.filter((i) => i.donne_a.includes(type) && !i.sans_source).map((i) => i.label).join(", ");
     const lignesAteliers = ateliers.flatMap((b) => b.recettes.map((r, n) => [`${b.type}-${r.item}`, n === 0 ? b.label : "",
@@ -70,7 +72,7 @@ export default function CatalogueProduction({ id }) {
                 entetes={["Bâtiment", "Met dans l'inventaire (un type au choix)"]}
                 lignes={sources.map((b) => [b.type, b.label,
                     b.type === "paturage"
-                        ? `${b.places ?? c.places_par_source} × un item de ses animaux (${(catalogue.especes ?? []).map((e) => `${e.label.toLowerCase()} : ${items(e.items ?? [])}`).join(" ; ")})`
+                        ? `${b.places ?? c.places_par_source} × un item de ses animaux (${ouvert.especes.filter((e) => e.items.length).map((e) => `${e.label.toLowerCase()} : ${items(e.items)}`).join(" ; ")})`
                         : `${b.places ?? c.places_par_source} × ${b.produit.map((i) => labelItem(catalogue, i)).join(" ou ")}`])}
             />
             <Tableau

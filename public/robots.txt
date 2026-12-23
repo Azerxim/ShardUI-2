@@ -1,4 +1,5 @@
 User-agent: *
+Allow: /api/sitemap.xml
 Disallow: /api/
 Disallow: /admin
 Disallow: /moderation
@@ -8,3 +9,4 @@ Disallow: /login
 Disallow: /register
 
 Sitemap: https://tetrago.fr/sitemap.xml
+Sitemap: https://tetrago.fr/api/sitemap.xml

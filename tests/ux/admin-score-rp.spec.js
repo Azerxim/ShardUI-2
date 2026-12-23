@@ -57,7 +57,13 @@ test("l'administrateur ajoute un bâtiment à bonus, le modifie puis le supprime
   await expect(ligne).toContainText("Moulin à vent");
   await expect(ligne).toContainText("ajouté");
   await expect(ligne).toContainText("Pain ← 2 Blé ou Pomme de terre · 2 au plus");
+  // Il commence désactivé : invisible des joueurs jusqu'à son activation
+  await expect(ligne).toContainText("désactivé");
   let catalogue = await apiGet("/score-rp/catalogue");
+  expect(catalogue.batiments.some((b) => b.type === cle)).toBe(false);
+  await ligne.getByRole("switch", { name: "Activer Moulin à vent" }).click();
+  await expect(ligne).not.toContainText("désactivé");
+  catalogue = await apiGet("/score-rp/catalogue");
   expect(catalogue.batiments.find((b) => b.type === cle)).toMatchObject({
     categorie: "bonus", production_max: 2, cout_civil: 1, recettes: [{ item: "pain", entrees: { "ble|patate": 2 }, complexe: false }],
   });
@@ -127,6 +133,9 @@ test("l'administrateur ajoute un item complexe, puis le supprime", async ({ page
   const ligne = page.locator(`li[data-item="${item}"]`);
   await expect(ligne).toContainText("+2 UC pour Maison");
   await expect(ligne).toContainText("aucun bâtiment ne le produit");
+  expect((await apiGet("/score-rp/catalogue")).items_complexes.some((i) => i.item === item)).toBe(false);
+  await ligne.getByRole("switch", { name: "Activer Festin" }).click();
+  await expect(ligne).not.toContainText("désactivé");
   expect((await apiGet("/score-rp/catalogue")).items_complexes.find((i) => i.item === item)).toMatchObject({ donne_a: ["maison"], points: 2 });
   // Un item complexe d'origine ne se supprime pas
   await expect(page.locator('li[data-item="vin"]').getByRole("button", { name: "Supprimer Vin" })).toBeDisabled();
@@ -181,6 +190,12 @@ test("l'administrateur ajoute un item brut et un item fini, règle leurs product
   await expect(page.locator('li[data-production="taverne"]')).toContainText("Huile ← 2 Olive");
   await expect(page.locator('li[data-production="taverne"]')).toContainText("Bière ←");
 
+  // Désactivés à l'ajout : on les active
+  for (const [ligne, label] of [[ligneOlive, "Olive"], [ligneHuile, "Huile"]]) {
+    await ligne.getByRole("switch", { name: `Activer ${label}` }).click();
+    await expect(ligne).not.toContainText("désactivé");
+  }
+
   // Espèces du pâturage
   await page.getByRole("button", { name: "Modifier la production : Pâturage" }).click();
   await fenetre.getByRole("group", { name: "Items bruts, Cochons" }).getByText("Cuir", { exact: true }).click();
@@ -217,4 +232,60 @@ test("un item d'origine se renomme et se rétablit, sans pouvoir être supprimé
   await pain.getByRole("button", { name: "Rétablir Miche" }).click();
   await expect(pain).toContainText("Pain");
   await expect(pain).not.toContainText("modifié");
+});
+
+const villeDe = async ({ token }) => {
+  const [dimension] = await apiGet("/cartographie/dimensions/read");
+  const civ = (await api("POST", "/civilisations/create", token, { title: `Régie ${uniqueSuffix()}`, is_public: true })).data.civilisation.id;
+  const { id } = (await api("POST", "/civilisations/villes/create", token, {
+    title: `Halle ${uniqueSuffix()}`, civilisation_id: civ, dimension_id: dimension?.id ?? 1, x: 0, z: 0, is_capital: false, is_public: true,
+  })).data;
+  for (const corps of [{ type: "immeuble" }, { type: "champ", item: "ble" }, { type: "boulangerie", nom: "Fournil", productions: { pain: 1 } }]) {
+    expect((await api("POST", "/score-rp/batiments", token, { ville_id: id, ...corps })).status).toBe(200);
+  }
+  return `/civilisation/${civ}/ville/${id}`;
+};
+
+test("un bâtiment et un item désactivés ne sont plus proposés aux joueurs, puis le redeviennent", async ({ page, context }) => {
+  const ville = await villeDe(admin);
+  const etat = (chemin, actif) => api("PUT", `/score-rp/admin/${chemin}/actif`, admin.token, { actif });
+  for (const item of ["pomme", "cacao"]) await etat(`items/${item}`, false);
+  await signIn(context, admin);
+  await page.goto("/admin/score-rp");
+  const ligne = page.locator('main li[data-type="ambassade"]');
+  const pain = page.locator('li[data-item="pain"]');
+  try {
+    await ligne.getByRole("switch", { name: "Activer Ambassade" }).click();
+    await expect(ligne).toContainText("désactivé");
+    await pain.getByRole("switch", { name: "Activer Pain" }).click();
+    await expect(pain).toContainText("désactivé");
+    // Le verger, actif, n'a plus rien d'actif à produire
+    await expect(page.locator('li[data-type="verger"]')).toContainText("Pas encore proposé aux joueurs");
+    await page.getByLabel(/Ne montrer que les bâtiments et les items désactivés/).check();
+    await expect(ligne).toBeVisible();
+    await expect(page.locator('li[data-type="mine"]')).toHaveCount(0);
+    await expect(page.locator('li[data-production="mine"]')).toHaveCount(0);
+
+    await page.goto(`${ville}#batiments`);
+    await page.getByRole("button", { name: "Déclarer", exact: true }).first().click();
+    const fenetre = page.locator("dialog[open]");
+    await expect(fenetre.locator('[data-type="maison"]')).toBeVisible();
+    await expect(fenetre.locator('[data-type="ambassade"]')).toHaveCount(0);
+    await expect(fenetre.locator('[data-type="verger"]')).toHaveCount(0);
+    // La boulangerie garde ses autres recettes
+    await fenetre.locator('[data-type="boulangerie"]').click();
+    await expect(fenetre.locator('[data-recette="tarte"]')).toBeVisible();
+    await expect(fenetre.locator('[data-recette="pain"]')).toHaveCount(0);
+    await fenetre.getByRole("button", { name: "Autre type" }).click();
+    await fenetre.locator('[data-type="maison"]').click();
+    await expect(fenetre.locator("[data-reception]").first()).toBeVisible();
+    await expect(fenetre.locator('[data-reception="pain"]')).toHaveCount(0);
+    await fenetre.getByRole("button", { name: "Annuler" }).click();
+    // Le fournil déjà déclaré garde sa production, visible dans sa fenêtre
+    await page.locator("#batiments").getByRole("button", { name: "Fournil", exact: true }).click();
+    await expect(fenetre.locator('[data-recette="pain"]')).toContainText("Pain");
+  } finally {
+    for (const chemin of ["batiments/ambassade", "items/pain", "items/pomme", "items/cacao"]) await etat(chemin, true);
+  }
+  expect((await apiGet("/score-rp/catalogue")).batiments.find((b) => b.type === "ambassade").actif).toBe(true);
 });

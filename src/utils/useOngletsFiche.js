@@ -28,6 +28,15 @@ export function useOngletsFiche(onglets, prefixe, cle) {
             if (!ancre) return;
             if (onglets.some((o) => o.id === ancre)) {
                 setOnglet(ancre);
+                // Section du même nom que son onglet (#batiments) : on y descend quand elle s'affiche
+                let attente = 0;
+                const descendre = () => {
+                    const section = document.getElementById(ancre);
+                    if (section?.offsetParent) section.scrollIntoView({ block: "start" });
+                    else if (attente++ < 50) minuteur = setTimeout(descendre, 100);
+                };
+                clearTimeout(minuteur);
+                minuteur = setTimeout(descendre, 0);
                 return;
             }
             let essais = 0;

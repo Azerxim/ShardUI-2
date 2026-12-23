@@ -136,7 +136,7 @@ test("les conseils de la ville ouvrent la bonne fenêtre", async ({ page, contex
   await expect(conseil).toContainText("il manque un logement");
   await conseil.getByRole("button", { name: "Déclarer" }).click();
   const fenetre = page.locator("dialog[open]");
-  await expect(fenetre.getByRole("radio", { name: /^Maison$/ })).toBeChecked();
+  await expect(fenetre.getByRole("heading", { name: "Déclarer : maison" })).toBeVisible();
   await fenetre.getByRole("button", { name: "Déclarer", exact: true }).click();
   await expect(conseil).toHaveCount(0);
 });

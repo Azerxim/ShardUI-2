@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { apiGet, apiPost, blockExternalRequests, choisir, createSession, signIn, uniqueSuffix } from "./helpers.js";
+import { apiGet, apiPost, blockExternalRequests, choisir, choisirType, createSession, signIn, uniqueSuffix } from "./helpers.js";
 
 // Une source (mine, champ…) peut être confiée à un commerce que l'on dirige : facultatif, affiché des deux côtés, et les dirigeants du
 // commerce peuvent s'en retirer (Shard-API score_rp, commerce_id).
@@ -36,17 +36,17 @@ test("une source se déclare sans commerce, puis se confie à un commerce", asyn
   await page.goto(adresseVille);
   await page.locator("#batiments").getByRole("button", { name: "Déclarer" }).first().click();
   const fenetre = page.locator("dialog[open]");
-  await choisir(fenetre.getByLabel("Type de bâtiment"), "caserne");
+  await choisirType(fenetre, "caserne");
   await expect(fenetre.getByRole("radiogroup", { name: "Commerce exploitant" })).toHaveCount(0);
-  await choisir(fenetre.getByLabel("Type de bâtiment"), "mine");
+  await fenetre.getByRole("button", { name: "Autre type" }).click();
+  await choisirType(fenetre, "mine");
   await expect(fenetre.getByRole("radiogroup", { name: "Commerce exploitant" })).toBeVisible();
   await fenetre.getByLabel("Nom du bâtiment").fill("Mine profonde");
   await fenetre.getByRole("button", { name: "Déclarer" }).click();
   await expect(ligne(page, "Mine profonde")).toBeVisible();
-  await expect(ligne(page, "Mine profonde")).not.toContainText("exploité par");
+  await expect(ligne(page, "Mine profonde")).not.toContainText("Exploité par");
 
-  await ligne(page, "Mine profonde").getByRole("button", { name: "Actions pour Mine profonde" }).click();
-  await ligne(page, "Mine profonde").getByRole("button", { name: "Modifier" }).click();
+  await ligne(page, "Mine profonde").getByRole("button", { name: "Mine profonde" }).click();
   // Seulement les commerces que l'on dirige
   await expect(fenetre.getByRole("radio", { name: commerce.title })).toBeAttached();
   await expect(fenetre.getByRole("radio", { name: etranger.title })).toHaveCount(0);
@@ -74,5 +74,5 @@ test("le dirigeant du commerce voit la production et peut s'en retirer", async (
   await expect(sources).toHaveCount(0);
   await page.goto(adresseVille);
   await expect(ligne(page, "Mine profonde")).toBeVisible();
-  await expect(ligne(page, "Mine profonde")).not.toContainText("exploité par");
+  await expect(ligne(page, "Mine profonde")).not.toContainText("Exploité par");
 });

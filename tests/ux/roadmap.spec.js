@@ -118,7 +118,7 @@ test.describe("Feuille de route", () => {
 
     // Chantiers annoncés puis faits le 22 décembre 2026
     const nouveau = page.locator("section#nouveau");
-    for (const [categorie, name] of [["Civilisations & politique", "Évolution d'une civilisation"], ["Économie", "Conseils pour la ville"], ["Économie", "Petites annonces entre civilisations"], ["Économie", "Registre des ventes d'un commerce"], ["Personnages & récit", "Quêtes et contrats"], ["Compte & site", "Abonnements aux notifications"]]) {
+    for (const [categorie, name] of [["Civilisations & politique", "Évolution d'une civilisation"], ["Économie", "Bâtiments et inventaire redessinés"], ["Économie", "Conseils pour la ville"], ["Économie", "Petites annonces entre civilisations"], ["Économie", "Registre des ventes d'un commerce"], ["Personnages & récit", "Quêtes et contrats"], ["Compte & site", "Abonnements aux notifications"]]) {
       await expect(nouveau.getByRole("group", { name: categorie }).getByRole("heading", { name, exact: true })).toBeVisible();
       await expect(avenir.getByRole("heading", { name, exact: true })).toHaveCount(0);
     }

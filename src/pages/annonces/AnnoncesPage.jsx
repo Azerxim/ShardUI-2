@@ -7,6 +7,7 @@ import EtatVide from "@/components/ui/EtatVide";
 import BarreFiltres from "@/components/ui/BarreFiltres";
 import Choix from "@/components/ui/Choix";
 import Modale from "@/components/scoreRp/Modale";
+import { catalogueActif } from "@/utils/scoreVille";
 import { fermerAnnonce, getAnnonces, getCivilisations, getScoreCatalogue, publierAnnonce, repondreAnnonce, retirerReponseAnnonce } from "@/services/api";
 import { getSessionUser } from "@/services/session";
 import { alerte } from "@/utils/alerte";
@@ -47,7 +48,7 @@ function AnnonceModal({ civilisations, pour = null, onFermer, onPubliee }) {
     const [erreur, setErreur] = useState(null);
     const set = (champ) => (valeur) => setAnnonce((a) => ({ ...a, [champ]: valeur }));
 
-    useEffect(() => { getScoreCatalogue().then(setCatalogue).catch((error) => setErreur(messageErreur(error))); }, []);
+    useEffect(() => { getScoreCatalogue().then((data) => setCatalogue(catalogueActif(data))).catch((error) => setErreur(messageErreur(error))); }, []);
 
     const publier = async () => {
         setOccupe(true);

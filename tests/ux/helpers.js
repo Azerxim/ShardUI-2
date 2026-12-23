@@ -196,6 +196,9 @@ export async function choisir(cible, option) {
   if (!(await radio.isChecked())) throw new Error(`choisir : « ${JSON.stringify(option)} » n'a pas été coché`);
 }
 
+// Fenêtre d'un bâtiment (BatimentFenetre) : type choisi dans le catalogue, puis ses réglages
+export const choisirType = (fenetre, type) => fenetre.getByRole("group", { name: "Type de bâtiment" }).locator(`button[data-type="${type}"]`).click();
+
 // Valeur choisie d'un champ de choix ("" si aucune)
 export async function valeurChoisie(cible) {
   const coche = cible.locator('input[type="radio"]:checked');

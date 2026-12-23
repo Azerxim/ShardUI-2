@@ -9,7 +9,7 @@ import { alerteErreur } from "@/utils/alerteErreur";
 
 // ===== Sources qu'exploite un commerce =====
 // Mines, champs, pâturages… que les dirigeants d'une civilisation ont confiés à ce commerce en les déclarant
-// (BatimentFormModal). Ce qu'elles produisent n'est montré qu'aux membres du commerce ou de la civilisation ; les
+// (BatimentFenetre). Ce qu'elles produisent n'est montré qu'aux membres du commerce ou de la civilisation ; les
 // dirigeants du commerce peuvent s'en retirer. Rien n'est affiché tant qu'aucune source n'est liée.
 export default function SourcesSection({ commerceId }) {
     const [donnees, setDonnees] = useState(null);

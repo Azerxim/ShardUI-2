@@ -76,14 +76,16 @@ test("les fers arrivent dans l'inventaire de l'acheteur, sa forge s'en sert, pui
   const batiments = page.locator("main.container #batiments");
   const forge = batiments.locator("li[data-batiment]").filter({ hasText: "Forge de Nuit" });
   await page.goto(`/civilisation/${autreId}/ville/${nuit.id}#batiments`);
-  await expect(batiments.locator('#inventaire tr[data-item="fer"]')).toContainText("4");
-  await forge.getByRole("button", { name: "Actions pour Forge de Nuit" }).click();
-  await forge.getByRole("button", { name: "Production" }).click();
+  await page.getByRole("tab", { name: "Inventaire" }).click();
+  await expect(page.locator('#inventaire [data-item="fer"]')).toHaveAttribute("data-libre", "4");
+  await expect(page.locator('[data-detail="fer"]')).toContainText("Acheté à");
+  await page.getByRole("tab", { name: "Bâtiments" }).click();
+  await forge.getByRole("button", { name: "Forge de Nuit" }).click();
   const fenetre = page.locator("dialog[open]");
   await fenetre.getByRole("button", { name: "Armes légères : un de plus" }).click();
   await fenetre.getByRole("button", { name: "Armes légères : un de plus" }).click();
   await fenetre.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(forge).toContainText("Produit 2 / 2 × Armes légères");
+  await expect(forge.locator('[data-case="armes"]:not([data-etat])')).toHaveCount(2);
 
   await page.goto(`/civilisation/${autreId}#commerce`);
   await section(page).locator("li[data-cession]").getByRole("button", { name: "Renoncer" }).click();
@@ -93,7 +95,8 @@ test("les fers arrivent dans l'inventaire de l'acheteur, sa forge s'en sert, pui
 
   // Sans fer, la forge passe en manque
   await page.goto(`/civilisation/${autreId}/ville/${nuit.id}#batiments`);
-  await expect(forge).toContainText("En manque");
+  await expect(forge.locator('[data-case="armes"][data-etat="manque"]')).toHaveCount(2);
+  await expect(forge).toContainText("Manque 4 × fer");
 });
 
 test("le cédant ne peut ni renoncer à la cession ni supprimer la mine qui la fournit", async () => {
